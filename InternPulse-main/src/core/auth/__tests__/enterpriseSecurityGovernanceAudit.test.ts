@@ -103,7 +103,7 @@ describe('Phase 18F: Enterprise Security, Privacy & Governance Audit', () => {
 
   beforeEach(() => {
     geoRepo = new GeolocationVerificationRepository();
-    geoEngine = new GeolocationVerificationEngine(geoRepo);
+    geoEngine = new GeolocationVerificationEngine();
     consentManager.reset();
   });
 

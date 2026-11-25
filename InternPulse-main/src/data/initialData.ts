@@ -6,20 +6,20 @@ export interface StudentRecord {
   institutionCode?: string;
   email?: string;
   phone?: string;
-  academicYear: string; // '1st Year' | '2nd Year' | '3rd Year' | '4th Year'
-  year: string;
-  departmentCode: string; // e.g. 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL', 'BME', 'MECT', 'ICE', 'CSEBS'
-  dept: string;
-  company: string; // Host Organization
-  mentorId: string; // 'MENTOR_CSEBS_01', etc.
-  mentor: string; // Faculty Mentor Name
+  academicYear?: string; // '1st Year' | '2nd Year' | '3rd Year' | '4th Year'
+  year?: string;
+  departmentCode?: string; // e.g. 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL', 'BME', 'MECT', 'ICE', 'CSEBS'
+  dept?: string;
+  company?: string; // Host Organization
+  mentorId?: string; // 'MENTOR_CSEBS_01', etc.
+  mentor?: string; // Faculty Mentor Name
   mentorEmail?: string;
   role?: string; // Internship Role / Title
-  status: 'onTrack' | 'inProgress' | 'delayed' | 'blocked' | 'inactive' | 'completed';
+  status?: 'onTrack' | 'inProgress' | 'delayed' | 'blocked' | 'inactive' | 'completed' | 'registered';
   accountStatus?: 'active' | 'inactive' | 'suspended' | 'pending_approval';
-  progress: number; // 0 to 100
-  hours: number;
-  work: string;
+  progress?: number; // 0 to 100
+  hours?: number;
+  work?: string;
   blocker?: string;
   time?: string;
   internshipLocationId?: string;
@@ -69,7 +69,7 @@ export interface DepartmentRecord {
   hodId?: string;
   hodName?: string;
   status: 'active' | 'inactive';
-  isPilotAuthorized: boolean;
+  isPilotAuthorized?: boolean;
   maxStudentCapacity: number;
   academicHeadName?: string;
   contactEmail?: string;
@@ -170,10 +170,10 @@ export interface InternshipBatchRecord {
   departmentCode: string;
   batchName: string;
   academicYear: string;
-  termCode: 'ODD' | 'EVEN' | 'SUMMER';
-  semester: number;
-  startDate: string;
-  endDate: string;
+  termCode?: 'ODD' | 'EVEN' | 'SUMMER';
+  semester?: number;
+  startDate?: string;
+  endDate?: string;
   status: 'draft' | 'active' | 'completed' | 'archived';
   maxCapacity: number;
   enrolledStudentCount: number;
@@ -266,6 +266,7 @@ export interface InternshipProviderRecord {
 
 export interface StudentImportBatchRecord {
   id: string;
+  institutionId?: string;
   fileName: string;
   fileFormat: 'csv' | 'xlsx' | 'json';
   fileHash: string;
@@ -355,6 +356,9 @@ export interface BulkStudentImportOptions {
   defaultAcademicYear?: string;
   autoAssignMentor?: boolean;
   autoAssignBatch?: boolean;
+  generateActivationTokens?: boolean;
+  uploadedBy?: string;
+  uploadedByName?: string;
 }
 
 export interface ReportExportLogRecord {
@@ -747,7 +751,7 @@ export function canonicalizeInstitutionId(id?: string): string {
   if (clean === 'inst-smvec-001' || clean === 'smvec' || clean === 'a0000000-0000-0000-0000-000000000001') {
     return 'a0000000-0000-0000-0000-000000000001';
   }
-  if (clean === 'inst-smvmch-002' || clean === 'smvmch' || clean === 'a0000000-0000-0000-0000-000000000002') {
+  if (clean === 'inst-smvmch-001' || clean === 'inst-smvmch-002' || clean === 'smvmch' || clean === 'a0000000-0000-0000-0000-000000000002') {
     return 'a0000000-0000-0000-0000-000000000002';
   }
   return clean;

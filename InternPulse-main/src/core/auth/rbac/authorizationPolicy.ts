@@ -387,15 +387,15 @@ export class AuthorizationPolicy {
 
     if (route.startsWith('/hod/') || route.startsWith('/admin/')) {
       return { 
-        allowed: caller.role === 'hod' || caller.role === 'admin' || caller.role === 'super_admin',
-        reason: caller.role !== 'hod' && caller.role !== 'admin' && caller.role !== 'super_admin' ? 'RoleMismatch' : undefined
+        allowed: caller.role === 'hod' || caller.role === 'admin' || caller.role === 'super_admin' || caller.role === 'platform_super_admin',
+        reason: caller.role !== 'hod' && caller.role !== 'admin' && caller.role !== 'super_admin' && caller.role !== 'platform_super_admin' ? 'RoleMismatch' : undefined
       };
     }
 
     if (route.startsWith('/super-admin/')) {
       return { 
-        allowed: caller.role === 'admin' || caller.role === 'super_admin',
-        reason: caller.role !== 'admin' && caller.role !== 'super_admin' ? 'RoleMismatch' : undefined
+        allowed: caller.role === 'admin' || caller.role === 'super_admin' || caller.role === 'platform_super_admin',
+        reason: caller.role !== 'admin' && caller.role !== 'super_admin' && caller.role !== 'platform_super_admin' ? 'RoleMismatch' : undefined
       };
     }
 

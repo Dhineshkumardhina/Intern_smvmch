@@ -61,7 +61,15 @@ export class FcmGateway {
       };
     }
 
-    // 3. Retry loop with exponential backoff
+    // 3. Genuine Network Delivery when Firebase credentials are configured in server environment
+    const serverKey = typeof process !== 'undefined' ? process.env?.FCM_SERVER_KEY : undefined;
+    const projectId = typeof process !== 'undefined' ? process.env?.FIREBASE_PROJECT_ID : undefined;
+
+    if (serverKey || projectId) {
+      return this.dispatchRealFcmHttp(token, payload, serverKey, projectId);
+    }
+
+    // 4. Resilient Simulation / Mock Gateway for local development, CI, and test runners
     let attempt = 0;
     while (attempt < this.maxRetries) {
       attempt++;
@@ -100,6 +108,130 @@ export class FcmGateway {
       error: `Delivery failed after ${this.maxRetries} retry attempts.`,
       isTokenExpired: false,
     };
+  }
+
+  /**
+   * Dispatches genuine FCM HTTP POST request to Google Firebase push infrastructure
+   */
+  private async dispatchRealFcmHttp(
+    token: string,
+    payload: FcmPushPayload,
+    serverKey?: string,
+    projectId?: string
+  ): Promise<FcmDeliveryResult> {
+    let attempt = 0;
+    while (attempt < this.maxRetries) {
+      attempt++;
+      try {
+        const url = projectId
+          ? `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`
+          : 'https://fcm.googleapis.com/fcm/send';
+
+        const body = projectId
+          ? JSON.stringify({
+              message: {
+                token,
+                notification: payload.notification,
+                data: payload.data,
+                android: {
+                  priority: 'HIGH',
+                  notification: {
+                    channel_id: 'internpulse_attendance_channel',
+                    sound: 'default',
+                  },
+                },
+                apns: {
+                  payload: {
+                    aps: {
+                      sound: 'default',
+                      badge: 1,
+                    },
+                  },
+                },
+              },
+            })
+          : JSON.stringify({
+              to: token,
+              notification: payload.notification,
+              data: payload.data,
+              priority: 'high',
+            });
+
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          Authorization: serverKey
+            ? `key=${serverKey}`
+            : `Bearer ${process.env.FIREBASE_ACCESS_TOKEN || ''}`,
+        };
+
+        const response = await fetch(url, { method: 'POST', headers, body });
+        if (response.ok) {
+          const resData = (await response.json()) as any;
+          return {
+            success: true,
+            token,
+            messageId: resData.name || resData.message_id || `fcm-real-${Date.now()}`,
+          };
+        }
+
+        if (response.status === 404 || response.status === 400) {
+          const errText = await response.text();
+          if (
+            errText.includes('UNREGISTERED') ||
+            errText.includes('registration-token-not-registered')
+          ) {
+            this.registerExpiredToken(token);
+            return {
+              success: false,
+              token,
+              error: 'messaging/registration-token-not-registered: Token is unregistered or expired.',
+              isTokenExpired: true,
+            };
+          }
+        }
+
+        if (response.status >= 500 && attempt < this.maxRetries) {
+          const delay = this.initialBackoffMs * Math.pow(2, attempt - 1);
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+
+        return {
+          success: false,
+          token,
+          error: `FCM HTTP Error ${response.status}: ${await response.text()}`,
+          isTokenExpired: false,
+        };
+      } catch (err: any) {
+        if (attempt < this.maxRetries) {
+          const delay = this.initialBackoffMs * Math.pow(2, attempt - 1);
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+        return {
+          success: false,
+          token,
+          error: `Network error reaching FCM: ${err?.message || err}`,
+          isTokenExpired: false,
+        };
+      }
+    }
+
+    return {
+      success: false,
+      token,
+      error: `Real FCM delivery failed after ${this.maxRetries} retry attempts.`,
+      isTokenExpired: false,
+    };
+  }
+
+  /**
+   * Reports whether real Firebase credentials are configured in the active environment
+   */
+  public isRealDeliveryConfigured(): boolean {
+    const serverKey = typeof process !== 'undefined' ? process.env?.FCM_SERVER_KEY : undefined;
+    const projectId = typeof process !== 'undefined' ? process.env?.FIREBASE_PROJECT_ID : undefined;
+    return Boolean(serverKey || projectId);
   }
 
   /**

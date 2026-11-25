@@ -3,6 +3,7 @@ import { COLLEGE_NAME, isDemoAccountAccessPermitted } from './demoAccounts';
 import { DEFAULT_INSTITUTIONS, DEFAULT_HODS, DEFAULT_MENTORS, DEFAULT_STUDENTS } from '../../data/initialData';
 import { getSupabaseClient, isSupabaseConfigured, DbProfile } from '../../lib/supabase';
 import { internshipRepository } from '../repository/internshipRepository';
+import { SecureStorage } from '../security/secureStorage';
 
 export interface IAuthService {
   login(emailOrId: string, password: string): Promise<AuthResponse>;
@@ -58,19 +59,12 @@ class ProductionSupabaseAuthService implements IAuthService {
       const { data: sessionData, error: sessionError } = await client.auth.getSession();
       if (sessionError || !sessionData.session || !sessionData.session.user) {
         // Offline / Dev session restoration fallback
-        if (isDemoAccountAccessPermitted() && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-          const cached = localStorage.getItem('internpulse_dev_session');
-          if (cached) {
-            try {
-              const u = JSON.parse(cached);
-              if (u && u.isActive !== false) {
-                this.currentUser = u;
-                this.notifyAuthChange();
-                return this.currentUser;
-              }
-            } catch {
-              // ignore json parse error
-            }
+        if (isDemoAccountAccessPermitted()) {
+          const u = SecureStorage.getItem<AuthUser>('internpulse_dev_session');
+          if (u && u.isActive !== false) {
+            this.currentUser = u;
+            this.notifyAuthChange();
+            return this.currentUser;
           }
         }
         this.currentUser = null;
@@ -94,19 +88,12 @@ class ProductionSupabaseAuthService implements IAuthService {
     } catch (err) {
       console.warn('Error during session restoration:', err);
       // Offline / Dev session restoration fallback on network failure
-      if (isDemoAccountAccessPermitted() && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-        const cached = localStorage.getItem('internpulse_dev_session');
-        if (cached) {
-          try {
-            const u = JSON.parse(cached);
-            if (u && u.isActive !== false) {
-              this.currentUser = u;
-              this.notifyAuthChange();
-              return this.currentUser;
-            }
-          } catch {
-            // ignore
-          }
+      if (isDemoAccountAccessPermitted()) {
+        const u = SecureStorage.getItem<AuthUser>('internpulse_dev_session');
+        if (u && u.isActive !== false) {
+          this.currentUser = u;
+          this.notifyAuthChange();
+          return this.currentUser;
         }
       }
       this.currentUser = null;
@@ -137,28 +124,19 @@ class ProductionSupabaseAuthService implements IAuthService {
     const { data: authListener } = client.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT') {
         this.currentUser = null;
-        if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-          localStorage.removeItem('internpulse_dev_session');
-        }
+        SecureStorage.clearSensitiveData();
         this.notifyAuthChange();
       } else if (!session?.user) {
         // In offline / dev mode, preserve local active session and do not invalidate on remote null event
         if (isDemoAccountAccessPermitted() && this.currentUser) {
           return;
         }
-        if (isDemoAccountAccessPermitted() && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-          const cached = localStorage.getItem('internpulse_dev_session');
-          if (cached) {
-            try {
-              const u = JSON.parse(cached);
-              if (u && u.isActive !== false) {
-                this.currentUser = u;
-                this.notifyAuthChange();
-                return;
-              }
-            } catch {
-              // ignore
-            }
+        if (isDemoAccountAccessPermitted()) {
+          const u = SecureStorage.getItem<AuthUser>('internpulse_dev_session');
+          if (u && u.isActive !== false) {
+            this.currentUser = u;
+            this.notifyAuthChange();
+            return;
           }
         }
         this.currentUser = null;
@@ -576,9 +554,21 @@ class ProductionSupabaseAuthService implements IAuthService {
         const pLower = password.toLowerCase();
         if (password === 'password123' || pLower.includes('demo') || pLower.includes('password') || password.length >= 6) {
           this.currentUser = demoUser;
-          if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-            localStorage.setItem('internpulse_dev_session', JSON.stringify(demoUser));
-          }
+          // Minimize cached profile: store essential identity attributes only
+          SecureStorage.setItem('internpulse_dev_session', {
+            id: demoUser.id,
+            studentId: demoUser.studentId,
+            name: demoUser.name,
+            email: demoUser.email,
+            role: demoUser.role,
+            departmentCode: demoUser.departmentCode,
+            institutionId: demoUser.institutionId,
+            institutionCode: demoUser.institutionCode,
+            dept: demoUser.dept,
+            college: demoUser.college,
+            mentorId: demoUser.mentorId,
+            isActive: demoUser.isActive,
+          });
           this.notifyAuthChange();
           return {
             success: true,
@@ -942,9 +932,8 @@ class ProductionSupabaseAuthService implements IAuthService {
         console.warn('Supabase sign out notice:', err);
       }
     }
-    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      localStorage.removeItem('internpulse_dev_session');
-    }
+    // Purge cached session and minimized storage keys to prevent data exposure on shared computers
+    SecureStorage.clearSensitiveData();
     this.currentUser = null;
     this.notifyAuthChange();
   }

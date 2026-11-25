@@ -1,0 +1,48 @@
+# ==============================================================================
+# InternPulse Production Docker Compose Orchestration
+# Sri Manakula Vinayagar Engineering College (Autonomous) — SMVEC
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: ./InternPulse-main
+      dockerfile: Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+        APP_URL: ${APP_URL:-http://localhost}
+    image: smvec/internpulse-web:latest
+    container_name: internpulse_web
+    restart: unless-stopped
+    ports:
+      - "${PORT:-80}:80"
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/livez"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.50'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - internpulse_net
+
+networks:
+  internpulse_net:
+    driver: bridge

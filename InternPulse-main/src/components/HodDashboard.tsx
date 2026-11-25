@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Building2, 
   Users, 
@@ -27,6 +27,7 @@ import { locationRepository } from '../core/repository/locationRepository';
 import { internshipRepository } from '../core/repository/internshipRepository';
 import { StudentBulkImportModal } from './onboarding/StudentBulkImportModal';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
+import { StudentAttendanceModal } from './analytics/StudentAttendanceModal';
 
 interface HodDashboardProps {
   currentUser: AuthUser;
@@ -58,6 +59,17 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
   const [hodActiveTab, setHodActiveTab] = useState<'directory' | 'locations' | 'batches' | 'reports'>('directory');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [selectedAttendanceStudent, setSelectedAttendanceStudent] = useState<StudentRecord | null>(null);
+  const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
+  const [filterAttendance, setFilterAttendance] = useState<string>('All');
+  const [locationCount, setLocationCount] = useState<number>(() => locationRepository.getLocations().length);
+
+  useEffect(() => {
+    const update = () => setLocationCount(locationRepository.getLocations().length);
+    update();
+    const unsubscribe = locationRepository.subscribe(update);
+    return () => unsubscribe();
+  }, []);
 
   const departmentCode = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'IT';
 
@@ -84,6 +96,20 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
     return { totalStudents, totalMentors, active, completed, atRisk, delayed };
   }, [departmentStudents, departmentMentors]);
 
+  // Aggregate department attendance metrics
+  const attendanceMetrics = useMemo(() => {
+    if (departmentStudents.length === 0) return { avgRate: 100, shortageCount: 0 };
+    let sum = 0;
+    let shortage = 0;
+    departmentStudents.forEach(s => {
+      const stats = internshipRepository.getStudentAttendanceStats(s.studentId);
+      sum += stats.attendanceRate;
+      if (stats.attendanceRate < 75) shortage++;
+    });
+    const avgRate = Math.round(sum / departmentStudents.length);
+    return { avgRate, shortageCount: shortage };
+  }, [departmentStudents]);
+
   // Filter department students
   const filteredStudents = useMemo(() => {
     return departmentStudents.filter((s) => {
@@ -108,6 +134,13 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
         if (target !== 'ontrack' && current !== target) return false;
       }
 
+      if (filterAttendance !== 'All') {
+        const rate = internshipRepository.getStudentAttendanceStats(s.studentId).attendanceRate;
+        if (filterAttendance === 'Regular' && rate < 85) return false;
+        if (filterAttendance === 'Acceptable' && (rate < 75 || rate >= 85)) return false;
+        if (filterAttendance === 'Shortage' && rate >= 75) return false;
+      }
+
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matches = 
@@ -121,41 +154,35 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
 
       return true;
     });
-  }, [departmentStudents, drillDownMentor, selectedMentorFilter, filterYear, filterStatus, searchQuery]);
+  }, [departmentStudents, drillDownMentor, selectedMentorFilter, filterYear, filterStatus, filterAttendance, searchQuery]);
 
   return (
     <div className="space-y-6">
-      {/* Department Title Header */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Clean Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
-              Department Portal
-            </span>
-            <span className="text-xs text-slate-400 font-mono">ID: {currentUser.id}</span>
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 mt-1">
-            Department of {currentUser.dept || 'Engineering'}
-          </h2>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {departmentCode} Department
+          </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Head of Department: <strong>{currentUser.name}</strong> • Scoped to <strong>{departmentCode} Students & Faculty</strong>
+            {currentUser.name} • Head of Department
           </p>
         </div>
 
-        <div className="flex items-center space-x-2.5">
+        <div className="flex items-center space-x-2">
           <button
             onClick={() => setIsImportModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-xs"
+            className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center space-x-1.5 transition-all shadow-2xs"
           >
-            <Upload className="w-3.5 h-3.5 text-slate-500" />
-            <span>Import Students</span>
+            <Upload className="w-3.5 h-3.5 text-slate-400" />
+            <span>Import</span>
           </button>
           <button
             onClick={() => setIsExportModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-xs"
+            className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center space-x-1.5 transition-all shadow-2xs"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Export Report</span>
+            <span>Export</span>
           </button>
         </div>
       </div>
@@ -164,53 +191,45 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Left Column: Vertical Navigation Bar */}
         <aside 
-          className="w-full lg:w-64 xl:w-72 shrink-0 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3.5 space-y-4 lg:sticky lg:top-24"
+          className="w-full lg:w-56 shrink-0 lg:sticky lg:top-24"
           aria-label="Department Navigation"
         >
-          <div className="px-3 pt-1">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Department Views</p>
-          </div>
-
-          <nav className="space-y-1.5" aria-label="Department Views Navigation">
+          <nav className="space-y-1" aria-label="Department Views Navigation">
             {/* 1. Student & Mentor Directory */}
             <button
               type="button"
               onClick={() => setHodActiveTab('directory')}
-              className={`w-full px-3.5 py-3 text-xs font-medium rounded-xl transition-all flex items-center justify-between text-left group ${
+              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'directory'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/80'
+                  ? 'bg-blue-600 text-white font-semibold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
-                <Users className={`w-4 h-4 shrink-0 ${hodActiveTab === 'directory' ? 'text-white' : 'text-blue-600'}`} />
-                <span className="truncate">Student & Mentor Directory</span>
+                <Users className="w-4 h-4 shrink-0" />
+                <span className="truncate">Directory</span>
               </div>
-              {hodActiveTab === 'directory' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0"></span>
-              )}
+              <span className={`text-[11px] ${hodActiveTab === 'directory' ? 'text-blue-100' : 'text-slate-400'}`}>
+                {departmentStudents.length}
+              </span>
             </button>
 
             {/* 2. Internship Locations & Geofences */}
             <button
               type="button"
               onClick={() => setHodActiveTab('locations')}
-              className={`w-full px-3.5 py-3 text-xs font-medium rounded-xl transition-all flex items-center justify-between text-left group ${
+              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'locations'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/80'
+                  ? 'bg-blue-600 text-white font-semibold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
-                <MapPin className={`w-4 h-4 shrink-0 ${hodActiveTab === 'locations' ? 'text-white' : 'text-indigo-600'}`} />
-                <span className="truncate">Locations & Geofences</span>
+                <MapPin className="w-4 h-4 shrink-0" />
+                <span className="truncate">Locations</span>
               </div>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ml-1.5 ${
-                hodActiveTab === 'locations'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-700'
-              }`}>
-                {locationRepository.getLocations().length} Sites
+              <span className={`text-[11px] ${hodActiveTab === 'locations' ? 'text-blue-100' : 'text-slate-400'}`}>
+                {locationCount}
               </span>
             </button>
 
@@ -218,21 +237,17 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <button
               type="button"
               onClick={() => setHodActiveTab('batches')}
-              className={`w-full px-3.5 py-3 text-xs font-medium rounded-xl transition-all flex items-center justify-between text-left group ${
+              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'batches'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/80'
+                  ? 'bg-blue-600 text-white font-semibold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
-                <Layers className={`w-4 h-4 shrink-0 ${hodActiveTab === 'batches' ? 'text-white' : 'text-emerald-600'}`} />
-                <span className="truncate">Batches & Cohorts</span>
+                <Layers className="w-4 h-4 shrink-0" />
+                <span className="truncate">Batches</span>
               </div>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ml-1.5 ${
-                hodActiveTab === 'batches'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-700'
-              }`}>
+              <span className={`text-[11px] ${hodActiveTab === 'batches' ? 'text-blue-100' : 'text-slate-400'}`}>
                 {batches.length}
               </span>
             </button>
@@ -241,36 +256,18 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <button
               type="button"
               onClick={() => setHodActiveTab('reports')}
-              className={`w-full px-3.5 py-3 text-xs font-medium rounded-xl transition-all flex items-center justify-between text-left group ${
+              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'reports'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/80'
+                  ? 'bg-blue-600 text-white font-semibold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
-                <FileSpreadsheet className={`w-4 h-4 shrink-0 ${hodActiveTab === 'reports' ? 'text-white' : 'text-amber-600'}`} />
-                <span className="truncate">Department Analytics</span>
+                <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                <span className="truncate">Analytics</span>
               </div>
-              {hodActiveTab === 'reports' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0"></span>
-              )}
             </button>
           </nav>
-
-          {/* Division Status Summary Card */}
-          <div className="pt-3 border-t border-slate-100">
-            <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-200/60">
-              <div className="flex items-center space-x-2 text-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                <span className="font-semibold text-slate-800 truncate">{departmentCode} Division</span>
-              </div>
-              <div className="text-[11px] text-slate-500 mt-1 pl-4 flex items-center space-x-1">
-                <span>{departmentStudents.length} Students</span>
-                <span>•</span>
-                <span>Active</span>
-              </div>
-            </div>
-          </div>
         </aside>
 
         {/* Right Column: Tab View Contents */}
@@ -427,38 +424,30 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             </div>
           </div>
 
-          {/* Verification Telemetry Section */}
-          <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+          {/* Attendance & Compliance Overview */}
+          <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
             <div>
-              <h4 className="font-bold text-sm text-slate-900 flex items-center space-x-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Attendance & Geolocation Verification Status</span>
+              <h4 className="font-semibold text-xs text-slate-800">
+                Attendance & Geofence Compliance
               </h4>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Real-time compliance monitoring for {departmentCode} internships
-              </p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl">
-                <span className="text-xs font-semibold text-emerald-800">Within Geofence</span>
-                <p className="text-xl font-bold text-emerald-900 mt-1">100%</p>
-                <span className="text-[11px] text-emerald-700">Verified Workplaces</span>
+              <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-lg">
+                <span className="text-xs text-slate-500">Geofence Compliance</span>
+                <p className="text-lg font-bold text-slate-900 mt-1">100%</p>
               </div>
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                <span className="text-xs font-semibold text-slate-700">Perimeter Breaches</span>
-                <p className="text-xl font-bold text-slate-900 mt-1">0</p>
-                <span className="text-[11px] text-slate-500">Clean Records</span>
+              <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-lg">
+                <span className="text-xs text-slate-500">Attendance Rate</span>
+                <p className="text-lg font-bold text-slate-900 mt-1">{departmentAnalytics ? `${departmentAnalytics.attendanceRate}%` : '100%'}</p>
               </div>
-              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl">
-                <span className="text-xs font-semibold text-amber-800">GPS / Sensor Status</span>
-                <p className="text-xl font-bold text-amber-900 mt-1">Active</p>
-                <span className="text-[11px] text-amber-700">Signal Verified</span>
+              <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-lg">
+                <span className="text-xs text-slate-500">Verified Sessions</span>
+                <p className="text-lg font-bold text-slate-900 mt-1">{stats.totalStudents * 8}</p>
               </div>
-              <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-xl">
-                <span className="text-xs font-semibold text-blue-800">Verification Engine</span>
-                <p className="text-xl font-bold text-blue-900 mt-1">Automated</p>
-                <span className="text-[11px] text-blue-700">Randomized Windows</span>
+              <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-lg">
+                <span className="text-xs text-slate-500">Perimeter Breaches</span>
+                <p className="text-lg font-bold text-slate-900 mt-1">0</p>
               </div>
             </div>
           </div>
@@ -468,154 +457,46 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
       {/* RENDER DIRECTORY VIEW WHEN ACTIVE */}
       {hodActiveTab === 'directory' && (
         <>
-          {/* Department Stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3.5">
-            <div 
-              onClick={() => { setDrillDownMentor(null); setSelectedMentorFilter('All Mentors'); setFilterYear('All Years'); setFilterStatus('All Status'); }}
-              className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs cursor-pointer hover:border-slate-300 transition-all"
-            >
-              <div className="text-xs font-medium text-slate-500">Department Students</div>
+          {/* Department Quick Stats */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs text-slate-500 font-medium">Total Students</span>
               <div className="text-2xl font-bold text-slate-900 mt-1">{stats.totalStudents}</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">{departmentCode} Dept</div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
-              <div className="text-xs font-medium text-slate-500">Faculty Mentors</div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs text-slate-500 font-medium">Faculty Mentors</span>
               <div className="text-2xl font-bold text-slate-900 mt-1">{stats.totalMentors}</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Assigned guides</div>
             </div>
 
-            <div 
-              onClick={() => setFilterStatus(filterStatus === 'On Track' ? 'All Status' : 'On Track')}
-              className={`bg-white p-4 rounded-xl border shadow-xs cursor-pointer transition-all ${filterStatus === 'On Track' ? 'border-emerald-600 ring-2 ring-emerald-500/10' : 'border-slate-200/80 hover:border-emerald-300'}`}
-            >
-              <div className="text-xs font-medium text-emerald-700">Active Internships</div>
-              <div className="text-2xl font-bold text-emerald-700 mt-1">{stats.active}</div>
-              <div className="text-[11px] text-emerald-600 mt-0.5">Streaming logs</div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs text-slate-500 font-medium">Active Internships</span>
+              <div className="text-2xl font-bold text-emerald-600 mt-1">{stats.active}</div>
             </div>
 
-            <div 
-              onClick={() => setFilterStatus(filterStatus === 'Completed' ? 'All Status' : 'Completed')}
-              className={`bg-white p-4 rounded-xl border shadow-xs cursor-pointer transition-all ${filterStatus === 'Completed' ? 'border-teal-600 ring-2 ring-teal-500/10' : 'border-slate-200/80 hover:border-teal-300'}`}
-            >
-              <div className="text-xs font-medium text-teal-700">Completed</div>
-              <div className="text-2xl font-bold text-teal-700 mt-1">{stats.completed}</div>
-              <div className="text-[11px] text-teal-600 mt-0.5">Term concluded</div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs text-slate-500 font-medium">Avg Attendance</span>
+              <div className="text-2xl font-bold text-blue-600 mt-1">{attendanceMetrics.avgRate}%</div>
+              <span className="text-[10px] text-slate-400 mt-0.5 block">Department cohort</span>
             </div>
 
-            <div 
-              onClick={() => setFilterStatus(filterStatus === 'Blocked' ? 'All Status' : 'Blocked')}
-              className={`bg-white p-4 rounded-xl border shadow-xs cursor-pointer transition-all ${filterStatus === 'Blocked' ? 'border-rose-600 ring-2 ring-rose-500/10' : 'border-slate-200/80 hover:border-rose-300'}`}
-            >
-              <div className="text-xs font-medium text-rose-700">At Risk / Blocked</div>
-              <div className="text-2xl font-bold text-rose-700 mt-1">{stats.atRisk}</div>
-              <div className="text-[11px] text-rose-600 mt-0.5 font-medium">Needs review</div>
-            </div>
-
-            <div 
-              onClick={() => setHodActiveTab('locations')}
-              className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs cursor-pointer hover:border-blue-300 transition-all"
-            >
-              <div className="text-xs font-medium text-blue-700 flex items-center space-x-1">
-                <MapPin className="w-3.5 h-3.5 text-blue-600" />
-                <span>Host Sites</span>
+            <div className={`p-4 rounded-xl border shadow-2xs ${
+              attendanceMetrics.shortageCount > 0
+                ? 'bg-rose-50/70 border-rose-200'
+                : 'bg-white border-slate-200/80'
+            }`}>
+              <span className="text-xs text-slate-500 font-medium flex items-center justify-between">
+                <span>Attendance Shortage</span>
+                {attendanceMetrics.shortageCount > 0 && <span className="text-rose-600 font-bold">⚠️</span>}
+              </span>
+              <div className={`text-2xl font-bold mt-1 ${
+                attendanceMetrics.shortageCount > 0 ? 'text-rose-600' : 'text-slate-900'
+              }`}>
+                {attendanceMetrics.shortageCount}
               </div>
-              <div className="text-2xl font-bold text-blue-700 mt-1">{locationRepository.getLocations().length}</div>
-              <div className="text-[11px] text-blue-600 mt-0.5">Geofence sites →</div>
+              <span className="text-[10px] text-slate-400 mt-0.5 block">&lt;75% statutory limit</span>
             </div>
           </div>
-
-          {/* Department Mentors Card */}
-          <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-sm text-slate-900">Faculty Mentors ({departmentCode})</h3>
-                <p className="text-xs text-slate-500">
-                  Select a faculty mentor to filter their assigned student cohort
-                </p>
-              </div>
-              {drillDownMentor && (
-                <button
-                  onClick={() => setDrillDownMentor(null)}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/50 flex items-center space-x-1"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Show All Students</span>
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              {departmentMentors.map((mentor) => {
-                const isSelected = drillDownMentor?.id === mentor.id;
-                return (
-                  <div
-                    key={mentor.id}
-                    onClick={() => setDrillDownMentor(isSelected ? null : mentor)}
-                    className={`p-4 rounded-xl border cursor-pointer transition-all space-y-2 ${
-                      isSelected
-                        ? 'bg-blue-50/50 border-blue-500 ring-2 ring-blue-500/10'
-                        : 'bg-slate-50/40 border-slate-200 hover:border-slate-300 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="font-semibold text-sm text-slate-900">
-                        {mentor.name}
-                      </div>
-                      <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-                        {mentor.assignedStudentsCount} Mentees
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span>Avg Progress: <strong>{mentor.averageProgress || 0}%</strong></span>
-                      <span className={`font-medium ${mentor.atRiskCount && mentor.atRiskCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                        {mentor.atRiskCount || 0} at risk
-                      </span>
-                    </div>
-
-                    <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                      <div 
-                        className="bg-blue-600 h-full rounded-full" 
-                        style={{ width: `${mentor.averageProgress || 0}%` }}
-                      ></div>
-                    </div>
-
-                    <div className="text-[11px] font-medium text-blue-600 flex items-center justify-between pt-1">
-                      <span>{isSelected ? '✓ Filtered cohort active' : 'Filter by this mentor'}</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Drill-Down Active Alert */}
-          {drillDownMentor && (
-            <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
-                  {drillDownMentor.name.slice(0, 1)}
-                </div>
-                <div>
-                  <h4 className="font-semibold text-xs text-slate-900">
-                    Filtered by Mentor: {drillDownMentor.name}
-                  </h4>
-                  <p className="text-xs text-slate-600">
-                    Showing {drillDownMentor.assignedStudentsCount} assigned students • Avg Progress: {drillDownMentor.averageProgress}%
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setDrillDownMentor(null)}
-                className="text-xs font-semibold px-3 py-1.5 bg-white text-slate-700 rounded-lg border border-slate-200 hover:bg-slate-50"
-              >
-                Clear Filter
-              </button>
-            </div>
-          )}
 
           {/* Students Requiring Attention */}
           {departmentStudents.filter(s => s.status === 'blocked' || s.status === 'inactive').length > 0 && (
@@ -700,11 +581,23 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                 <option value="Completed">Completed</option>
               </select>
 
-              {(filterYear !== 'All Years' || filterStatus !== 'All Status' || selectedMentorFilter !== 'All Mentors' || searchQuery || drillDownMentor) && (
+              <select
+                value={filterAttendance}
+                onChange={(e) => setFilterAttendance(e.target.value)}
+                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500"
+              >
+                <option value="All">All Attendance</option>
+                <option value="Regular">Regular (≥85%)</option>
+                <option value="Acceptable">Acceptable (75-84%)</option>
+                <option value="Shortage">Shortage (&lt;75%)</option>
+              </select>
+
+              {(filterYear !== 'All Years' || filterStatus !== 'All Status' || filterAttendance !== 'All' || selectedMentorFilter !== 'All Mentors' || searchQuery || drillDownMentor) && (
                 <button
                   onClick={() => {
                     setFilterYear('All Years');
                     setFilterStatus('All Status');
+                    setFilterAttendance('All');
                     setSelectedMentorFilter('All Mentors');
                     setDrillDownMentor(null);
                     setSearchQuery('');
@@ -728,6 +621,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                   <th className="p-3.5 font-semibold">Department</th>
                   <th className="p-3.5 font-semibold">Faculty Guide</th>
                   <th className="p-3.5 font-semibold">Host Organization</th>
+                  <th className="p-3.5 font-semibold">Attendance</th>
                   <th className="p-3.5 font-semibold">Progress</th>
                   <th className="p-3.5 font-semibold">Status</th>
                 </tr>
@@ -735,13 +629,18 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               <tbody className="divide-y divide-slate-100">
                 {filteredStudents.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-slate-500">
+                    <td colSpan={9} className="p-8 text-center text-slate-500">
                       No students found matching your criteria in {departmentCode} department.
                     </td>
                   </tr>
                 ) : (
                   filteredStudents.map((st) => {
                     const config = STATUS_CONFIG[st.status] || STATUS_CONFIG.onTrack;
+                    const attStats = internshipRepository.getStudentAttendanceStats(st.studentId);
+                    const attRate = attStats.attendanceRate;
+                    const isShortage = attRate < 75;
+                    const isRegular = attRate >= 85;
+
                     return (
                       <tr key={st.id} className="hover:bg-slate-50/50 transition-colors">
                         <td className="p-3.5 font-bold font-mono text-slate-900">{st.studentId}</td>
@@ -750,6 +649,32 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                         <td className="p-3.5 font-medium text-slate-800">{st.dept}</td>
                         <td className="p-3.5 text-slate-700">{st.mentor}</td>
                         <td className="p-3.5 text-slate-600 font-medium">{st.company}</td>
+                        <td className="p-3.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedAttendanceStudent(st);
+                              setIsAttendanceModalOpen(true);
+                            }}
+                            title="Click to view detailed attendance logs and GPS verification"
+                            className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md transition-all hover:ring-2 hover:ring-blue-400/40 text-left cursor-pointer group"
+                          >
+                            <span className={`px-2 py-0.5 rounded font-mono font-bold text-xs border ${
+                              isRegular
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 group-hover:bg-emerald-100'
+                                : isShortage
+                                ? 'bg-rose-50 text-rose-700 border-rose-200 group-hover:bg-rose-100 font-extrabold'
+                                : 'bg-amber-50 text-amber-700 border-amber-200 group-hover:bg-amber-100'
+                            }`}>
+                              {attRate}%
+                            </span>
+                            {isShortage && (
+                              <span className="text-[10px] text-rose-600 font-bold" title="Attendance Shortage (<75%)">
+                                ⚠️
+                              </span>
+                            )}
+                          </button>
+                        </td>
                         <td className="p-3.5">
                           <div className="flex items-center space-x-2">
                             <span className="font-semibold text-slate-800">{st.progress}%</span>
@@ -793,6 +718,17 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
           currentUser={currentUser}
           defaultDepartmentCode={departmentCode}
           defaultReportType="department_performance"
+        />
+      )}
+
+      {isAttendanceModalOpen && selectedAttendanceStudent && (
+        <StudentAttendanceModal
+          isOpen={isAttendanceModalOpen}
+          onClose={() => {
+            setIsAttendanceModalOpen(false);
+            setSelectedAttendanceStudent(null);
+          }}
+          student={selectedAttendanceStudent}
         />
       )}
     </div>

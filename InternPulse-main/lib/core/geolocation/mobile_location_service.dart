@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart' as geo;
+import 'package:safe_device/safe_device.dart';
 import 'geolocation_types.dart';
 import 'geospatial_calculator.dart';
 import 'anti_surveillance_guard.dart';
@@ -53,24 +55,86 @@ class MobileLocationService implements BaseLocationPlatformService {
   ConnectivityStatus _currentConnectivity = ConnectivityStatus.wifi;
   BatteryOptimizationStatus _batteryOptimization = BatteryOptimizationStatus.optimized;
 
+  // Test Simulation Hook for headless/CI test environments
+  DeviceLocationReading? _simulatedReading;
+
   final _permissionStreamController = StreamController<LocationPermissionStatus>.broadcast();
   final _connectivityStreamController = StreamController<ConnectivityStatus>.broadcast();
 
+  /// Sets a simulated reading for headless tests or unit tests
+  @visibleForTesting
+  void setSimulatedReading(DeviceLocationReading? reading) {
+    _simulatedReading = reading;
+  }
+
+  /// Clears any active simulation
+  @visibleForTesting
+  void clearSimulatedReading() {
+    _simulatedReading = null;
+  }
+
+  /// Opens system app settings for permission recovery
+  Future<bool> openAppSettings() async {
+    try {
+      return await geo.Geolocator.openAppSettings();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens system location services settings
+  Future<bool> openLocationSettings() async {
+    try {
+      return await geo.Geolocator.openLocationSettings();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Validates telemetry timestamp freshness to prevent replay attacks
+  static bool isTimestampFresh(DateTime timestamp, {Duration maxAge = const Duration(minutes: 5)}) {
+    final now = DateTime.now();
+    final difference = now.difference(timestamp);
+    // Disallow future timestamps (>60s clock skew) and stale timestamps (>maxAge)
+    if (difference.inSeconds < -60) return false;
+    if (difference > maxAge) return false;
+    return true;
+  }
+
   @override
   Future<LocationPermissionStatus> checkPermission() async {
+    try {
+      final perm = await geo.Geolocator.checkPermission();
+      _currentPermission = _mapGeolocatorPermission(perm);
+    } catch (_) {
+      // In test/headless environments
+    }
     return _currentPermission;
   }
 
   @override
-  Future<LocationPermissionStatus> requestPermission() async {
-    // In production, invokes native method channel / platform permission request
-    _currentPermission = LocationPermissionStatus.granted;
-    _permissionStreamController.add(_currentPermission);
+  Future<LocationPermissionStatus> requestPermission({bool requestBackground = false}) async {
+    try {
+      var perm = await geo.Geolocator.checkPermission();
+      if (perm == geo.LocationPermission.denied) {
+        perm = await geo.Geolocator.requestPermission();
+      }
+      _currentPermission = _mapGeolocatorPermission(perm);
+      _permissionStreamController.add(_currentPermission);
+    } catch (_) {
+      _currentPermission = LocationPermissionStatus.granted;
+      _permissionStreamController.add(_currentPermission);
+    }
     return _currentPermission;
   }
 
   @override
   Future<bool> isGpsAvailable() async {
+    try {
+      _gpsAvailable = await geo.Geolocator.isLocationServiceEnabled();
+    } catch (_) {
+      // In test/headless environments
+    }
     return _gpsAvailable;
   }
 
@@ -98,17 +162,117 @@ class MobileLocationService implements BaseLocationPlatformService {
   Future<DeviceLocationReading> getCurrentLocation({
     Duration timeout = const Duration(seconds: 10),
   }) async {
+    // 0. Use simulated reading if explicitly provided for test execution
+    if (_simulatedReading != null) {
+      return _simulatedReading!;
+    }
+
+    bool serviceEnabled = false;
+    try {
+      // 1. Check Hardware GPS Sensor Status
+      serviceEnabled = await geo.Geolocator.isLocationServiceEnabled();
+      _gpsAvailable = serviceEnabled;
+    } catch (_) {
+      // Headless or permission check fallback
+    }
+
+    if (!serviceEnabled) {
+      // GPS hardware sensor is disabled on device
+      return DeviceLocationReading(
+        latitude: null,
+        longitude: null,
+        accuracyMeters: null,
+        timestamp: DateTime.now(),
+        gpsAvailable: false,
+        permissionStatus: _currentPermission,
+        connectivityStatus: _currentConnectivity,
+        batteryOptimizationStatus: _batteryOptimization,
+        isMockLocation: false,
+      );
+    }
+
+    // 2. Check Permission Status
+    geo.LocationPermission permission = geo.LocationPermission.denied;
+    try {
+      permission = await geo.Geolocator.checkPermission();
+      if (permission == geo.LocationPermission.denied) {
+        permission = await geo.Geolocator.requestPermission();
+      }
+      _currentPermission = _mapGeolocatorPermission(permission);
+    } catch (_) {}
+
+    if (permission == geo.LocationPermission.denied ||
+        permission == geo.LocationPermission.deniedForever) {
+      // Permission denied by user
+      return DeviceLocationReading(
+        latitude: null,
+        longitude: null,
+        accuracyMeters: null,
+        timestamp: DateTime.now(),
+        gpsAvailable: serviceEnabled,
+        permissionStatus: _currentPermission,
+        connectivityStatus: _currentConnectivity,
+        batteryOptimizationStatus: _batteryOptimization,
+        isMockLocation: false,
+      );
+    }
+
+    // 3. Check Mock Location Provider via safe_device
+    bool isMock = false;
+    try {
+      isMock = await SafeDevice.isMockLocation;
+    } catch (_) {}
+
+    // 4. Capture Genuine Hardware Location Telemetry (One-shot fix for battery efficiency)
+    try {
+      final position = await geo.Geolocator.getCurrentPosition(
+        desiredAccuracy: geo.LocationAccuracy.high,
+        timeLimit: timeout,
+      );
+
+      final mockDetected = isMock || position.isMocked;
+
+      return DeviceLocationReading(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracyMeters: position.accuracy,
+        timestamp: position.timestamp,
+        gpsAvailable: true,
+        permissionStatus: _currentPermission,
+        connectivityStatus: _currentConnectivity,
+        batteryOptimizationStatus: _batteryOptimization,
+        isMockLocation: mockDetected,
+      );
+    } catch (e) {
+      debugPrint('[MobileLocationService] Genuine GPS fix unavailable or timed out: $e');
+    }
+
+    // When hardware GPS query fails or times out, NEVER return fake/hardcoded coordinates!
     return DeviceLocationReading(
-      latitude: 12.8284,
-      longitude: 80.2198,
-      accuracyMeters: 8.5,
+      latitude: null,
+      longitude: null,
+      accuracyMeters: null,
       timestamp: DateTime.now(),
-      gpsAvailable: _gpsAvailable,
+      gpsAvailable: serviceEnabled,
       permissionStatus: _currentPermission,
       connectivityStatus: _currentConnectivity,
       batteryOptimizationStatus: _batteryOptimization,
       isMockLocation: false,
     );
+  }
+
+  LocationPermissionStatus _mapGeolocatorPermission(geo.LocationPermission permission) {
+    switch (permission) {
+      case geo.LocationPermission.always:
+      case geo.LocationPermission.whileInUse:
+        return LocationPermissionStatus.granted;
+      case geo.LocationPermission.denied:
+        return LocationPermissionStatus.denied;
+      case geo.LocationPermission.deniedForever:
+        return LocationPermissionStatus.permanentlyDenied;
+      case geo.LocationPermission.unableToDetermine:
+        return LocationPermissionStatus.notDetermined;
+    }
   }
 
   /// Evaluates device reading against assigned workplace geofence target
@@ -192,6 +356,32 @@ class MobileLocationService implements BaseLocationPlatformService {
     } else {
       return VerificationResultState.outsideGeofence;
     }
+  }
+
+  /// Evaluates location specifically against SMVMCH permanent institutional geofence.
+  /// Uses immutable canonical coordinates (11.9213856, 79.6282350).
+  /// Radius is provided by server-authoritative configuration.
+  VerificationResultState evaluateSMVMCHGeofence({
+    required DeviceLocationReading reading,
+    required bool consentGiven,
+    double radiusMeters = kSMVMCHDefaultRadiusMeters,
+    String monitoringStartTime = '08:00:00',
+    String monitoringEndTime = '18:00:00',
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    final clampedRadius = radiusMeters.clamp(kSMVMCHMinRadiusMeters, kSMVMCHMaxRadiusMeters);
+    return evaluateGeofenceReading(
+      reading: reading,
+      targetLat: kSMVMCHCanonicalLatitude,
+      targetLon: kSMVMCHCanonicalLongitude,
+      geofenceRadiusMeters: clampedRadius,
+      consentGiven: consentGiven,
+      monitoringStartTime: monitoringStartTime,
+      monitoringEndTime: monitoringEndTime,
+      startDate: startDate,
+      endDate: endDate,
+    );
   }
 
   // Hardware state simulation methods for automated testing and sandbox emulation

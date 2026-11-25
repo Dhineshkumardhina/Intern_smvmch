@@ -34,6 +34,8 @@ import { geolocationVerificationRepository } from '../geolocation/geolocationVer
 import { verificationSchedulerRepository } from '../scheduler/verificationSchedulerRepository';
 import { notificationService } from '../notifications/notificationService';
 import { getSupabaseClient } from '../../lib/supabase';
+import { CsvSecurity } from '../utils/csvSecurity';
+import { auditLogService } from '../audit/auditLogService';
 
 export class InstitutionalAnalyticsService {
   private exportLogs: ReportExportLogRecord[] = [];
@@ -443,19 +445,7 @@ export class InstitutionalAnalyticsService {
    * Prevents execution of malicious `=, +, -, @, \t, \r` formulas in Excel/LibreOffice.
    */
   public sanitizeCellForCsv(cell: any): string {
-    if (cell === null || cell === undefined) return '';
-    let str = String(cell);
-
-    // Defend against formula injection by prefixing suspicious symbols with single quote
-    if (/^[=+\-@\t\r]/.test(str)) {
-      str = `'${str}`;
-    }
-
-    // Standard RFC 4180 escaping
-    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
+    return CsvSecurity.sanitizeCell(cell);
   }
 
   /**
@@ -740,6 +730,20 @@ export class InstitutionalAnalyticsService {
         console.warn('Supabase export log persistence note:', err);
       }
     }
+
+    auditLogService.logEvent(
+      caller,
+      'REPORT_EXPORT',
+      'ReportExport',
+      logRecord.id,
+      {
+        reportType: logRecord.reportType,
+        format: logRecord.format,
+        departmentFilter: logRecord.departmentFilter,
+        recordCount: logRecord.recordCount,
+      },
+      'SUCCESS'
+    ).catch(() => {});
 
     return {
       fileName,

@@ -28,6 +28,22 @@ export const VERIFICATION_RESULT_STATES: Record<VerificationResultState, Verific
 };
 
 /**
+ * Permanent Immutable Institutional Geofence for SMVMCH
+ * Google Maps pin reference: https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7
+ */
+export const SMVMCH_CANONICAL_COORDINATES = {
+  latitude: 11.9213856,
+  longitude: 79.6282350,
+  googleMapsUrl: 'https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7',
+  defaultRadiusMeters: 150.0,
+  minRadiusMeters: 50.0,
+  maxRadiusMeters: 1000.0,
+  locationId: 'loc-smvmch-permanent-001',
+  institutionId: 'a0000000-0000-0000-0000-000000000002',
+  institutionName: 'Sri Manakula Vinayagar Medical College and Hospital',
+} as const;
+
+/**
  * Connectivity Status
  */
 export type ConnectivityStatus = 'WIFI' | 'CELLULAR' | 'ETHERNET' | 'NONE' | 'UNKNOWN';
@@ -61,28 +77,49 @@ export interface DeviceLocationMeasurement {
  * Assigned Workplace Location Target for Internship
  */
 export interface AssignedGeofenceTarget {
-  assignmentId: string;
-  studentId: string;
-  locationId: string;
-  targetLatitude: number;
-  targetLongitude: number;
-  geofenceRadiusMeters: number;
+  assignmentId?: string;
+  studentId?: string;
+  locationId?: string;
+  targetLatitude?: number;
+  targetLongitude?: number;
+  latitude?: number;
+  longitude?: number;
+  geofenceRadiusMeters?: number;
   monitoringStartTime?: string; // e.g. "09:00:00"
   monitoringEndTime?: string; // e.g. "18:00:00"
+  allowedStartTime?: string;
+  allowedEndTime?: string;
+  requiredDailyHours?: number;
   startDate?: string; // "YYYY-MM-DD"
   endDate?: string; // "YYYY-MM-DD"
   timezone?: string; // default 'Asia/Kolkata'
+  institutionId?: string;
 }
+
+export type LocationVerificationTarget = AssignedGeofenceTarget;
 
 /**
  * Informed Consent Model for Anti-Surveillance Compliance
  */
 export interface StudentConsent {
-  studentId: string;
+  id?: string;
+  studentId?: string;
   consentGiven: boolean;
   consentTimestamp: string | Date;
-  consentVersion: string;
+  consentVersion?: string;
+  noticeVersion?: string;
+  institutionId?: string;
+  purposes?: string[];
+  withdrawnAt?: string;
+  isMinor?: boolean;
+  parentalConsentGiven?: boolean;
+  parentalConsentTimestamp?: string | Date;
+  parentName?: string;
+  parentRelationship?: 'father' | 'mother' | 'legal_guardian';
+  parentPhone?: string;
 }
+
+export type VerificationConsentRecord = StudentConsent;
 
 /**
  * Complete Evaluation Result containing all 9 Required Fields and Metadata

@@ -156,6 +156,10 @@ CREATE TRIGGER on_auth_user_created
 -- 7. ROW LEVEL SECURITY (RLS) FOR PROFILES
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
+-- Select policy:
+-- 1. Users can always read their own profile
+-- 2. Active HODs can read all profiles in their department or across institution
+-- 3. Active Mentors can read their own profile and their assigned mentees
 CREATE POLICY "profiles_select_policy" ON public.profiles
     FOR SELECT TO authenticated
     USING (
@@ -182,6 +186,9 @@ CREATE POLICY "profiles_select_policy" ON public.profiles
         )
     );
 
+-- Update policy:
+-- 1. Users can update their own basic contact info (full_name, phone)
+-- 2. HOD can update any profile (role escalation trigger protects privilege escalation)
 CREATE POLICY "profiles_update_policy" ON public.profiles
     FOR UPDATE TO authenticated
     USING (
@@ -207,12 +214,14 @@ CREATE POLICY "profiles_update_policy" ON public.profiles
         )
     );
 
+-- Insert policy: Only authenticated user inserting own profile or via system trigger
 CREATE POLICY "profiles_insert_policy" ON public.profiles
     FOR INSERT TO authenticated
     WITH CHECK (auth.uid() = id);
 
--- 8. CORE APPLICATION TABLES RLS
+-- 8. CORE APPLICATION TABLES RLS (Server-side authorization enforcement)
 
+-- A. INTERNSHIP LOCATIONS (Geofences)
 CREATE TABLE IF NOT EXISTS public.internship_locations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     company_name VARCHAR(255) NOT NULL,
@@ -239,6 +248,7 @@ CREATE POLICY "locations_hod_manage" ON public.internship_locations
         )
     );
 
+-- B. INTERNSHIP ASSIGNMENTS
 CREATE TABLE IF NOT EXISTS public.internship_assignments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     student_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -273,6 +283,7 @@ CREATE POLICY "assignments_hod_manage" ON public.internship_assignments
         )
     );
 
+-- C. STUDENT DAILY LOGS
 CREATE TABLE IF NOT EXISTS public.student_daily_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     student_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,

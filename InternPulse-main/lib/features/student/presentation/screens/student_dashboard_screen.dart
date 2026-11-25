@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/auth/auth_provider.dart';
 import '../../../../core/constants/status_constants.dart';
+import '../../../../core/geolocation/geolocation_types.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
@@ -429,6 +430,7 @@ class StudentDashboardScreen extends ConsumerWidget {
   Widget _buildAttendanceActionBar(BuildContext context, WidgetRef ref, StudentDashboardData data) {
     final isCheckedIn = data.isCheckedInToday;
     final isCompleted = data.isCompletedToday;
+    final hasPlacement = data.hasActivePlacement;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -437,50 +439,178 @@ class StudentDashboardScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PulseColors.outlineVariant),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: isCheckedIn
-                  ? PulseColors.success.withValues(alpha: 0.1)
-                  : PulseColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              isCheckedIn ? Icons.how_to_reg_rounded : Icons.schedule_rounded,
-              color: isCheckedIn ? PulseColors.success : PulseColors.primary,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isCompleted
-                      ? 'Shift Completed Today'
-                      : (isCheckedIn ? 'Currently Checked In' : 'Attendance Check-In'),
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: isCheckedIn
+                      ? PulseColors.success.withValues(alpha: 0.1)
+                      : PulseColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                Text(
-                  isCompleted
-                      ? '${data.todayAttendance?.totalHours.toStringAsFixed(1)} hours logged'
-                      : (isCheckedIn ? 'Active presence being tracked' : 'Record presence at facility geofence'),
-                  style: const TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant),
+                child: Icon(
+                  isCheckedIn ? Icons.how_to_reg_rounded : Icons.schedule_rounded,
+                  color: isCheckedIn ? PulseColors.success : PulseColors.primary,
+                  size: 22,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isCompleted
+                          ? 'Shift Completed Today'
+                          : (isCheckedIn ? 'Currently Checked In' : 'Attendance Check-In'),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+                    ),
+                    Text(
+                      isCompleted
+                          ? '${data.todayAttendance?.totalHours.toStringAsFixed(1)} hours logged'
+                          : (isCheckedIn ? 'Active presence being tracked via GPS' : 'Record presence at facility geofence'),
+                      style: const TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              OutlinedButton(
+                onPressed: () => context.push(AppRoutes.studentAttendance),
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: const Text('Logs', style: TextStyle(fontSize: 12)),
+              ),
+            ],
           ),
-          OutlinedButton(
-            onPressed: () => context.push(AppRoutes.studentAttendance),
-            style: OutlinedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
+          if (hasPlacement && !isCompleted) ...[
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: PulseColors.outlineVariant),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: isCheckedIn
+                  ? ElevatedButton.icon(
+                      onPressed: () => _handleAttendanceAction(context, ref, isCheckIn: false),
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: const Text('Check Out with Device GPS'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: PulseColors.error,
+                        foregroundColor: Colors.white,
+                        visualDensity: VisualDensity.comfortable,
+                      ),
+                    )
+                  : ElevatedButton.icon(
+                      onPressed: () => _handleAttendanceAction(context, ref, isCheckIn: true),
+                      icon: const Icon(Icons.login_rounded, size: 18),
+                      label: const Text('Check In with Device GPS'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: PulseColors.primary,
+                        foregroundColor: Colors.white,
+                        visualDensity: VisualDensity.comfortable,
+                      ),
+                    ),
             ),
-            child: const Text('View Logs', style: TextStyle(fontSize: 12)),
-          ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Future<void> _handleAttendanceAction(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isCheckIn,
+  }) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            Text(isCheckIn ? 'Acquiring GPS fix for check-in...' : 'Acquiring GPS fix for check-out...'),
+          ],
+        ),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+
+    final result = isCheckIn
+        ? await ref.read(studentDashboardProvider.notifier).checkIn()
+        : await ref.read(studentDashboardProvider.notifier).checkOut();
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    _showVerificationFeedback(context, result, isCheckIn: isCheckIn);
+  }
+
+  void _showVerificationFeedback(
+    BuildContext context,
+    VerificationResultState result, {
+    required bool isCheckIn,
+  }) {
+    String message;
+    Color bgColor;
+    IconData icon;
+
+    switch (result) {
+      case VerificationResultState.withinGeofence:
+        message = isCheckIn
+            ? 'Success: Verified within approved workplace geofence radius!'
+            : 'Success: Shift checkout verified within workplace geofence!';
+        bgColor = PulseColors.success;
+        icon = Icons.check_circle_outline_rounded;
+        break;
+      case VerificationResultState.outsideGeofence:
+        message = 'Notice: Device position is outside the designated facility geofence.';
+        bgColor = PulseColors.warning;
+        icon = Icons.location_off_rounded;
+        break;
+      case VerificationResultState.gpsDisabled:
+        message = 'GPS Disabled: Please turn on device location services to verify attendance.';
+        bgColor = PulseColors.error;
+        icon = Icons.gps_off_rounded;
+        break;
+      case VerificationResultState.permissionDenied:
+        message = 'Permission Denied: Location permission is required for attendance verification.';
+        bgColor = PulseColors.error;
+        icon = Icons.lock_outline_rounded;
+        break;
+      case VerificationResultState.lowAccuracy:
+        message = 'Low Accuracy: GPS signal precision is below the acceptable threshold (65m).';
+        bgColor = PulseColors.warning;
+        icon = Icons.gps_not_fixed_rounded;
+        break;
+      case VerificationResultState.networkUnavailable:
+        message = 'Network Offline: Telemetry recorded locally and will synchronize once online.';
+        bgColor = PulseColors.warning;
+        icon = Icons.wifi_off_rounded;
+        break;
+      default:
+        message = 'Location Unavailable: Unable to obtain a valid GPS fix. Please try again.';
+        bgColor = PulseColors.error;
+        icon = Icons.error_outline_rounded;
+        break;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(icon, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: bgColor,
+        duration: const Duration(seconds: 4),
       ),
     );
   }

@@ -18,11 +18,20 @@ export interface MonitoringScheduleValidation {
 }
 
 /**
- * Checks if the student has provided informed consent
+ * Checks if the student has provided informed consent compliant with DPDP Act (2023).
+ * If the student is a minor (under 18), verifiable parental/guardian consent is strictly required (Section 9).
  */
 export function verifyStudentConsent(consent?: StudentConsent | null): boolean {
   if (!consent) return false;
-  return Boolean(consent.consentGiven && consent.consentTimestamp);
+  if (!consent.consentGiven || !consent.consentTimestamp) return false;
+  if (consent.withdrawnAt) return false;
+  // DPDP Act Section 9: Minor students require verifiable parental consent
+  if (consent.isMinor === true) {
+    if (!consent.parentalConsentGiven || !consent.parentalConsentTimestamp) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**

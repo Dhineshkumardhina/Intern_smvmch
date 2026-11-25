@@ -204,3 +204,54 @@ enum BatteryOptimizationStatus {
   }
 }
 
+/// Canonical Immutable Institutional Geofence for SMVMCH
+/// Google Maps reference pin: https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7
+const double kSMVMCHCanonicalLatitude = 11.9213856;
+const double kSMVMCHCanonicalLongitude = 79.6282350;
+const String kSMVMCHGoogleMapsUrl = 'https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7';
+const double kSMVMCHDefaultRadiusMeters = 150.0;
+const double kSMVMCHMinRadiusMeters = 50.0;
+const double kSMVMCHMaxRadiusMeters = 1000.0;
+const String kSMVMCHPermanentGeofenceId = 'loc-smvmch-permanent-001';
+const String kSMVMCHInstitutionId = 'a0000000-0000-0000-0000-000000000002';
+const String kSMVMCHInstitutionName = 'Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)';
+
+/// Immutable Geofence Target Model
+class GeofenceTarget {
+  final String id;
+  final String locationName;
+  final double latitude;
+  final double longitude;
+  final double radiusMeters;
+  final bool isPermanentInstitutional;
+  final bool isLocked;
+  final String? mapsUrl;
+
+  const GeofenceTarget({
+    required this.id,
+    required this.locationName,
+    required this.latitude,
+    required this.longitude,
+    required this.radiusMeters,
+    this.isPermanentInstitutional = false,
+    this.isLocked = false,
+    this.mapsUrl,
+  });
+
+  /// Factory constructor for SMVMCH permanent institutional geofence
+  /// Client cannot override canonical coordinates (11.9213856, 79.6282350)
+  factory GeofenceTarget.smvmchPermanent({double radiusMeters = kSMVMCHDefaultRadiusMeters}) {
+    final clampedRadius = radiusMeters.clamp(kSMVMCHMinRadiusMeters, kSMVMCHMaxRadiusMeters);
+    return GeofenceTarget(
+      id: kSMVMCHPermanentGeofenceId,
+      locationName: kSMVMCHInstitutionName,
+      latitude: kSMVMCHCanonicalLatitude,
+      longitude: kSMVMCHCanonicalLongitude,
+      radiusMeters: clampedRadius,
+      isPermanentInstitutional: true,
+      isLocked: true,
+      mapsUrl: kSMVMCHGoogleMapsUrl,
+    );
+  }
+}
+

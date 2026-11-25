@@ -2,6 +2,7 @@ import { AuthUser } from '../auth/authUser';
 import { AuthorizationPolicy, ForbiddenException } from '../auth/rbac/authorizationPolicy';
 import { getSupabaseClient } from '../../lib/supabase';
 import { StudentRecord, LocationChangeHistoryRecord, canonicalizeInstitutionId } from '../../data/initialData';
+import { auditLogService } from '../audit/auditLogService';
 
 export interface LocationRecord {
   id: string;
@@ -25,9 +26,61 @@ export interface LocationRecord {
   approvedBy?: string;
   approvedAt?: string;
   updatedBy?: string;
+  isLocked?: boolean;
+  lockedBy?: string;
+  lockedAt?: string;
+  isPermanentInstitutional?: boolean;
+  mapsUrl?: string;
 }
 
+export const SMVMCH_CANONICAL_COORDINATES = {
+  latitude: 11.9213856,
+  longitude: 79.6282350,
+  googleMapsUrl: 'https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7',
+  defaultRadiusMeters: 150.0,
+  minRadiusMeters: 50.0,
+  maxRadiusMeters: 1000.0,
+} as const;
+
+export const SMVMCH_PERMANENT_GEOFENCE_ID = 'loc-smvmch-permanent-001';
+
+export const SMVMCH_PERMANENT_LOCATION: LocationRecord = {
+  id: SMVMCH_PERMANENT_GEOFENCE_ID,
+  institutionId: 'a0000000-0000-0000-0000-000000000002',
+  locationName: 'Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)',
+  companyName: 'Sri Manakula Vinayagar Medical College and Hospital',
+  address: 'Kalitheerthalkuppam, Madagadipet, Puducherry - 605 107',
+  latitude: 11.9213856,
+  longitude: 79.6282350,
+  geofenceRadiusMeters: 150.0,
+  internshipStartDate: '2026-01-01',
+  internshipEndDate: '2026-12-31',
+  monitoringStartTime: '08:00:00',
+  monitoringEndTime: '18:00:00',
+  departmentCode: 'ALL',
+  status: 'active',
+  isActive: true,
+  createdBy: 'SMVMCH_INSTITUTIONAL_ADMIN',
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-11-24T00:00:00Z',
+  approvedBy: 'SMVMCH Governing Council & Dean',
+  approvedAt: '2026-01-01T00:00:00Z',
+  isLocked: true,
+  isPermanentInstitutional: true,
+  mapsUrl: 'https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7',
+  lockedBy: 'Institutional Governance Authority (SMVMCH)',
+  lockedAt: '2026-11-24T00:00:00Z',
+};
+
+export const DUMMY_LOCATION_IDS = new Set([
+  'c0000000-0000-0000-0000-000000000001',
+  'c0000000-0000-0000-0000-000000000002',
+  'c0000000-0000-0000-0000-000000000003',
+  'c0000000-0000-0000-0000-000000000004',
+]);
+
 export const DEFAULT_LOCATIONS: LocationRecord[] = [
+  SMVMCH_PERMANENT_LOCATION,
   {
     id: 'c0000000-0000-0000-0000-000000000001',
     institutionId: 'a0000000-0000-0000-0000-000000000001',
@@ -121,6 +174,18 @@ const LOCATIONS_HISTORY_STORAGE_KEY = 'internpulse_location_history_v1';
 
 export const DEFAULT_LOCATION_HISTORY: LocationChangeHistoryRecord[] = [
   {
+    id: 'lch-init-smvmch-001',
+    locationId: SMVMCH_PERMANENT_GEOFENCE_ID,
+    locationName: 'Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)',
+    changedById: 'SMVMCH_INSTITUTIONAL_ADMIN',
+    changedByName: 'Institutional Governance Authority (SMVMCH)',
+    changeType: 'approved',
+    previousState: { status: 'pending_approval' },
+    newState: { status: 'active', geofenceRadiusMeters: 150 },
+    remarks: 'Canonical permanent institutional geofence provisioned at 11.9213856, 79.6282350 with 150m boundary.',
+    changedAt: '2026-01-01T00:00:00Z',
+  },
+  {
     id: 'lch-init-001',
     locationId: 'c0000000-0000-0000-0000-000000000001',
     locationName: 'TCS Siruseri Innovation Hub',
@@ -165,28 +230,45 @@ class LocationRepository {
       const raw = localStorage.getItem(LOCATIONS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          this.locations = parsed;
+        if (Array.isArray(parsed)) {
+          // Remove dummy pre-seeded areas to give institutional users a clean slate
+          this.locations = parsed.filter(l => !DUMMY_LOCATION_IDS.has(l.id));
         } else {
-          this.locations = [...DEFAULT_LOCATIONS];
+          this.locations = [];
         }
       } else {
-        this.locations = [...DEFAULT_LOCATIONS];
+        // Start clean in browser without dummy mock locations
+        this.locations = [];
       }
 
       const rawHistory = localStorage.getItem(LOCATIONS_HISTORY_STORAGE_KEY);
       if (rawHistory) {
         const parsedHistory = JSON.parse(rawHistory);
-        if (Array.isArray(parsedHistory) && parsedHistory.length > 0) {
-          this.changeHistory = parsedHistory;
+        if (Array.isArray(parsedHistory)) {
+          this.changeHistory = parsedHistory.filter(h => !DUMMY_LOCATION_IDS.has(h.locationId));
         } else {
-          this.changeHistory = [...DEFAULT_LOCATION_HISTORY];
+          this.changeHistory = [];
         }
       } else {
-        this.changeHistory = [...DEFAULT_LOCATION_HISTORY];
+        this.changeHistory = [];
+      }
+
+      // Ensure SMVMCH permanent institutional geofence is ALWAYS initialized and protected
+      const permIdx = this.locations.findIndex(l => l.id === SMVMCH_PERMANENT_GEOFENCE_ID || l.isPermanentInstitutional);
+      if (permIdx === -1) {
+        this.locations.unshift({ ...SMVMCH_PERMANENT_LOCATION });
+      } else {
+        this.locations[permIdx] = {
+          ...this.locations[permIdx],
+          latitude: SMVMCH_CANONICAL_COORDINATES.latitude,
+          longitude: SMVMCH_CANONICAL_COORDINATES.longitude,
+          isLocked: true,
+          isPermanentInstitutional: true,
+          mapsUrl: SMVMCH_CANONICAL_COORDINATES.googleMapsUrl,
+        };
       }
     } catch {
-      this.locations = [...DEFAULT_LOCATIONS];
+      this.locations = [{ ...SMVMCH_PERMANENT_LOCATION }];
       this.changeHistory = [...DEFAULT_LOCATION_HISTORY];
     }
   }
@@ -263,10 +345,12 @@ class LocationRepository {
     if (departmentCode && caller.role === 'hod') {
       const callerDept = (caller.departmentCode || caller.dept?.split(' ')[0] || '').trim().toUpperCase();
       const targetDept = departmentCode.trim().toUpperCase();
-      if (callerDept && callerDept !== targetDept) {
-        throw new ForbiddenException(
-          `Access denied. HOD of '${callerDept}' cannot manage internship locations for department '${targetDept}'.`
-        );
+      if (targetDept !== 'ALL' && callerDept && targetDept) {
+        if (callerDept !== targetDept && !callerDept.includes(targetDept) && !targetDept.includes(callerDept)) {
+          throw new ForbiddenException(
+            `Access denied. HOD of '${callerDept}' cannot manage internship locations for department '${targetDept}'.`
+          );
+        }
       }
     }
   }
@@ -297,6 +381,14 @@ class LocationRepository {
     }
     if (locationData.monitoringEndTime <= locationData.monitoringStartTime) {
       throw new Error('Monitoring end time must be after monitoring start time.');
+    }
+
+    // Prevent duplicate permanent institutional geofences
+    if (locationData.isPermanentInstitutional || (locationData.locationName && locationData.locationName.includes('SMVMCH') && locationData.isPermanentInstitutional)) {
+      const existingPermanent = this.locations.find(l => l.isPermanentInstitutional || l.id === SMVMCH_PERMANENT_GEOFENCE_ID);
+      if (existingPermanent) {
+        throw new Error('DUPLICATE_PERMANENT_GEOFENCE: An immutable institutional geofence already exists for SMVMCH.');
+      }
     }
 
     const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `loc_${Date.now()}`;
@@ -383,6 +475,20 @@ class LocationRepository {
       }
     }
 
+    auditLogService.logEvent(
+      caller,
+      'GEOFENCE_LOCATION_CREATE',
+      'LocationRecord',
+      newId,
+      {
+        locationName: newRecord.locationName,
+        companyName: newRecord.companyName,
+        geofenceRadiusMeters: newRecord.geofenceRadiusMeters,
+        departmentCode: newRecord.departmentCode,
+      },
+      'SUCCESS'
+    ).catch(() => {});
+
     return newRecord;
   }
 
@@ -401,6 +507,49 @@ class LocationRepository {
     }
 
     const current = this.locations[index];
+    if (current.isPermanentInstitutional || current.id === SMVMCH_PERMANENT_GEOFENCE_ID) {
+      // The canonical SMVMCH institutional geofence: coordinates and institutional identity are strictly immutable
+      const latChanged = updates.latitude !== undefined && Math.abs(updates.latitude - current.latitude) > 0.000001;
+      const lngChanged = updates.longitude !== undefined && Math.abs(updates.longitude - current.longitude) > 0.000001;
+      const idChanged = (updates as any).id !== undefined && (updates as any).id !== current.id;
+      const instChanged = updates.institutionId !== undefined && updates.institutionId !== current.institutionId;
+
+      if (latChanged || lngChanged || idChanged || instChanged) {
+        throw new Error(
+          `CANNOT_MODIFY_PERMANENT_COORDINATES: Canonical coordinates (${current.latitude.toFixed(7)}, ${current.longitude.toFixed(7)}) and institutional identity of SMVMCH permanent institutional geofence are immutable.`
+        );
+      }
+
+      if (updates.geofenceRadiusMeters !== undefined) {
+        if (updates.geofenceRadiusMeters < 50 || updates.geofenceRadiusMeters > 1000) {
+          throw new Error('INVALID_GEOFENCE_RADIUS: SMVMCH permanent institutional geofence radius must be between 50 meters and 1000 meters.');
+        }
+      }
+
+      // Preserve exact canonical coordinates and permanent properties
+      updates.latitude = SMVMCH_CANONICAL_COORDINATES.latitude;
+      updates.longitude = SMVMCH_CANONICAL_COORDINATES.longitude;
+      updates.isLocked = true;
+      updates.isPermanentInstitutional = true;
+      updates.mapsUrl = SMVMCH_CANONICAL_COORDINATES.googleMapsUrl;
+    } else if (current.isLocked) {
+      // The area geofence (coordinates & radius) is permanently locked; other fields remain editable
+      const latChanged = updates.latitude !== undefined && Math.abs(updates.latitude - current.latitude) > 0.000001;
+      const lngChanged = updates.longitude !== undefined && Math.abs(updates.longitude - current.longitude) > 0.000001;
+      const radiusChanged = updates.geofenceRadiusMeters !== undefined && updates.geofenceRadiusMeters !== current.geofenceRadiusMeters;
+
+      if (latChanged || lngChanged || radiusChanged) {
+        throw new Error(
+          `Geofence perimeter is permanently locked for '${current.locationName}'. Coordinates (${current.latitude.toFixed(6)}, ${current.longitude.toFixed(6)}) and radius (${current.geofenceRadiusMeters}m) cannot be changed. Other details are fully editable.`
+        );
+      }
+
+      // Preserve exact locked geofence perimeter
+      updates.latitude = current.latitude;
+      updates.longitude = current.longitude;
+      updates.geofenceRadiusMeters = current.geofenceRadiusMeters;
+    }
+
     this.assertHodAuthority(caller, current.departmentCode);
 
     if (updates.latitude !== undefined && (updates.latitude < -90 || updates.latitude > 90)) {
@@ -507,6 +656,21 @@ class LocationRepository {
       }
     }
 
+    auditLogService.logEvent(
+      caller,
+      'GEOFENCE_LOCATION_UPDATE',
+      'LocationRecord',
+      id,
+      {
+        locationName: updatedRecord.locationName,
+        geofenceRadiusMeters: updatedRecord.geofenceRadiusMeters,
+        status: updatedRecord.status,
+        departmentCode: updatedRecord.departmentCode,
+        changeRemarks,
+      },
+      'SUCCESS'
+    ).catch(() => {});
+
     return updatedRecord;
   }
 
@@ -591,6 +755,299 @@ class LocationRepository {
     }
 
     return [...this.changeHistory];
+  }
+
+  /**
+   * 7. Delete an internship location
+   */
+  public async deleteLocation(id: string, caller: AuthUser): Promise<void> {
+    const index = this.locations.findIndex((l) => l.id === id);
+    if (index === -1) {
+      throw new Error(`Location with id ${id} not found.`);
+    }
+
+    const loc = this.locations[index];
+    if (loc.isPermanentInstitutional || loc.id === SMVMCH_PERMANENT_GEOFENCE_ID) {
+      throw new Error(`CANNOT_DELETE_PERMANENT_GEOFENCE: Permanent institutional geofence for Sri Manakula Vinayagar Medical College and Hospital (SMVMCH) cannot be deleted under any circumstances.`);
+    }
+    if (loc.isLocked) {
+      throw new Error(`Cannot delete: Location '${loc.locationName}' is permanently locked by institutional governance (${loc.lockedBy || 'HOD'}).`);
+    }
+
+    this.assertHodAuthority(caller, loc.departmentCode);
+
+    const now = new Date().toISOString();
+    const historyEntry: LocationChangeHistoryRecord = {
+      id: `lch-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      locationId: id,
+      locationName: loc.locationName,
+      changedById: caller.id,
+      changedByName: caller.name,
+      changeType: 'status_changed',
+      previousState: { status: loc.status },
+      newState: { status: 'deleted' as any },
+      remarks: `Location deleted by ${caller.name}`,
+      changedAt: now,
+    };
+    this.changeHistory.unshift(historyEntry);
+
+    this.locations.splice(index, 1);
+    this.persistToStorage();
+    this.notify();
+
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        await client.from('internship_locations').delete().eq('id', id);
+        await client.from('location_change_history').insert({
+          id: historyEntry.id,
+          location_id: id,
+          changed_by: caller.id,
+          change_type: historyEntry.changeType,
+          previous_state: historyEntry.previousState,
+          new_state: historyEntry.newState,
+          remarks: historyEntry.remarks,
+        });
+      } catch (err) {
+        console.warn('Supabase deleteLocation warning:', err);
+      }
+    }
+
+    auditLogService.logEvent(
+      caller,
+      'GEOFENCE_LOCATION_DELETE',
+      'LocationRecord',
+      id,
+      {
+        locationName: loc.locationName,
+        departmentCode: loc.departmentCode,
+      },
+      'SUCCESS'
+    ).catch(() => {});
+  }
+
+  /**
+   * 8. Permanently lock a geofence location
+   * Once locked, coordinates, radius, and settings cannot be edited or deleted by anyone.
+   */
+  public async lockLocationPermanently(id: string, caller: AuthUser): Promise<LocationRecord> {
+    const index = this.locations.findIndex((l) => l.id === id);
+    if (index === -1) {
+      throw new Error(`Location with id ${id} not found.`);
+    }
+
+    const current = this.locations[index];
+    if (current.isPermanentInstitutional || current.id === SMVMCH_PERMANENT_GEOFENCE_ID) {
+      throw new Error(`Location '${current.locationName}' is already the permanent institutional geofence and is inherently locked.`);
+    }
+    if (current.isLocked) {
+      throw new Error(`Location '${current.locationName}' is already permanently locked.`);
+    }
+
+    this.assertHodAuthority(caller, current.departmentCode);
+
+    const now = new Date().toISOString();
+    const updatedRecord: LocationRecord = {
+      ...current,
+      isLocked: true,
+      lockedBy: caller.name || caller.id,
+      lockedAt: now,
+      updatedBy: caller.id,
+      updatedAt: now,
+    };
+
+    this.locations[index] = updatedRecord;
+
+    const historyEntry: LocationChangeHistoryRecord = {
+      id: `lch-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      locationId: id,
+      locationName: updatedRecord.locationName,
+      changedById: caller.id,
+      changedByName: caller.name,
+      changeType: 'metadata_updated',
+      previousState: { isLocked: false },
+      newState: { isLocked: true, lockedBy: caller.name, lockedAt: now },
+      remarks: `Geofence perimeter permanently locked by ${caller.name}`,
+      changedAt: now,
+    };
+    this.changeHistory.unshift(historyEntry);
+
+    this.persistToStorage();
+    this.notify();
+
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        await client
+          .from('internship_locations')
+          .update({
+            is_locked: true,
+            locked_by: caller.id,
+            locked_at: now,
+            updated_at: now,
+          })
+          .eq('id', id);
+
+        await client.from('location_change_history').insert({
+          id: historyEntry.id,
+          location_id: id,
+          changed_by: caller.id,
+          change_type: historyEntry.changeType,
+          previous_state: historyEntry.previousState,
+          new_state: historyEntry.newState,
+          remarks: historyEntry.remarks,
+        });
+      } catch (err) {
+        console.warn('Supabase lockLocationPermanently warning:', err);
+      }
+    }
+
+    return updatedRecord;
+  }
+
+  /**
+   * Dedicated method for authorized HOD administrators to adjust the geofence radius.
+   * Coordinates remain strictly immutable. Every change requires an audit trail with mandatory reason.
+   */
+  public async updateGeofenceRadius(
+    locationId: string,
+    newRadiusMeters: number,
+    changeReason: string,
+    caller: AuthUser
+  ): Promise<LocationRecord> {
+    const index = this.locations.findIndex((l) => l.id === locationId);
+    if (index === -1) {
+      throw new Error(`Location with id ${locationId} not found.`);
+    }
+
+    const current = this.locations[index];
+
+    // Authorization: Only HOD, admin, super_admin, or platform_super_admin can adjust radius
+    if (caller.role !== 'hod' && caller.role !== 'admin' && caller.role !== 'super_admin' && caller.role !== 'platform_super_admin') {
+      throw new ForbiddenException(`Access denied. Only authorized HOD administrators can modify geofence radius. Current role: '${caller.role}'`);
+    }
+
+    // Bounds validation: Permanent institutional geofence strictly enforced between 50m and 1000m
+    const minRadius = current.isPermanentInstitutional ? 50 : 20;
+    const maxRadius = current.isPermanentInstitutional ? 1000 : 5000;
+    if (isNaN(newRadiusMeters) || newRadiusMeters < minRadius || newRadiusMeters > maxRadius) {
+      throw new Error(`INVALID_GEOFENCE_RADIUS: Geofence radius must be between ${minRadius}m and ${maxRadius}m. Supplied: ${newRadiusMeters}m`);
+    }
+
+    // Change justification validation
+    if (!changeReason || changeReason.trim().length < 5) {
+      throw new Error('CHANGE_REASON_REQUIRED: A descriptive justification (minimum 5 characters) is required for radius adjustment.');
+    }
+
+    const previousRadius = current.geofenceRadiusMeters;
+    const now = new Date().toISOString();
+
+    const updatedRecord: LocationRecord = {
+      ...current,
+      geofenceRadiusMeters: Number(newRadiusMeters),
+      updatedBy: caller.id,
+      updatedAt: now,
+    };
+
+    // If permanent institutional geofence, strictly ensure canonical coordinates are intact
+    if (current.isPermanentInstitutional || current.id === SMVMCH_PERMANENT_GEOFENCE_ID) {
+      updatedRecord.latitude = SMVMCH_CANONICAL_COORDINATES.latitude;
+      updatedRecord.longitude = SMVMCH_CANONICAL_COORDINATES.longitude;
+      updatedRecord.isLocked = true;
+      updatedRecord.isPermanentInstitutional = true;
+      updatedRecord.mapsUrl = SMVMCH_CANONICAL_COORDINATES.googleMapsUrl;
+    }
+
+    this.locations[index] = updatedRecord;
+
+    const historyEntry: LocationChangeHistoryRecord = {
+      id: `lch-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      locationId,
+      locationName: current.locationName,
+      changedById: caller.id,
+      changedByName: caller.name,
+      changeType: 'geofence_updated',
+      previousState: {
+        status: current.status,
+        latitude: current.latitude,
+        longitude: current.longitude,
+        geofenceRadiusMeters: previousRadius,
+      },
+      newState: {
+        status: current.status,
+        latitude: updatedRecord.latitude,
+        longitude: updatedRecord.longitude,
+        geofenceRadiusMeters: updatedRecord.geofenceRadiusMeters,
+      },
+      remarks: `Geofence radius updated from ${previousRadius}m to ${newRadiusMeters}m: ${changeReason.trim()}`,
+      changedAt: now,
+    };
+
+    this.changeHistory.unshift(historyEntry);
+    this.persistToStorage();
+    this.notify();
+
+    // Supabase persistence
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        await client
+          .from('internship_locations')
+          .update({
+            geofence_radius_meters: Number(newRadiusMeters),
+            updated_at: now,
+            updated_by: caller.id,
+          })
+          .eq('id', locationId);
+
+        await client.from('location_change_history').insert({
+          id: historyEntry.id,
+          location_id: locationId,
+          changed_by: caller.id,
+          change_type: historyEntry.changeType,
+          previous_state: historyEntry.previousState,
+          new_state: historyEntry.newState,
+          remarks: historyEntry.remarks,
+        });
+      } catch (err) {
+        console.warn('Supabase updateGeofenceRadius update warning:', err);
+      }
+    }
+
+    auditLogService.logEvent(
+      caller,
+      'GEOFENCE_RADIUS_UPDATE',
+      'LocationRecord',
+      locationId,
+      {
+        locationName: current.locationName,
+        previousRadiusMeters: previousRadius,
+        newRadiusMeters: Number(newRadiusMeters),
+        changeReason: changeReason.trim(),
+        isPermanentInstitutional: Boolean(current.isPermanentInstitutional),
+      },
+      'SUCCESS'
+    ).catch(() => {});
+
+    return updatedRecord;
+  }
+
+  /**
+   * Helper to retrieve the permanent institutional geofence record for SMVMCH
+   */
+  public getPermanentInstitutionalGeofence(): LocationRecord {
+    const permanent = this.locations.find((l) => l.isPermanentInstitutional || l.id === SMVMCH_PERMANENT_GEOFENCE_ID);
+    return permanent || { ...SMVMCH_PERMANENT_LOCATION };
+  }
+
+  /**
+   * 9. Remove dummy/mock locations (e.g. TCS Siruseri, Zoho Estancia, L&T, Renault)
+   */
+  public removeDummyLocations(caller?: AuthUser): void {
+    this.locations = this.locations.filter((l) => !DUMMY_LOCATION_IDS.has(l.id));
+    this.changeHistory = this.changeHistory.filter((h) => !DUMMY_LOCATION_IDS.has(h.locationId));
+    this.persistToStorage();
+    this.notify();
   }
 
   public resetToDefaults(): void {

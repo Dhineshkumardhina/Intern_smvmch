@@ -40,6 +40,8 @@ export interface VerificationScheduleWindow {
   institutionId?: string;
   assignmentId: string;
   studentId: string;
+  mentorId?: string | null;
+  departmentCode?: string | null;
   targetDate: string; // YYYY-MM-DD
   windowStart: string; // ISO 8601 UTC
   windowEnd: string; // ISO 8601 UTC
@@ -62,8 +64,10 @@ export interface VerificationScheduleWindow {
 export interface EligibleAssignment {
   assignmentId: string;
   institutionId?: string;
+  departmentCode?: string;
+  mentorId?: string;
   studentId: string;
-  locationId: string;
+  locationId?: string;
   monitoringStartTime: string; // e.g. "09:00:00"
   monitoringEndTime: string; // e.g. "18:00:00"
   startDate: string; // YYYY-MM-DD
@@ -102,7 +106,7 @@ export interface PushNotificationRecord {
  */
 export interface ScheduleSubmissionPayload {
   scheduleId: string;
-  studentId: string;
+  studentId?: string;
   measurement: DeviceLocationMeasurement;
 }
 

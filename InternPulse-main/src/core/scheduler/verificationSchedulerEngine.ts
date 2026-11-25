@@ -59,6 +59,13 @@ export class VerificationSchedulerEngine {
     this.inMemoryNotifications = [];
   }
 
+  /**
+   * Retrieves all schedule windows for a given assignment
+   */
+  public getSchedulesForAssignment(assignmentId: string): VerificationScheduleWindow[] {
+    return this.inMemorySchedules.filter((s) => s.assignmentId === assignmentId);
+  }
+
   // =========================================================================
   // 1. Schedule Generation & Idempotency
   // =========================================================================
@@ -206,6 +213,47 @@ export class VerificationSchedulerEngine {
           'Verification window expired without student location submission. (Notice: A missed check is not proof of leaving the workplace).';
         window.updatedAt = nowIso;
         missedCount++;
+
+        // 1. Dispatch missed notification to student
+        const missedNotifStudent: PushNotificationRecord = {
+          id: `notif-missed-std-${window.id}-${Date.now()}`,
+          recipientId: window.studentId,
+          title: 'Missed Verification Window',
+          message: 'A scheduled verification window closed without telemetry submission. Please ensure device is active.',
+          notificationType: 'missed_verification',
+          actionUrl: '/student/attendance',
+          payload: {
+            scheduleId: window.id,
+            assignmentId: window.assignmentId,
+            windowStart: window.windowStart,
+            windowEnd: window.windowEnd,
+          },
+          dispatchedAt: nowIso,
+        };
+        this.inMemoryNotifications.push(missedNotifStudent);
+        newlyDispatched.push(missedNotifStudent);
+
+        // 2. Dispatch missed alert to assigned faculty mentor
+        if (window.mentorId) {
+          const missedNotifMentor: PushNotificationRecord = {
+            id: `notif-missed-mentor-${window.id}-${Date.now()}`,
+            recipientId: window.mentorId,
+            title: 'Student Missed Verification Alert',
+            message: 'Your assigned student did not respond during a scheduled 15-minute verification window.',
+            notificationType: 'missed_verification',
+            actionUrl: '/mentor/attendance',
+            payload: {
+              scheduleId: window.id,
+              assignmentId: window.assignmentId,
+              studentId: window.studentId,
+              windowStart: window.windowStart,
+              windowEnd: window.windowEnd,
+            },
+            dispatchedAt: nowIso,
+          };
+          this.inMemoryNotifications.push(missedNotifMentor);
+          newlyDispatched.push(missedNotifMentor);
+        }
       }
 
       // Transition 3: LOCATION_UNAVAILABLE -> EXPIRED (If retry window closed)

@@ -56,11 +56,19 @@
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>InternPulse monitors your location relative to the approved workplace geofence radius during authorized work hours to automate attendance verification.</string>
 
+	<!-- iOS 14+ Precise Location Temporary Full Accuracy Purpose Description -->
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>InternPulsePreciseAccuracy</key>
+		<string>InternPulse requires precise location to accurately determine if you are within the designated workplace geofence radius during attendance check-in.</string>
+	</dict>
+
 	<!-- iOS Background Execution Modes for Authorized Monitoring -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
 		<string>fetch</string>
+		<string>remote-notification</string>
 	</array>
 
 	<!-- Supabase Auth Deep Link URL Scheme -->

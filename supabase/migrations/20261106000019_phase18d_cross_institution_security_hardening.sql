@@ -30,7 +30,6 @@ BEGIN
     ON CONFLICT (id) DO UPDATE SET public = false;
 EXCEPTION
     WHEN OTHERS THEN
-        -- If storage schema is not managed in local mock, continue gracefully
         NULL;
 END $$;
 
@@ -376,7 +375,6 @@ DECLARE
     v_current_time TIME;
     v_is_within_window BOOLEAN := true;
     v_verification_id UUID;
-    v_record JSONB;
     v_caller_role VARCHAR(20);
     v_caller_inst_id UUID;
     v_last_submission_time TIMESTAMPTZ;

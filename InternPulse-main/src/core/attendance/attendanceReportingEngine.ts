@@ -15,6 +15,7 @@ import {
   LocationAttendanceAnalytics,
   AttendanceExportResult,
 } from './attendanceTypes';
+import { CsvSecurity } from '../utils/csvSecurity';
 
 export class AttendanceReportingEngine {
   /**
@@ -160,18 +161,6 @@ export class AttendanceReportingEngine {
     headers: string[],
     rows: (string | number)[][]
   ): AttendanceExportResult {
-    const sanitizeCell = (cell: string | number): string => {
-      let str = String(cell ?? '');
-      // Defend against CSV Formula Injection (CWE-1236)
-      if (/^[=+\-@\t\r]/.test(str)) {
-        str = `'${str}`;
-      }
-      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    };
-
     const lines: string[] = [];
     // Header block: Dynamically derive tenant organization name from report title to prevent cross-tenant header leakage
     let orgName = reportTitle.split(' - ')[0] || 'InternPulse Platform';
@@ -184,11 +173,11 @@ export class AttendanceReportingEngine {
     lines.push('');
 
     // Table headers
-    lines.push(headers.map(sanitizeCell).join(','));
+    lines.push(headers.map((h) => CsvSecurity.sanitizeCell(h)).join(','));
 
     // Data rows
     for (const row of rows) {
-      lines.push(row.map(sanitizeCell).join(','));
+      lines.push(row.map((c) => CsvSecurity.sanitizeCell(c)).join(','));
     }
 
     const content = lines.join('\r\n');

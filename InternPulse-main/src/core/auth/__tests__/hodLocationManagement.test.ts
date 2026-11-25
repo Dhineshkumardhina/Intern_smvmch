@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { locationRepository, LocationRecord } from '../../repository/locationRepository';
+import { locationRepository, LocationRecord, DUMMY_LOCATION_IDS } from '../../repository/locationRepository';
 import { AuthUser } from '../authUser';
 import { StudentRecord } from '../../../data/initialData';
 
@@ -402,6 +402,125 @@ describe('Phase 3: HOD Internship Location Management Tests', () => {
       await expect(
         locationRepository.editLocation(first.id, { geofenceRadiusMeters: 1000 }, studentUser)
       ).rejects.toThrow('Only authorized HOD users can manage internship locations');
+    });
+  });
+
+  describe('8. Location Deletion, Permanent Lock, and Demo Location Purging', () => {
+    it('allows authorized HOD to permanently delete an unlocked location', async () => {
+      const created = await locationRepository.createLocation(
+        {
+          locationName: 'Disposable Hospital Lab',
+          companyName: 'Apollo Hospitals',
+          address: 'Puducherry',
+          latitude: 11.93,
+          longitude: 79.81,
+          geofenceRadiusMeters: 200,
+          internshipStartDate: '2026-01-01',
+          internshipEndDate: '2026-06-30',
+          monitoringStartTime: '09:00:00',
+          monitoringEndTime: '17:00:00',
+          departmentCode: 'CSEBS',
+          status: 'active',
+        },
+        hodUser
+      );
+
+      expect(locationRepository.getLocationById(created.id)).toBeDefined();
+
+      await locationRepository.deleteLocation(created.id, hodUser);
+      expect(locationRepository.getLocationById(created.id)).toBeNull();
+    });
+
+    it('strictly forbids non-HOD users from deleting an internship location', async () => {
+      const created = await locationRepository.createLocation(
+        {
+          locationName: 'General Hospital',
+          companyName: 'Govt Hospital',
+          address: 'Puducherry',
+          latitude: 11.93,
+          longitude: 79.81,
+          geofenceRadiusMeters: 100,
+          internshipStartDate: '2026-01-01',
+          internshipEndDate: '2026-06-30',
+          monitoringStartTime: '09:00:00',
+          monitoringEndTime: '17:00:00',
+          departmentCode: 'CSEBS',
+          status: 'active',
+        },
+        hodUser
+      );
+
+      await expect(
+        locationRepository.deleteLocation(created.id, mentorUser)
+      ).rejects.toThrow('Only authorized HOD users can manage internship locations');
+
+      await expect(
+        locationRepository.deleteLocation(created.id, studentUser)
+      ).rejects.toThrow('Only authorized HOD users can manage internship locations');
+    });
+
+    it('allows authorized HOD to permanently lock a location geofence', async () => {
+      const created = await locationRepository.createLocation(
+        {
+          locationName: 'Locked Research Center',
+          companyName: 'ICMR',
+          address: 'Chennai',
+          latitude: 13.08,
+          longitude: 80.27,
+          geofenceRadiusMeters: 150,
+          internshipStartDate: '2026-01-01',
+          internshipEndDate: '2026-06-30',
+          monitoringStartTime: '08:30:00',
+          monitoringEndTime: '17:30:00',
+          departmentCode: 'CSEBS',
+          status: 'active',
+        },
+        hodUser
+      );
+
+      expect(created.isLocked).toBeFalsy();
+
+      const locked = await locationRepository.lockLocationPermanently(created.id, hodUser);
+      expect(locked.isLocked).toBe(true);
+      expect(locked.lockedBy).toBe(hodUser.name);
+      expect(locked.lockedAt).toBeDefined();
+
+      // Attempting to edit geofence radius or coordinates on a permanently locked location must be rejected
+      await expect(
+        locationRepository.editLocation(created.id, { geofenceRadiusMeters: 300 }, hodUser)
+      ).rejects.toThrow(/permanently locked/i);
+
+      await expect(
+        locationRepository.editLocation(created.id, { latitude: 12.00 }, hodUser)
+      ).rejects.toThrow(/permanently locked/i);
+
+      // Other facility details (name, company, timings, address) remain fully editable
+      const updated = await locationRepository.editLocation(
+        created.id,
+        {
+          locationName: 'Updated Research Center',
+          companyName: 'Updated ICMR Division',
+          monitoringStartTime: '08:00:00',
+        },
+        hodUser
+      );
+      expect(updated.locationName).toBe('Updated Research Center');
+      expect(updated.companyName).toBe('Updated ICMR Division');
+      expect(updated.monitoringStartTime).toBe('08:00:00');
+      expect(updated.geofenceRadiusMeters).toBe(150);
+      expect(updated.latitude).toBe(13.08);
+      expect(updated.longitude).toBe(80.27);
+    });
+
+    it('allows purging dummy mock locations to give users a clean slate', () => {
+      locationRepository.resetToDefaults();
+      expect(locationRepository.getLocations().length).toBeGreaterThan(0);
+
+      locationRepository.removeDummyLocations(hodUser);
+      // Dummy mock locations are completely purged, preserving only permanent institutional geofence
+      expect(locationRepository.getLocations().some((l) => DUMMY_LOCATION_IDS.has(l.id))).toBe(false);
+      expect(locationRepository.getLocations().length).toBe(1);
+      expect(locationRepository.getLocations()[0].isPermanentInstitutional).toBe(true);
     });
   });
 });

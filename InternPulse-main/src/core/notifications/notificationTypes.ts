@@ -63,13 +63,13 @@ export interface NotificationRecord {
   institutionId?: string;
   recipientId: string;
   senderId?: string | null;
-  title: string;
-  message: string;
+  title?: string;
+  message?: string;
   notificationType: NotificationEventType;
   category: NotificationCategory;
   priority: NotificationPriority;
   actionUrl?: string | null;
-  payload: Record<string, any>;
+  payload?: Record<string, any>;
   isRead: boolean;
   readAt?: string | null;
   deliveryStatus: NotificationDeliveryStatus;

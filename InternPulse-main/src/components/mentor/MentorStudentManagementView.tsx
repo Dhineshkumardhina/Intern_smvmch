@@ -26,6 +26,7 @@ import { StudentOnboardingModal } from './StudentOnboardingModal';
 import { BulkStudentImportModal } from './BulkStudentImportModal';
 import { InternshipAssignmentModal } from './InternshipAssignmentModal';
 import { internshipRepository } from '../../core/repository/internshipRepository';
+import { CsvSecurity } from '../../core/utils/csvSecurity';
 
 interface MentorStudentManagementViewProps {
   currentUser: AuthUser;
@@ -154,13 +155,42 @@ export const MentorStudentManagementView: React.FC<MentorStudentManagementViewPr
     if (onRefreshData) onRefreshData();
   };
 
-  // Export CSV of currently filtered students
+  // Export CSV of currently filtered students with Formula Injection Defense (CWE-1236)
   const handleExportCsv = () => {
-    const headers = ['Register Number,Student Name,Email,Phone,Department,Academic Year,Host Company,Role,Faculty Mentor,Status,Account Status,Progress,Hours'];
+    const headers = [
+      'Register Number',
+      'Student Name',
+      'Email',
+      'Phone',
+      'Department',
+      'Academic Year',
+      'Host Company',
+      'Role',
+      'Faculty Mentor',
+      'Status',
+      'Account Status',
+      'Progress',
+      'Hours',
+    ];
+    const headerRow = CsvSecurity.sanitizeRow(headers);
     const rows = filteredStudents.map(s => 
-      `"${s.studentId}","${s.studentName}","${s.email || ''}","${s.phone || ''}","${s.dept || s.departmentCode}","${s.academicYear || s.year}","${s.company}","${s.role || 'Intern'}","${s.mentor}","${s.status}","${s.accountStatus || 'active'}","${s.progress}%","${s.hours}"`
+      CsvSecurity.sanitizeRow([
+        s.studentId,
+        s.studentName,
+        s.email || '',
+        s.phone || '',
+        s.dept || s.departmentCode,
+        s.academicYear || s.year,
+        s.company,
+        s.role || 'Intern',
+        s.mentor,
+        s.status,
+        s.accountStatus || 'active',
+        `${s.progress}%`,
+        s.hours,
+      ])
     );
-    const content = [headers, ...rows].join('\n');
+    const content = [headerRow, ...rows].join('\r\n');
     const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

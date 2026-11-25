@@ -182,6 +182,8 @@ export function generateRandomizedDailyWindows(
       id: `sch-${assignment.assignmentId}-${targetDate}-w${i + 1}`,
       assignmentId: assignment.assignmentId,
       studentId: assignment.studentId,
+      mentorId: assignment.mentorId,
+      departmentCode: assignment.departmentCode,
       institutionId: assignment.institutionId || 'inst-smvec-001',
       targetDate,
       windowStart: startIso,

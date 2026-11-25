@@ -116,6 +116,13 @@ export class NotificationService {
     return this.deviceTokens.filter((t) => t.userId === userId && t.isActive);
   }
 
+  /**
+   * Convenience getter for a user's notification inbox
+   */
+  public getNotificationsForUser(userId: string): NotificationRecord[] {
+    return this.getNotificationHistory(userId);
+  }
+
   // =========================================================================
   // 2. User Notification Preferences
   // =========================================================================

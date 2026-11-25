@@ -208,12 +208,12 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                       children: [
                         _buildInfoColumn(
                           label: 'PostGIS Latitude',
-                          value: assignment.latitude?.toStringAsFixed(4) ?? '12.8284',
+                          value: assignment.latitude != null ? assignment.latitude!.toStringAsFixed(4) : '--',
                           icon: Icons.my_location_rounded,
                         ),
                         _buildInfoColumn(
                           label: 'PostGIS Longitude',
-                          value: assignment.longitude?.toStringAsFixed(4) ?? '80.2198',
+                          value: assignment.longitude != null ? assignment.longitude!.toStringAsFixed(4) : '--',
                           icon: Icons.explore_outlined,
                         ),
                         _buildInfoColumn(

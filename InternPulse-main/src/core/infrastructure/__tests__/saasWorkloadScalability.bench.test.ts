@@ -37,7 +37,7 @@ describe('Phase 18E: Multi-Institution SaaS Infrastructure & Operations', () => 
     id: 'admin-smvec-001',
     email: 'admin@smvec.ac.in',
     name: 'SMVEC College Admin',
-    role: 'institution_admin',
+    role: 'admin',
     institutionId: 'a0000000-0000-0000-0000-000000000001',
     departmentCode: 'ADMIN',
     isActive: true

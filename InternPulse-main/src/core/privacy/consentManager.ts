@@ -15,6 +15,20 @@ import { DEFAULT_INSTITUTIONS, canonicalizeInstitutionId } from '../../data/init
 import { AuthUser } from '../auth/authUser';
 import { AuthorizationPolicy, ForbiddenException, UnauthorizedException } from '../auth/rbac/authorizationPolicy';
 
+export interface ParentalConsentRecord {
+  studentId: string;
+  isMinor: boolean;
+  dateOfBirth?: string;
+  parentName: string;
+  parentRelationship: 'father' | 'mother' | 'legal_guardian';
+  parentContactPhone: string;
+  parentEmail?: string;
+  parentConsentGiven: boolean;
+  parentConsentTimestamp: Date;
+  verificationMethod: 'sms_otp' | 'email_verification' | 'signed_undertaking' | 'institutional_affidavit';
+  verifiedBy?: string;
+}
+
 export interface UserConsentRecord {
   studentId: string;
   consentGiven: boolean;
@@ -23,6 +37,9 @@ export interface UserConsentRecord {
   institutionId?: string;
   withdrawnAt?: Date;
   withdrawalReason?: string;
+  isMinor?: boolean;
+  dateOfBirth?: string;
+  parentalConsent?: ParentalConsentRecord;
 }
 
 export interface DpdpNoticeMetadata {
@@ -32,6 +49,13 @@ export interface DpdpNoticeMetadata {
   dataCategories: string[];
   authorizedRecipients: string[];
   retentionPeriod: string;
+  locationTrackingDisclosure: {
+    isContinuous: boolean;
+    verificationWindowsOnly: boolean;
+    geofenceConstrained: boolean;
+    behavioralSurveillanceProhibited: boolean;
+    minorProtectionSection9: string;
+  };
   grievanceOfficer: {
     name: string;
     designation: string;
@@ -55,21 +79,29 @@ export interface DataErasureRecord {
 
 export const CURRENT_DPDP_NOTICE: DpdpNoticeMetadata = {
   version: '2026.1-DPDP',
-  effectiveDate: '2026-11-01',
+  effectiveDate: '2026-11-24',
   purpose:
-    'Verification of student physical presence within authorized internship workplace geofence boundaries to fulfill academic curriculum and degree accreditation mandates.',
+    'Verification of student physical presence within authorized internship workplace geofence boundaries during designated shift hours to fulfill academic curriculum and degree accreditation mandates.',
   dataCategories: [
-    'GPS Coordinates (Latitude, Longitude, Accuracy)',
-    'Device Connectivity Status (WiFi / Cellular)',
-    'Verification Timestamp & Shift Duration',
+    'GPS Coordinates (Latitude, Longitude, Accuracy) — Restricted strictly to active verification windows',
+    'Device Telemetry & Connectivity Status (WiFi / Cellular / Mock Location Flag)',
+    'Verification Timestamp & Shift Duration Records',
   ],
   authorizedRecipients: [
-    'Student (Personal View)',
-    'Assigned Faculty Mentor (Assigned Mentees Only)',
-    'Head of Department (Institutional Oversight)',
+    'Student (Personal View & Self-Audit)',
+    'Assigned Faculty Mentor (Assigned Mentees Only within Authorized Department)',
+    'Head of Department (Institutional Academic Governance)',
   ],
   retentionPeriod:
     'Exact GPS coordinates are retained for 30 days for attendance audit and dispute resolution, after which coordinates are permanently purged. Verification summary outcomes are archived for academic degree records.',
+  locationTrackingDisclosure: {
+    isContinuous: false,
+    verificationWindowsOnly: true,
+    geofenceConstrained: true,
+    behavioralSurveillanceProhibited: true,
+    minorProtectionSection9:
+      'Pursuant to Section 9 of the Digital Personal Data Protection Act, 2023, personal data of students under 18 years of age is processed solely upon obtaining verifiable parental or lawful guardian consent. Continuous tracking, behavioural monitoring, and commercial profiling of minors are strictly prohibited.',
+  },
   grievanceOfficer: {
     name: 'Dr. S. Radhakrishnan',
     designation: 'Institutional Data Protection & Grievance Redressal Officer',
@@ -124,24 +156,103 @@ export class ConsentManager {
     studentId: string,
     consentGiven: boolean,
     noticeVersion: string = CURRENT_DPDP_NOTICE.version,
-    institutionId?: string
+    institutionId?: string,
+    isMinor?: boolean,
+    dateOfBirth?: string
   ): UserConsentRecord {
     if (!studentId || studentId.trim().length === 0) {
       throw new Error('Student ID is required to record consent.');
     }
+
+    const existing = this.consentStore.get(studentId);
 
     const record: UserConsentRecord = {
       studentId,
       consentGiven,
       consentTimestamp: new Date(),
       noticeVersion,
-      institutionId: institutionId ? canonicalizeInstitutionId(institutionId) : undefined,
+      institutionId: institutionId ? canonicalizeInstitutionId(institutionId) : existing?.institutionId,
       withdrawnAt: undefined,
       withdrawalReason: undefined,
+      isMinor: isMinor !== undefined ? isMinor : existing?.isMinor ?? false,
+      dateOfBirth: dateOfBirth || existing?.dateOfBirth,
+      parentalConsent: existing?.parentalConsent,
     };
 
     this.consentStore.set(studentId, record);
     return record;
+  }
+
+  /**
+   * Records verifiable parental/guardian consent under Section 9 of the DPDP Act, 2023.
+   * Required for students under 18 years of age prior to processing location telemetry.
+   */
+  public recordParentalConsent(
+    studentId: string,
+    parentData: {
+      parentName: string;
+      parentRelationship: 'father' | 'mother' | 'legal_guardian';
+      parentContactPhone: string;
+      parentEmail?: string;
+      parentConsentGiven: boolean;
+      verificationMethod?: 'sms_otp' | 'email_verification' | 'signed_undertaking' | 'institutional_affidavit';
+      verifiedBy?: string;
+      dateOfBirth?: string;
+    }
+  ): ParentalConsentRecord {
+    if (!studentId || studentId.trim().length === 0) {
+      throw new Error('Student ID is required to record parental consent.');
+    }
+    if (!parentData.parentName || parentData.parentName.trim().length < 2) {
+      throw new Error('Valid parent/guardian name is required.');
+    }
+    if (!parentData.parentContactPhone || parentData.parentContactPhone.trim().length < 7) {
+      throw new Error('Valid parent/guardian contact phone is required.');
+    }
+
+    const parentalRecord: ParentalConsentRecord = {
+      studentId,
+      isMinor: true,
+      dateOfBirth: parentData.dateOfBirth,
+      parentName: parentData.parentName.trim(),
+      parentRelationship: parentData.parentRelationship,
+      parentContactPhone: parentData.parentContactPhone.trim(),
+      parentEmail: parentData.parentEmail?.trim(),
+      parentConsentGiven: parentData.parentConsentGiven,
+      parentConsentTimestamp: new Date(),
+      verificationMethod: parentData.verificationMethod || 'signed_undertaking',
+      verifiedBy: parentData.verifiedBy || 'INSTITUTION_REGISTRAR',
+    };
+
+    let userRecord = this.consentStore.get(studentId);
+    if (!userRecord) {
+      userRecord = {
+        studentId,
+        consentGiven: true,
+        consentTimestamp: new Date(),
+        noticeVersion: CURRENT_DPDP_NOTICE.version,
+        isMinor: true,
+        dateOfBirth: parentData.dateOfBirth,
+        parentalConsent: parentalRecord,
+      };
+    } else {
+      userRecord.isMinor = true;
+      userRecord.parentalConsent = parentalRecord;
+      if (parentData.dateOfBirth) {
+        userRecord.dateOfBirth = parentData.dateOfBirth;
+      }
+    }
+
+    this.consentStore.set(studentId, userRecord);
+    return parentalRecord;
+  }
+
+  /**
+   * Retrieves active parental consent record for a minor student
+   */
+  public getParentalConsent(studentId: string): ParentalConsentRecord | null {
+    const record = this.consentStore.get(studentId);
+    return record?.parentalConsent ?? null;
   }
 
   /**
@@ -152,12 +263,65 @@ export class ConsentManager {
   }
 
   /**
-   * Validates whether active, unwithdrawn informed consent exists
+   * Validates whether active, unwithdrawn informed consent exists.
+   * If the student is a minor (under 18), verifies that valid parental consent is also recorded.
    */
   public isConsentActive(studentId: string): boolean {
     const record = this.consentStore.get(studentId);
     if (!record) return false;
-    return record.consentGiven && !record.withdrawnAt;
+    if (!record.consentGiven || record.withdrawnAt) return false;
+
+    // DPDP Act 2023 Section 9 Guard:
+    if (record.isMinor === true) {
+      if (!record.parentalConsent || !record.parentalConsent.parentConsentGiven) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  /**
+   * Validates whether student location telemetry can be legally processed
+   * under DPDP Act 2023 (Sections 6 and 9).
+   */
+  public canProcessStudentLocation(studentId: string): {
+    allowed: boolean;
+    reason?: string;
+    requiresParentalConsent?: boolean;
+    isMinor?: boolean;
+  } {
+    const record = this.consentStore.get(studentId);
+    if (!record) {
+      return {
+        allowed: false,
+        reason: 'Consent record not found. Affirmative informed consent must be provided.',
+      };
+    }
+
+    if (!record.consentGiven || record.withdrawnAt) {
+      return {
+        allowed: false,
+        reason: `Consent is not active (Withdrawn: ${record.withdrawalReason || 'User initiated'}).`,
+      };
+    }
+
+    if (record.isMinor === true) {
+      const hasParentConsent = Boolean(record.parentalConsent && record.parentalConsent.parentConsentGiven);
+      if (!hasParentConsent) {
+        return {
+          allowed: false,
+          requiresParentalConsent: true,
+          isMinor: true,
+          reason: 'Verifiable parental consent required under DPDP Act Section 9 for students under 18 years of age.',
+        };
+      }
+    }
+
+    return {
+      allowed: true,
+      isMinor: record.isMinor ?? false,
+    };
   }
 
   /**

@@ -22,6 +22,7 @@ interface InteractiveGeofenceMapProps {
 }
 
 export const PRESET_HUBS = [
+  { name: 'SMVMCH Campus (Permanent Institutional Geofence)', lat: 11.9213856, lng: 79.6282350 },
   { name: 'Puducherry (SMVEC / Central)', lat: 11.9416, lng: 79.8083 },
   { name: 'Chennai (Siruseri / OMR)', lat: 12.8284, lng: 80.2198 },
   { name: 'Bengaluru (Electronic City)', lat: 12.8399, lng: 77.6770 },

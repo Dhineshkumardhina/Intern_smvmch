@@ -26,16 +26,25 @@ import {
 export interface VerificationEngineOptions {
   maxAccuracyThresholdMeters?: number;
   enforceScheduleBounds?: boolean;
+  maxTimestampAgeMinutes?: number;
+  allowFutureTimestampToleranceSeconds?: number;
+  enforceTimestampFreshness?: boolean;
 }
 
 export class GeolocationVerificationEngine {
   private maxAccuracyThresholdMeters: number;
   private enforceScheduleBounds: boolean;
+  private maxTimestampAgeMinutes: number;
+  private allowFutureTimestampToleranceSeconds: number;
+  private enforceTimestampFreshness: boolean;
 
   constructor(options: VerificationEngineOptions = {}) {
     this.maxAccuracyThresholdMeters =
       options.maxAccuracyThresholdMeters ?? DEFAULT_MAX_ACCURACY_THRESHOLD_METERS;
     this.enforceScheduleBounds = options.enforceScheduleBounds ?? true;
+    this.maxTimestampAgeMinutes = options.maxTimestampAgeMinutes ?? 10;
+    this.allowFutureTimestampToleranceSeconds = options.allowFutureTimestampToleranceSeconds ?? 60;
+    this.enforceTimestampFreshness = options.enforceTimestampFreshness ?? false;
   }
 
   /**
@@ -77,13 +86,46 @@ export class GeolocationVerificationEngine {
       };
     }
 
-    // 1. Consent Check (Anti-Surveillance & Privacy Protection)
+    // 0.1. Timestamp Freshness & Anti-Replay Guard
+    if (this.enforceTimestampFreshness) {
+      const measurementDate =
+        measurement.timestamp instanceof Date
+          ? measurement.timestamp
+          : new Date(measurement.timestamp);
+      const now = new Date();
+      const diffMs = now.getTime() - measurementDate.getTime();
+      const futureToleranceMs = this.allowFutureTimestampToleranceSeconds * 1000;
+      const maxAgeMs = this.maxTimestampAgeMinutes * 60 * 1000;
+
+      if (diffMs < -futureToleranceMs) {
+        return {
+          ...baseResult,
+          distanceFromAssignedLocation: null,
+          verificationResult: 'LOCATION_UNAVAILABLE',
+          remarks: 'Verification rejected: Future-dated telemetry timestamp detected (possible clock tampering).',
+        };
+      }
+
+      if (diffMs > maxAgeMs) {
+        return {
+          ...baseResult,
+          distanceFromAssignedLocation: null,
+          verificationResult: 'LOCATION_UNAVAILABLE',
+          remarks: 'Verification rejected: Stale telemetry timestamp exceeds allowable age window (possible replay attack).',
+        };
+      }
+    }
+
+    // 1. Consent Check (Anti-Surveillance & Privacy Protection - DPDP Sections 6 & 9)
     if (!baseResult.consentVerified) {
+      const isMinorMissingParent = Boolean(consent?.isMinor && !consent?.parentalConsentGiven);
       return {
         ...baseResult,
         distanceFromAssignedLocation: null,
         verificationResult: 'PERMISSION_DENIED',
-        remarks: 'Verification blocked: Informed user consent not granted. Continuous surveillance is prohibited.',
+        remarks: isMinorMissingParent
+          ? 'Verification blocked: Verifiable parental consent required under DPDP Act Section 9 for students under 18 years of age.'
+          : 'Verification blocked: Informed user consent not granted. Continuous surveillance is prohibited.',
       };
     }
 

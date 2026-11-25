@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "npm --prefix InternPulse-main run dev",
     "build": "npm --prefix InternPulse-main run build",
+    "lint": "npm --prefix InternPulse-main run lint",
     "test": "npm --prefix InternPulse-main run test"
   }
 }

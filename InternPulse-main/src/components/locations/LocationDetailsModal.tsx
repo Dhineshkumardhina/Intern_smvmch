@@ -11,11 +11,14 @@ import {
   AlertCircle, 
   Edit3, 
   Power, 
-  ExternalLink 
+  ExternalLink,
+  Lock,
+  Trash2
 } from 'lucide-react';
 import { LocationRecord, locationRepository } from '../../core/repository/locationRepository';
 import { StudentRecord } from '../../data/initialData';
 import { InteractiveGeofenceMap } from './InteractiveGeofenceMap';
+import { internshipRepository } from '../../core/repository/internshipRepository';
 
 interface LocationDetailsModalProps {
   isOpen: boolean;
@@ -25,6 +28,8 @@ interface LocationDetailsModalProps {
   onEdit: (loc: LocationRecord) => void;
   onApprove: (id: string) => Promise<void>;
   onToggleStatus: (id: string) => Promise<void>;
+  onDelete?: (id: string, name: string) => Promise<void>;
+  onLockPermanently?: (id: string, name: string) => Promise<void>;
 }
 
 export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
@@ -35,11 +40,15 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
   onEdit,
   onApprove,
   onToggleStatus,
+  onDelete,
+  onLockPermanently,
 }) => {
   if (!isOpen || !location) return null;
 
   const isPending = location.status === 'pending_approval';
   const isActive = location.status === 'active';
+  const isPermanent = Boolean(location.isPermanentInstitutional || location.id === 'loc-smvmch-permanent-001');
+  const isLocked = Boolean(location.isLocked) || isPermanent;
 
   return (
     <div className="fixed inset-0 z-[1000] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
@@ -64,6 +73,17 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
                 >
                   {location.status.replace('_', ' ')}
                 </span>
+                {isPermanent ? (
+                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-900 border-emerald-300 flex items-center space-x-1">
+                    <Lock className="w-3 h-3 text-emerald-700" />
+                    <span>Permanent Institutional Geofence</span>
+                  </span>
+                ) : isLocked ? (
+                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border bg-amber-100 text-amber-900 border-amber-300 flex items-center space-x-1">
+                    <Lock className="w-3 h-3 text-amber-700" />
+                    <span>Geofence Locked</span>
+                  </span>
+                ) : null}
               </div>
               <p className="text-xs text-[#57657A]">{location.companyName} • {location.departmentCode} Department</p>
             </div>
@@ -78,7 +98,7 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
               className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E3E1EA] bg-white text-[#24389C] hover:bg-[#DEE0FF] transition-all flex items-center space-x-1"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              <span>Edit</span>
+              <span>Edit Details</span>
             </button>
             <button
               onClick={onClose}
@@ -91,6 +111,41 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
 
         {/* Content Body */}
         <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto text-xs">
+          {/* Permanent Lock Banner if Locked */}
+          {isPermanent ? (
+            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 flex items-start space-x-3 text-emerald-950">
+              <Lock className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h5 className="font-bold text-xs">Permanent Institutional Geofence (SMVMCH)</h5>
+                <p className="text-[11px] leading-relaxed text-emerald-900">
+                  This location represents the immutable institutional campus perimeter for Sri Manakula Vinayagar Medical College and Hospital.
+                  Canonical coordinates (<strong>11.9213856, 79.6282350</strong>) are permanently locked and cannot be altered or deleted.
+                  HOD administrators may adjust the active geofence radius between 50m and 1000m with logged justification.
+                  <a
+                    href={location.mapsUrl || 'https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-2 font-bold underline inline-flex items-center space-x-1 text-emerald-700 hover:text-emerald-900"
+                  >
+                    <span>View on Google Maps</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </p>
+              </div>
+            </div>
+          ) : isLocked ? (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start space-x-3 text-amber-950">
+              <Lock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h5 className="font-bold text-xs">Geofence Area Permanently Locked</h5>
+                <p className="text-[11px] leading-relaxed text-amber-900">
+                  This location&apos;s circular geofence boundary, coordinates, and monitoring radius ({location.geofenceRadiusMeters}m) are <strong>permanently locked</strong> by {location.lockedBy || 'institutional authority'}{location.lockedAt ? ` on ${new Date(location.lockedAt).toLocaleString()}` : ''}.
+                  All other facility details (workplace name, company, address, monitoring hours, dates) remain fully editable.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           {/* Quick HOD Actions Bar */}
           <div className="p-4 rounded-xl bg-[#FBF8FF] border border-[#E3E1EA] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center space-x-2">
@@ -98,7 +153,7 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
               <span className="font-semibold text-[#1A1B22]">HOD Governance Actions:</span>
             </div>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               {isPending && (
                 <button
                   onClick={() => onApprove(location.id)}
@@ -120,6 +175,27 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
                 <Power className="w-3.5 h-3.5" />
                 <span>{isActive ? 'Deactivate Location' : 'Activate Location'}</span>
               </button>
+
+              {!isLocked && onLockPermanently && (
+                <button
+                  onClick={() => onLockPermanently(location.id, location.locationName)}
+                  className="px-3 py-1.5 font-bold text-xs bg-slate-900 text-white rounded-lg hover:bg-black transition-all flex items-center space-x-1.5 shadow-xs"
+                  title="Lock this geofence permanently to prevent all future modifications or deletion"
+                >
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Lock Permanently</span>
+                </button>
+              )}
+
+              {!isLocked && onDelete && (
+                <button
+                  onClick={() => onDelete(location.id, location.locationName)}
+                  className="px-3 py-1.5 font-semibold text-xs rounded-lg border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100 transition-all flex items-center space-x-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Location</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -178,6 +254,37 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
                 {location.approvedBy ? `Approved by ${location.approvedBy}` : 'Pending HOD sign-off'}
               </p>
             </div>
+
+            <div>
+              <span className="text-[#57657A] block font-semibold mb-0.5">Lock Security Status</span>
+              <p className="font-semibold text-[#1A1B22] flex items-center space-x-1">
+                {isLocked ? (
+                  <span className="text-amber-800 font-bold flex items-center space-x-1">
+                    <Lock className="w-3.5 h-3.5 text-amber-600 inline" />
+                    <span>Locked Permanently ({location.lockedBy || 'HOD'})</span>
+                  </span>
+                ) : (
+                  <span className="text-emerald-700">Editable (Unlocked)</span>
+                )}
+              </p>
+            </div>
+
+            <div>
+              <span className="text-[#57657A] block font-semibold mb-0.5">GPS Geocoordinates</span>
+              <p className="font-mono font-medium text-[#1A1B22] flex items-center space-x-1.5">
+                <span>{location.latitude.toFixed(7)}, {location.longitude.toFixed(7)}</span>
+                <a
+                  href={location.mapsUrl || `https://maps.google.com/?q=${location.latitude},${location.longitude}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline flex items-center space-x-0.5 text-[11px]"
+                  title="View on Google Maps"
+                >
+                  <span>Maps</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </p>
+            </div>
           </div>
 
           {/* Section 6: Assigned Students */}
@@ -198,36 +305,53 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
               </div>
             ) : (
               <div className="divide-y divide-[#E3E1EA] border border-[#E3E1EA] rounded-xl overflow-hidden bg-white">
-                {assignedStudents.map((s) => (
-                  <div key={s.id} className="p-3.5 flex items-center justify-between hover:bg-[#FBF8FF]">
-                    <div>
-                      <div className="font-bold text-xs text-[#1A1B22] flex items-center space-x-2">
-                        <span>{s.studentName}</span>
-                        <span className="font-mono text-[10px] text-[#57657A] bg-[#EFEDF6] px-1.5 py-0.2 rounded">
-                          {s.studentId}
+                {assignedStudents.map((s) => {
+                  const att = internshipRepository.getStudentAttendanceStats(s.studentId);
+                  const isShortage = att.attendanceRate < 75;
+                  const isRegular = att.attendanceRate >= 85;
+
+                  return (
+                    <div key={s.id} className="p-3.5 flex items-center justify-between hover:bg-[#FBF8FF]">
+                      <div>
+                        <div className="font-bold text-xs text-[#1A1B22] flex items-center space-x-2">
+                          <span>{s.studentName}</span>
+                          <span className="font-mono text-[10px] text-[#57657A] bg-[#EFEDF6] px-1.5 py-0.2 rounded">
+                            {s.studentId}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#57657A] mt-0.5">
+                          Year: {s.year} • Dept: <strong>{s.dept}</strong> • Faculty Mentor: <strong>{s.mentor}</strong>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-3 text-right">
+                        <div>
+                          <div className="text-[11px] font-semibold text-[#1A1B22]">{s.hours} Hours Logged</div>
+                          <div className="text-[10px] text-slate-500 font-medium">Progress: {s.progress}%</div>
+                        </div>
+
+                        <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border ${
+                          isRegular
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : isShortage
+                            ? 'bg-rose-50 text-rose-800 border-rose-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}>
+                          {att.attendanceRate}% Att.
+                        </span>
+
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase">
+                          {s.status}
                         </span>
                       </div>
-                      <div className="text-[11px] text-[#57657A] mt-0.5">
-                        Year: {s.year} • Dept: <strong>{s.dept}</strong> • Faculty Mentor: <strong>{s.mentor}</strong>
-                      </div>
                     </div>
-
-                    <div className="flex items-center space-x-3 text-right">
-                      <div>
-                        <div className="text-[11px] font-semibold text-[#1A1B22]">{s.hours} Hours Logged</div>
-                        <div className="text-[10px] text-emerald-700 font-bold">{s.progress}% Progress</div>
-                      </div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase">
-                        {s.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
 
-          {/* Section 7: Location Change & Governance Audit History (Phase 17C) */}
+          {/* Section 7: Location Change & Governance Audit History */}
           <div className="space-y-3">
             <div className="flex items-center justify-between border-b border-[#E3E1EA] pb-2">
               <h4 className="font-bold text-sm text-[#1A1B22] flex items-center space-x-1.5">
@@ -285,4 +409,3 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
     </div>
   );
 };
-

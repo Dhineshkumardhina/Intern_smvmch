@@ -1,4 +1,5 @@
 import { StudentRecord } from '../../data/initialData';
+import { CsvSecurity } from './csvSecurity';
 
 export interface ValidatedStudentRow {
   rowNumber: number;
@@ -277,6 +278,9 @@ export class CsvImportValidator {
       if (!studentId) {
         rowErrors.push('Register Number is required.');
       } else {
+        if (CsvSecurity.isFormulaInjection(studentId)) {
+          rowErrors.push(`Formula injection trigger detected in Register Number: '${studentId}'. Value must not start with =, +, -, or @.`);
+        }
         if (!/^[a-zA-Z0-9_\-]+$/.test(studentId)) {
           rowErrors.push(`Invalid Register Number format: '${studentId}'. Must be alphanumeric.`);
         }
@@ -382,15 +386,15 @@ export class CsvImportValidator {
         validRows.push({
           rowNumber,
           studentId,
-          studentName,
+          studentName: CsvSecurity.sanitizeImportValue(studentName).sanitized,
           email,
           phone,
           departmentCode: dept,
           academicYear: normYear,
-          company,
-          role,
+          company: CsvSecurity.sanitizeImportValue(company).sanitized,
+          role: CsvSecurity.sanitizeImportValue(role).sanitized,
           accountStatus,
-          mentor,
+          mentor: CsvSecurity.sanitizeImportValue(mentor).sanitized,
           mentorId: defaultMentorId,
         });
       }

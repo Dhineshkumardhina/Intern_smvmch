@@ -30,7 +30,8 @@ import {
   DuplicateWebhookException,
   DuplicatePaymentException,
   PaymentFailedException,
-  RefundException 
+  RefundException,
+  WebhookStatus 
 } from './paymentGatewayTypes';
 import { CryptoUtils } from './cryptoUtils';
 import { SubscriptionService } from './subscriptionService';

@@ -23,6 +23,7 @@ import { internshipRepository } from '../core/repository/internshipRepository';
 import { StudentBulkImportModal } from './onboarding/StudentBulkImportModal';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
 import { institutionalAnalyticsService } from '../core/analytics/institutionalAnalyticsService';
+import { CsvSecurity } from '../core/utils/csvSecurity';
 
 interface AdminDashboardProps {
   currentUser: AuthUser;
@@ -129,11 +130,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleExportCsv = () => {
-    const headers = ['Student ID,Student Name,Academic Year,Department,Host Company,Faculty Mentor,Status,Progress'];
+    const headers = ['Student ID', 'Student Name', 'Academic Year', 'Department', 'Host Company', 'Faculty Mentor', 'Status', 'Progress'];
+    const headerRow = CsvSecurity.sanitizeRow(headers);
     const rows = filteredStudents.map((s) =>
-      `"${s.studentId}","${s.studentName}","${s.year}","${s.dept}","${s.company}","${s.mentor}","${s.status}","${s.progress}%"`
+      CsvSecurity.sanitizeRow([
+        s.studentId,
+        s.studentName,
+        s.year,
+        s.dept,
+        s.company,
+        s.mentor,
+        s.status,
+        `${s.progress}%`,
+      ])
     );
-    const csvContent = [headers, ...rows].join('\n');
+    const csvContent = [headerRow, ...rows].join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

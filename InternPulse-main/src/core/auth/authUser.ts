@@ -5,8 +5,8 @@ export interface AuthUser {
   name: string;
   email: string;
   role: UserRole;
-  dept: string;
-  departmentCode: string;
+  dept?: string;
+  departmentCode?: string;
   departmentId?: string;
   institutionId?: string;
   institutionCode?: string;
@@ -15,7 +15,7 @@ export interface AuthUser {
   institutionalSettings?: Record<string, any>;
   phone?: string;
   year?: string;
-  college: string;
+  college?: string;
   studentId?: string;
   mentorId?: string;
   company?: string;

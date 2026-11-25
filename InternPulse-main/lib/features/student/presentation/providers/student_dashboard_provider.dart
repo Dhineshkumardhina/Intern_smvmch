@@ -153,147 +153,210 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
     }
   }
 
-  /// Triggers student attendance check-in
-  Future<bool> checkIn({double? latitude, double? longitude}) async {
+  /// Triggers student attendance check-in with real device GPS telemetry
+  Future<VerificationResultState> checkIn({
+    double? latitude,
+    double? longitude,
+    DeviceLocationReading? deviceReading,
+  }) async {
     final current = state.value;
-    if (current == null || current.activeAssignment == null) return false;
+    if (current == null || current.activeAssignment == null) {
+      return VerificationResultState.locationUnavailable;
+    }
 
     try {
       final attendanceRepo = _ref.read(attendanceRepositoryProvider);
       final verificationRepo = _ref.read(verificationRepositoryProvider);
+      final locationService = MobileLocationService();
 
+      // 1. Capture genuine hardware GPS telemetry if not passed explicitly
+      final reading = deviceReading ??
+          (latitude != null && longitude != null
+              ? DeviceLocationReading(
+                  latitude: latitude,
+                  longitude: longitude,
+                  accuracyMeters: 10.0,
+                  timestamp: DateTime.now(),
+                  gpsAvailable: true,
+                  permissionStatus: LocationPermissionStatus.granted,
+                  connectivityStatus: ConnectivityStatus.wifi,
+                )
+              : await locationService.getCurrentLocation());
+
+      final effectiveLat = reading.latitude;
+      final effectiveLon = reading.longitude;
+
+      // 2. Perform Geofence & Privacy Evaluation enforcing the Critical Safety Rule
+      final consentService = ConsentService();
+      final hasConsent = consentService.isConsentActive(current.profile.id);
+      final loc = current.assignedLocation;
+      final radius = loc?.geofenceRadiusMeters ?? 200.0;
+
+      VerificationResultState evalResult = VerificationResultState.locationUnavailable;
+      double? distance;
+
+      if (loc != null) {
+        evalResult = locationService.evaluateVerification(
+          reading: reading,
+          targetLat: loc.latitude,
+          targetLon: loc.longitude,
+          geofenceRadiusMeters: radius,
+          consentGiven: hasConsent,
+          consentTimestamp: hasConsent ? DateTime.now() : null,
+          monitoringStartTime: current.activeAssignment?.monitoringStartTime,
+          monitoringEndTime: current.activeAssignment?.monitoringEndTime,
+          startDate: current.activeAssignment?.startDate,
+          endDate: current.activeAssignment?.endDate,
+        );
+
+        if (effectiveLat != null && effectiveLon != null) {
+          distance = GeospatialCalculator.calculateHaversineDistance(
+            lat1: loc.latitude,
+            lon1: loc.longitude,
+            lat2: effectiveLat,
+            lon2: effectiveLon,
+          );
+        }
+      }
+
+      // 3. Record attendance session
       final session = await attendanceRepo.checkIn(
         studentId: current.profile.id,
         assignmentId: current.activeAssignment!.id,
         locationId: current.activeAssignment!.locationId,
-        latitude: latitude,
-        longitude: longitude,
+        latitude: effectiveLat,
+        longitude: effectiveLon,
       );
 
-      // Record verification ping if coordinates provided
-      if (latitude != null && longitude != null) {
-        final consentService = ConsentService();
-        final hasConsent = consentService.isConsentActive(current.profile.id);
-        final isWithinWindow = AntiSurveillanceGuard.isWithinMonitoringWindow(
-          timestamp: DateTime.now(),
-          monitoringStartTime: current.activeAssignment?.monitoringStartTime,
-          monitoringEndTime: current.activeAssignment?.monitoringEndTime,
-          startDate: current.activeAssignment?.startDate,
-          endDate: current.activeAssignment?.endDate,
-        );
-
-        final loc = current.assignedLocation;
-        double? distance;
-        VerificationResultState result = VerificationResultState.withinGeofence;
-        final radius = loc?.geofenceRadiusMeters ?? 200.0;
-
-        if (!hasConsent || !isWithinWindow) {
-          result = VerificationResultState.permissionDenied;
-        } else if (loc != null) {
-          distance = GeospatialCalculator.calculateHaversineDistance(
-            lat1: loc.latitude,
-            lon1: loc.longitude,
-            lat2: latitude,
-            lon2: longitude,
-          );
-          result = distance <= radius
-              ? VerificationResultState.withinGeofence
-              : VerificationResultState.outsideGeofence;
-        }
-
-        await verificationRepo.recordVerification(
-          assignmentId: current.activeAssignment!.id,
-          studentId: current.profile.id,
-          sessionId: session.id,
-          locationId: current.activeAssignment!.locationId,
-          eventType: 'check_in',
-          latitude: (hasConsent && isWithinWindow) ? latitude : null,
-          longitude: (hasConsent && isWithinWindow) ? longitude : null,
-          distanceMeters: (hasConsent && isWithinWindow) ? distance : null,
-          geofenceRadiusMeters: radius,
-          verificationResult: result,
-          connectivityStatus: ConnectivityStatus.wifi,
-          batteryOptimizationStatus: BatteryOptimizationStatus.optimized,
-          consentVerified: hasConsent,
-          withinMonitoringWindow: isWithinWindow,
-        );
-      }
+      // 4. Record verifiable location telemetry on Supabase
+      await verificationRepo.recordVerification(
+        assignmentId: current.activeAssignment!.id,
+        studentId: current.profile.id,
+        sessionId: session.id,
+        locationId: current.activeAssignment!.locationId,
+        eventType: 'check_in',
+        latitude: evalResult == VerificationResultState.permissionDenied ? null : effectiveLat,
+        longitude: evalResult == VerificationResultState.permissionDenied ? null : effectiveLon,
+        accuracyMeters: reading.accuracyMeters,
+        distanceMeters: distance,
+        geofenceRadiusMeters: radius,
+        verificationResult: evalResult,
+        connectivityStatus: reading.connectivityStatus,
+        batteryOptimizationStatus: reading.batteryOptimizationStatus,
+        consentVerified: hasConsent,
+        withinMonitoringWindow: evalResult != VerificationResultState.permissionDenied,
+        isMockLocation: reading.isMockLocation,
+      );
 
       await loadDashboard(isRefresh: true);
-      return true;
+      return evalResult;
     } catch (e) {
-      return false;
+      debugPrint('[StudentDashboardNotifier] checkIn error: $e');
+      return VerificationResultState.locationUnavailable;
     }
   }
 
-  /// Triggers student attendance check-out
-  Future<bool> checkOut({double? latitude, double? longitude}) async {
+  /// Triggers student attendance check-out with real device GPS telemetry
+  Future<VerificationResultState> checkOut({
+    double? latitude,
+    double? longitude,
+    DeviceLocationReading? deviceReading,
+  }) async {
     final current = state.value;
-    if (current == null || current.todayAttendance == null) return false;
+    if (current == null || current.todayAttendance == null) {
+      return VerificationResultState.locationUnavailable;
+    }
 
     try {
       final attendanceRepo = _ref.read(attendanceRepositoryProvider);
       final verificationRepo = _ref.read(verificationRepositoryProvider);
+      final locationService = MobileLocationService();
 
-      await attendanceRepo.checkOut(
-        sessionId: current.todayAttendance!.id,
-        locationId: current.activeAssignment?.locationId,
-        latitude: latitude,
-        longitude: longitude,
-      );
+      // 1. Capture genuine hardware GPS telemetry if not passed explicitly
+      final reading = deviceReading ??
+          (latitude != null && longitude != null
+              ? DeviceLocationReading(
+                  latitude: latitude,
+                  longitude: longitude,
+                  accuracyMeters: 10.0,
+                  timestamp: DateTime.now(),
+                  gpsAvailable: true,
+                  permissionStatus: LocationPermissionStatus.granted,
+                  connectivityStatus: ConnectivityStatus.wifi,
+                )
+              : await locationService.getCurrentLocation());
 
-      if (latitude != null && longitude != null && current.activeAssignment != null) {
-        final consentService = ConsentService();
-        final hasConsent = consentService.isConsentActive(current.profile.id);
-        final isWithinWindow = AntiSurveillanceGuard.isWithinMonitoringWindow(
-          timestamp: DateTime.now(),
+      final effectiveLat = reading.latitude;
+      final effectiveLon = reading.longitude;
+
+      // 2. Perform Geofence & Privacy Evaluation enforcing the Critical Safety Rule
+      final consentService = ConsentService();
+      final hasConsent = consentService.isConsentActive(current.profile.id);
+      final loc = current.assignedLocation;
+      final radius = loc?.geofenceRadiusMeters ?? 200.0;
+
+      VerificationResultState evalResult = VerificationResultState.locationUnavailable;
+      double? distance;
+
+      if (loc != null) {
+        evalResult = locationService.evaluateVerification(
+          reading: reading,
+          targetLat: loc.latitude,
+          targetLon: loc.longitude,
+          geofenceRadiusMeters: radius,
+          consentGiven: hasConsent,
+          consentTimestamp: hasConsent ? DateTime.now() : null,
           monitoringStartTime: current.activeAssignment?.monitoringStartTime,
           monitoringEndTime: current.activeAssignment?.monitoringEndTime,
           startDate: current.activeAssignment?.startDate,
           endDate: current.activeAssignment?.endDate,
         );
 
-        final loc = current.assignedLocation;
-        double? distance;
-        VerificationResultState result = VerificationResultState.withinGeofence;
-        final radius = loc?.geofenceRadiusMeters ?? 200.0;
-
-        if (!hasConsent || !isWithinWindow) {
-          result = VerificationResultState.permissionDenied;
-        } else if (loc != null) {
+        if (effectiveLat != null && effectiveLon != null) {
           distance = GeospatialCalculator.calculateHaversineDistance(
             lat1: loc.latitude,
             lon1: loc.longitude,
-            lat2: latitude,
-            lon2: longitude,
+            lat2: effectiveLat,
+            lon2: effectiveLon,
           );
-          result = distance <= radius
-              ? VerificationResultState.withinGeofence
-              : VerificationResultState.outsideGeofence;
         }
+      }
 
+      // 3. Record attendance check-out
+      await attendanceRepo.checkOut(
+        sessionId: current.todayAttendance!.id,
+        locationId: current.activeAssignment?.locationId,
+        latitude: effectiveLat,
+        longitude: effectiveLon,
+      );
+
+      // 4. Record verifiable location telemetry on Supabase
+      if (current.activeAssignment != null) {
         await verificationRepo.recordVerification(
           assignmentId: current.activeAssignment!.id,
           studentId: current.profile.id,
           sessionId: current.todayAttendance!.id,
           locationId: current.activeAssignment!.locationId,
           eventType: 'check_out',
-          latitude: (hasConsent && isWithinWindow) ? latitude : null,
-          longitude: (hasConsent && isWithinWindow) ? longitude : null,
-          distanceMeters: (hasConsent && isWithinWindow) ? distance : null,
+          latitude: evalResult == VerificationResultState.permissionDenied ? null : effectiveLat,
+          longitude: evalResult == VerificationResultState.permissionDenied ? null : effectiveLon,
+          accuracyMeters: reading.accuracyMeters,
+          distanceMeters: distance,
           geofenceRadiusMeters: radius,
-          verificationResult: result,
-          connectivityStatus: ConnectivityStatus.wifi,
-          batteryOptimizationStatus: BatteryOptimizationStatus.optimized,
+          verificationResult: evalResult,
+          connectivityStatus: reading.connectivityStatus,
+          batteryOptimizationStatus: reading.batteryOptimizationStatus,
           consentVerified: hasConsent,
-          withinMonitoringWindow: isWithinWindow,
+          withinMonitoringWindow: evalResult != VerificationResultState.permissionDenied,
+          isMockLocation: reading.isMockLocation,
         );
       }
 
       await loadDashboard(isRefresh: true);
-      return true;
+      return evalResult;
     } catch (e) {
-      return false;
+      debugPrint('[StudentDashboardNotifier] checkOut error: $e');
+      return VerificationResultState.locationUnavailable;
     }
   }
 }

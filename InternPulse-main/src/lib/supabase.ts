@@ -22,14 +22,22 @@ function getEnvVar(key: string, fallback = ''): string {
   return fallback;
 }
 
-const supabaseUrl = getEnvVar('VITE_SUPABASE_URL', 'https://gvnakdxtjjnfcjkcnavz.supabase.co');
-const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY', 'sb_publishable_9rHXjELSfv1I-BH8o3_qLQ_o212kYfQ');
+const appEnv = getEnvVar('VITE_APP_ENV', 'development');
+
+// Security Guard: Staging and test environments must never silently fall back to production credentials
+const isStagingOrTest = appEnv === 'staging' || appEnv === 'test';
+const defaultUrl = isStagingOrTest ? '' : 'https://gvnakdxtjjnfcjkcnavz.supabase.co';
+const defaultKey = isStagingOrTest ? '' : 'sb_publishable_9rHXjELSfv1I-BH8o3_qLQ_o212kYfQ';
+
+const supabaseUrl = getEnvVar('VITE_SUPABASE_URL', defaultUrl);
+const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY', defaultKey);
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl && 
   supabaseAnonKey && 
   supabaseUrl !== 'https://your-project-ref.supabase.co' &&
-  !supabaseUrl.includes('placeholder')
+  !supabaseUrl.includes('placeholder') &&
+  !(appEnv === 'staging' && supabaseUrl === 'https://gvnakdxtjjnfcjkcnavz.supabase.co')
 );
 
 // Lazy singleton client creation with secure token management
@@ -61,7 +69,7 @@ export const supabase = isSupabaseConfigured ? getSupabaseClient() : null;
 // Centralized Database Schema Types (Phase 1)
 // ==========================================
 
-export type ApplicationRole = 'super_admin' | 'admin' | 'hod' | 'mentor' | 'student';
+export type ApplicationRole = 'super_admin' | 'admin' | 'hod' | 'mentor' | 'student' | 'platform_super_admin';
 
 export interface DbProfile {
   id: string; // auth.users UUID foreign key

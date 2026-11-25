@@ -119,6 +119,21 @@ export class GeolocationVerificationRepository {
     consent?: StudentConsent | null
   ): Promise<VerificationEvaluationResult> {
     const evaluation = this.engine.evaluateLocationVerification(target, measurement, consent);
+
+    // Anti-Replay Guard: Detect duplicate submissions for the same student with identical timestamp & coordinates
+    const duplicate = this.inMemoryRecords.find(
+      (rec) =>
+        rec.studentId === target.studentId &&
+        rec.timestamp === evaluation.timestamp &&
+        rec.latitude === evaluation.latitude &&
+        rec.longitude === evaluation.longitude
+    );
+
+    if (duplicate) {
+      // Return the existing immutable record to prevent replay attack duplication
+      return duplicate;
+    }
+
     const newRecord: VerificationEvaluationResult = {
       ...evaluation,
       id: `ver-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
