@@ -172,26 +172,21 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
         </div>
 
         <div className="flex items-center space-x-2">
-          <button
-            onClick={() => setIsImportModalOpen(true)}
-            className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center space-x-1.5 transition-all shadow-2xs"
-          >
-            <Upload className="w-3.5 h-3.5 text-slate-400" />
-            <span>Import</span>
-          </button>
+          {departmentStudents.length > 0 && (
+            <button
+              onClick={() => setIsExportModalOpen(true)}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center space-x-1.5"
+            >
+              <Download className="w-3.5 h-3.5 text-slate-400" />
+              <span>Export</span>
+            </button>
+          )}
           <button
             onClick={() => setHodActiveTab('people')}
-            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center space-x-1.5 transition-all shadow-2xs"
+            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center space-x-1.5"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>Add Mentor / Student</span>
-          </button>
-          <button
-            onClick={() => setIsExportModalOpen(true)}
-            className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center space-x-1.5 transition-all shadow-2xs"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export</span>
           </button>
         </div>
       </div>
@@ -494,247 +489,182 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
       {/* RENDER DIRECTORY VIEW WHEN ACTIVE */}
       {hodActiveTab === 'directory' && (
         <>
-          {/* Department Quick Stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs text-slate-500 font-medium">Total Students</span>
+          {/* Simple 4-Card Summary */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="bg-white p-4 rounded-xl border border-slate-200">
+              <span className="text-xs text-slate-500 font-medium">Students</span>
               <div className="text-2xl font-bold text-slate-900 mt-1">{stats.totalStudents}</div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs text-slate-500 font-medium">Faculty Mentors</span>
+            <div className="bg-white p-4 rounded-xl border border-slate-200">
+              <span className="text-xs text-slate-500 font-medium">Mentors</span>
               <div className="text-2xl font-bold text-slate-900 mt-1">{stats.totalMentors}</div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs">
+            <div className="bg-white p-4 rounded-xl border border-slate-200">
               <span className="text-xs text-slate-500 font-medium">Active Internships</span>
               <div className="text-2xl font-bold text-emerald-600 mt-1">{stats.active}</div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs">
+            <div className="bg-white p-4 rounded-xl border border-slate-200">
               <span className="text-xs text-slate-500 font-medium">Avg Attendance</span>
-              <div className="text-2xl font-bold text-blue-600 mt-1">{attendanceMetrics.avgRate}%</div>
-              <span className="text-[10px] text-slate-400 mt-0.5 block">Department cohort</span>
-            </div>
-
-            <div className={`p-4 rounded-xl border shadow-2xs ${
-              attendanceMetrics.shortageCount > 0
-                ? 'bg-rose-50/70 border-rose-200'
-                : 'bg-white border-slate-200/80'
-            }`}>
-              <span className="text-xs text-slate-500 font-medium flex items-center justify-between">
-                <span>Attendance Shortage</span>
-                {attendanceMetrics.shortageCount > 0 && <span className="text-rose-600 font-bold">⚠️</span>}
-              </span>
-              <div className={`text-2xl font-bold mt-1 ${
-                attendanceMetrics.shortageCount > 0 ? 'text-rose-600' : 'text-slate-900'
-              }`}>
-                {attendanceMetrics.shortageCount}
+              <div className="text-2xl font-bold text-blue-600 mt-1">
+                {stats.totalStudents === 0 ? '--' : `${attendanceMetrics.avgRate}%`}
               </div>
-              <span className="text-[10px] text-slate-400 mt-0.5 block">&lt;75% statutory limit</span>
             </div>
           </div>
 
-          {/* Students Requiring Attention */}
-          {departmentStudents.filter(s => s.status === 'blocked' || s.status === 'inactive').length > 0 && (
-            <div className="bg-rose-50/70 rounded-xl p-5 border border-rose-200 space-y-3">
-              <div className="flex items-center space-x-2 text-rose-800 font-semibold text-xs">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>Students Requiring Immediate Attention ({departmentCode})</span>
+          {departmentStudents.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-3">
+              <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                <Users className="w-6 h-6" />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {departmentStudents.filter(s => s.status === 'blocked' || s.status === 'inactive').map(s => (
-                  <div key={s.id} className="bg-white p-3.5 rounded-xl border border-rose-200 space-y-1">
-                    <div className="font-semibold text-xs text-slate-900 flex items-center justify-between">
-                      <span>{s.studentName} ({s.studentId})</span>
-                      <span className="text-[10px] uppercase font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                        {s.status}
-                      </span>
-                    </div>
-                    <div className="text-xs text-rose-700 font-medium">
-                      {s.status === 'blocked' ? `Blocker: ${s.blocker || s.work}` : `Inactive: Awaiting first log`}
-                    </div>
-                    <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1">
-                      <span>Guide: {s.mentor}</span>
-                      <span>Host: {s.company}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Search & Filter Toolbar */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-              <input
-                type="text"
-                placeholder="Search students by name, ID, host organization..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-800"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={filterYear}
-                onChange={(e) => setFilterYear(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500"
-              >
-                <option value="All Years">All Years</option>
-                {ACADEMIC_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
-              </select>
-
-              <select
-                value={drillDownMentor ? drillDownMentor.name : selectedMentorFilter}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSelectedMentorFilter(val);
-                  const found = departmentMentors.find(m => m.name === val || m.id === val);
-                  setDrillDownMentor(found || null);
-                }}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500"
-              >
-                <option value="All Mentors">All Mentors</option>
-                {departmentMentors.map(m => (
-                  <option key={m.id} value={m.name}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500"
-              >
-                <option value="All Status">All Statuses</option>
-                <option value="On Track">On Track</option>
-                <option value="Delayed">Delayed</option>
-                <option value="Blocked">Blocked</option>
-                <option value="Inactive">Inactive</option>
-                <option value="Completed">Completed</option>
-              </select>
-
-              <select
-                value={filterAttendance}
-                onChange={(e) => setFilterAttendance(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500"
-              >
-                <option value="All">All Attendance</option>
-                <option value="Regular">Regular (≥85%)</option>
-                <option value="Acceptable">Acceptable (75-84%)</option>
-                <option value="Shortage">Shortage (&lt;75%)</option>
-              </select>
-
-              {(filterYear !== 'All Years' || filterStatus !== 'All Status' || filterAttendance !== 'All' || selectedMentorFilter !== 'All Mentors' || searchQuery || drillDownMentor) && (
+              <h3 className="text-base font-semibold text-slate-900">
+                No students in {departmentCode} yet
+              </h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Start by adding your department&apos;s faculty mentors and student interns with their login credentials.
+              </p>
+              <div className="pt-2 flex items-center justify-center space-x-3">
                 <button
-                  onClick={() => {
-                    setFilterYear('All Years');
-                    setFilterStatus('All Status');
-                    setFilterAttendance('All');
-                    setSelectedMentorFilter('All Mentors');
-                    setDrillDownMentor(null);
-                    setSearchQuery('');
-                  }}
-                  className="text-xs font-semibold text-slate-500 hover:text-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
+                  type="button"
+                  onClick={() => setHodActiveTab('people')}
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center space-x-1.5"
                 >
-                  Reset
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Add Mentor / Student</span>
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setIsImportModalOpen(true)}
+                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center space-x-1.5"
+                >
+                  <Upload className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Bulk Import CSV</span>
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              {/* Clean Search & Filter Bar */}
+              <div className="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-sm">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    placeholder="Search by name, register no., or organization..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:border-blue-500 text-slate-800"
+                  />
+                </div>
 
-          {/* Student Table */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="bg-slate-50/70 text-slate-600 border-b border-slate-200">
-                  <th className="p-3.5 font-semibold">Student ID</th>
-                  <th className="p-3.5 font-semibold">Student Name</th>
-                  <th className="p-3.5 font-semibold">Year</th>
-                  <th className="p-3.5 font-semibold">Department</th>
-                  <th className="p-3.5 font-semibold">Faculty Guide</th>
-                  <th className="p-3.5 font-semibold">Host Organization</th>
-                  <th className="p-3.5 font-semibold">Attendance</th>
-                  <th className="p-3.5 font-semibold">Progress</th>
-                  <th className="p-3.5 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredStudents.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="p-8 text-center text-slate-500">
-                      No students found matching your criteria in {departmentCode} department.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredStudents.map((st) => {
-                    const config = STATUS_CONFIG[st.status] || STATUS_CONFIG.onTrack;
-                    const attStats = internshipRepository.getStudentAttendanceStats(st.studentId);
-                    const attRate = attStats.attendanceRate;
-                    const isShortage = attRate < 75;
-                    const isRegular = attRate >= 85;
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={filterYear}
+                    onChange={(e) => setFilterYear(e.target.value)}
+                    className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="All Years">All Years</option>
+                    {ACADEMIC_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+                  </select>
 
-                    return (
-                      <tr key={st.id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="p-3.5 font-bold font-mono text-slate-900">{st.studentId}</td>
-                        <td className="p-3.5 font-semibold text-slate-900">{st.studentName}</td>
-                        <td className="p-3.5 text-slate-600">{st.year}</td>
-                        <td className="p-3.5 font-medium text-slate-800">{st.dept}</td>
-                        <td className="p-3.5 text-slate-700">{st.mentor}</td>
-                        <td className="p-3.5 text-slate-600 font-medium">{st.company}</td>
-                        <td className="p-3.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedAttendanceStudent(st);
-                              setIsAttendanceModalOpen(true);
-                            }}
-                            title="Click to view detailed attendance logs and GPS verification"
-                            className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md transition-all hover:ring-2 hover:ring-blue-400/40 text-left cursor-pointer group"
-                          >
-                            <span className={`px-2 py-0.5 rounded font-mono font-bold text-xs border ${
-                              isRegular
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 group-hover:bg-emerald-100'
-                                : isShortage
-                                ? 'bg-rose-50 text-rose-700 border-rose-200 group-hover:bg-rose-100 font-extrabold'
-                                : 'bg-amber-50 text-amber-700 border-amber-200 group-hover:bg-amber-100'
-                            }`}>
-                              {attRate}%
-                            </span>
-                            {isShortage && (
-                              <span className="text-[10px] text-rose-600 font-bold" title="Attendance Shortage (<75%)">
-                                ⚠️
-                              </span>
-                            )}
-                          </button>
-                        </td>
-                        <td className="p-3.5">
-                          <div className="flex items-center space-x-2">
-                            <span className="font-semibold text-slate-800">{st.progress}%</span>
-                            <div className="w-16 bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                              <div 
-                                className={`h-full rounded-full ${st.status === 'blocked' ? 'bg-rose-600' : 'bg-blue-600'}`} 
-                                style={{ width: `${st.progress}%` }}
-                              ></div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-3.5">
-                          <span className={`px-2 py-0.5 rounded-full font-semibold ${config.bg} border ${config.border}`}>
-                            {config.label}
-                          </span>
+                  <select
+                    value={drillDownMentor ? drillDownMentor.name : selectedMentorFilter}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedMentorFilter(val);
+                      const found = departmentMentors.find(m => m.name === val || m.id === val);
+                      setDrillDownMentor(found || null);
+                    }}
+                    className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="All Mentors">All Mentors</option>
+                    {departmentMentors.map(m => (
+                      <option key={m.id} value={m.name}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  {(filterYear !== 'All Years' || selectedMentorFilter !== 'All Mentors' || searchQuery || drillDownMentor) && (
+                    <button
+                      onClick={() => {
+                        setFilterYear('All Years');
+                        setFilterStatus('All Status');
+                        setFilterAttendance('All');
+                        setSelectedMentorFilter('All Mentors');
+                        setDrillDownMentor(null);
+                        setSearchQuery('');
+                      }}
+                      className="text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Clean Student Table */}
+              <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                      <th className="p-3.5 font-semibold">Register No.</th>
+                      <th className="p-3.5 font-semibold">Student Name</th>
+                      <th className="p-3.5 font-semibold">Year</th>
+                      <th className="p-3.5 font-semibold">Mentor</th>
+                      <th className="p-3.5 font-semibold">Organization</th>
+                      <th className="p-3.5 font-semibold">Attendance</th>
+                      <th className="p-3.5 font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredStudents.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="p-8 text-center text-slate-500">
+                          No students match your search.
                         </td>
                       </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                    ) : (
+                      filteredStudents.map((st) => {
+                        const config = STATUS_CONFIG[st.status] || STATUS_CONFIG.onTrack;
+                        const attStats = internshipRepository.getStudentAttendanceStats(st.studentId);
+                        const attRate = attStats.attendanceRate;
+
+                        return (
+                          <tr key={st.id} className="hover:bg-slate-50 transition-colors">
+                            <td className="p-3.5 font-semibold font-mono text-slate-900">{st.studentId}</td>
+                            <td className="p-3.5 font-medium text-slate-900">{st.studentName}</td>
+                            <td className="p-3.5 text-slate-600">{st.year}</td>
+                            <td className="p-3.5 text-slate-700">{st.mentor}</td>
+                            <td className="p-3.5 text-slate-600">{st.company}</td>
+                            <td className="p-3.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedAttendanceStudent(st);
+                                  setIsAttendanceModalOpen(true);
+                                }}
+                                className="px-2 py-0.5 rounded font-mono font-semibold text-xs border bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700"
+                              >
+                                {attRate}%
+                              </button>
+                            </td>
+                            <td className="p-3.5">
+                              <span className={`px-2 py-0.5 rounded-full font-medium ${config.bg} border ${config.border}`}>
+                                {config.label}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </>
       )}
         </main>
