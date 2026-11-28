@@ -361,7 +361,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 2: STUDENTS REGISTRY */}
       {adminTab === 'students' && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-2xl border border-[#E3E1EA] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center space-x-2 flex-1">
               <div className="relative flex-1 max-w-xs">
                 <Search className="w-4 h-4 text-[#757684] absolute left-3 top-2.5" />
@@ -370,14 +370,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search student, ID, mentor, company..."
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#E3E1EA] bg-[#FBF8FF]"
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-[#FBF8FF]"
                 />
               </div>
 
               <select
                 value={filterDept}
                 onChange={(e) => setFilterDept(e.target.value)}
-                className="p-2 text-xs rounded-xl border border-[#E3E1EA] bg-[#FBF8FF] font-medium"
+                className="p-2 text-xs rounded-xl border border-slate-200 bg-[#FBF8FF] font-medium"
               >
                 <option value="All">All Departments</option>
                 {DEPARTMENTS.map((d) => (
@@ -390,7 +390,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <select
                 value={filterYear}
                 onChange={(e) => setFilterYear(e.target.value)}
-                className="p-2 text-xs rounded-xl border border-[#E3E1EA] bg-[#FBF8FF] font-medium"
+                className="p-2 text-xs rounded-xl border border-slate-200 bg-[#FBF8FF] font-medium"
               >
                 <option value="All">All Years</option>
                 <option value="1st Year">1st Year</option>
@@ -732,8 +732,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* RE-ASSIGN FACULTY MENTOR MODAL */}
       {selectedStudentForMentor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 ">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-md border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <h3 className="font-semibold text-base text-slate-900 mb-1">Re-assign Faculty Mentor</h3>
             <p className="text-xs text-slate-500 mb-4">
               Update assigned faculty guide for <strong>{selectedStudentForMentor.studentName}</strong> ({selectedStudentForMentor.studentId}).

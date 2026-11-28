@@ -88,19 +88,19 @@ export const MentorAttendanceOverview: React.FC<MentorAttendanceOverviewProps> =
       
       {/* Overview Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white p-4 rounded-xl border border-[#E3E1EA] shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="text-[11px] font-semibold text-[#57657A]">Overall Present Rate</div>
           <div className="text-2xl font-bold text-[#1A1B22] mt-1">{metrics.presentRate}%</div>
           <div className="text-[10px] text-emerald-600 mt-1">{metrics.presentCount} of {metrics.total} recorded</div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#E3E1EA] shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="text-[11px] font-semibold text-[#57657A]">Average Daily Hours</div>
           <div className="text-2xl font-bold text-[#24389C] mt-1">{metrics.avgHours} hrs</div>
           <div className="text-[10px] text-[#57657A] mt-1">Per shift across cohort</div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#E3E1EA] shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="text-[11px] font-semibold text-emerald-700">Geofence Verified</div>
           <div className="text-2xl font-bold text-emerald-800 mt-1">{metrics.verifiedCount}</div>
           <div className="text-[10px] text-emerald-600 mt-1">Spatial checks passed</div>
@@ -121,7 +121,7 @@ export const MentorAttendanceOverview: React.FC<MentorAttendanceOverviewProps> =
       )}
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-[#E3E1EA] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center space-x-2 flex-1">
           <div className="relative flex-1 max-w-xs">
             <Search className="w-3.5 h-3.5 text-[#757684] absolute left-3 top-2.5" />
@@ -130,14 +130,14 @@ export const MentorAttendanceOverview: React.FC<MentorAttendanceOverviewProps> =
               placeholder="Search by student, ID, facility..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-[#E3E1EA] bg-[#FBF8FF] w-full focus:outline-none focus:border-[#24389C]"
+              className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-[#FBF8FF] w-full focus:outline-none focus:border-[#24389C]"
             />
           </div>
 
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="p-1.5 text-xs rounded-xl border border-[#E3E1EA] bg-[#FBF8FF] font-medium"
+            className="p-1.5 text-xs rounded-xl border border-slate-200 bg-[#FBF8FF] font-medium"
           >
             <option value="All">All Statuses</option>
             <option value="present">Present</option>
@@ -149,7 +149,7 @@ export const MentorAttendanceOverview: React.FC<MentorAttendanceOverviewProps> =
           <select
             value={filterVerification}
             onChange={(e) => setFilterVerification(e.target.value)}
-            className="p-1.5 text-xs rounded-xl border border-[#E3E1EA] bg-[#FBF8FF] font-medium"
+            className="p-1.5 text-xs rounded-xl border border-slate-200 bg-[#FBF8FF] font-medium"
           >
             <option value="All">All Verifications</option>
             <option value="Verified">Verified Only</option>
@@ -164,7 +164,7 @@ export const MentorAttendanceOverview: React.FC<MentorAttendanceOverviewProps> =
               setFilterStatus('All');
               setFilterVerification('All');
             }}
-            className="text-xs font-semibold text-[#24389C] px-3 py-1.5 rounded-lg border border-[#E3E1EA] hover:bg-[#EFEDF6]"
+            className="text-xs font-semibold text-[#24389C] px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-[#EFEDF6]"
           >
             Reset Filters
           </button>
@@ -172,8 +172,8 @@ export const MentorAttendanceOverview: React.FC<MentorAttendanceOverviewProps> =
       </div>
 
       {/* Sessions Table */}
-      <div className="bg-white rounded-2xl border border-[#E3E1EA] shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-[#E3E1EA] flex items-center justify-between">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Calendar className="w-4 h-4 text-[#24389C]" />
             <h4 className="font-bold text-sm text-[#1A1B22]">Daily Attendance & Geofence Verification Log</h4>

@@ -122,11 +122,11 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
   const selectedLocation = approvedLocations.find(l => l.id === selectedLocationId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-      <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-[#E3E1EA] overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
+      <div className="bg-white w-full max-w-lg rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col">
         
         {/* Header */}
-        <div className="p-6 bg-white border-b border-[#E3E1EA] flex items-center justify-between">
+        <div className="p-6 bg-white border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl bg-[#DEE0FF] text-[#00105C] flex items-center justify-center font-bold">
               <Briefcase className="w-5 h-5" />
@@ -175,7 +175,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
               <select
                 value={selectedLocationId}
                 onChange={(e) => handleLocationChange(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-[#E3E1EA] bg-white font-medium focus:outline-none focus:border-[#24389C]"
+                className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-medium focus:outline-none focus:border-[#24389C]"
               >
                 <option value="">-- Select from Approved Host Locations --</option>
                 {approvedLocations.map(loc => (
@@ -185,7 +185,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                 ))}
               </select>
               {selectedLocation && (
-                <div className="mt-1.5 p-2 bg-[#FBF8FF] rounded-lg border border-[#E3E1EA] flex items-center space-x-2 text-[11px] text-[#57657A]">
+                <div className="mt-1.5 p-2 bg-[#FBF8FF] rounded-lg border border-slate-200 flex items-center space-x-2 text-[11px] text-[#57657A]">
                   <MapPin className="w-3.5 h-3.5 text-[#24389C] shrink-0" />
                   <span className="truncate">{selectedLocation.address}</span>
                   <span className="font-bold text-[#24389C] ml-auto shrink-0">Radius: {selectedLocation.geofenceRadiusMeters}m</span>
@@ -205,7 +205,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   placeholder="e.g. Tata Consultancy Services"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
@@ -220,7 +220,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   placeholder="e.g. Software Engineer Intern"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
@@ -234,7 +234,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   required
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
@@ -248,7 +248,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   required
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
@@ -263,7 +263,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                     step="1"
                     value={monitoringStartTime}
                     onChange={(e) => setMonitoringStartTime(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C]"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
                   />
                 </div>
               </div>
@@ -279,7 +279,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                     step="1"
                     value={monitoringEndTime}
                     onChange={(e) => setMonitoringEndTime(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C]"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
                   />
                 </div>
               </div>
@@ -296,7 +296,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   max="12"
                   value={dailyHours}
                   onChange={(e) => setDailyHours(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
@@ -309,7 +309,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   type="text"
                   value={mentorName}
                   onChange={(e) => setMentorName(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
             </div>
@@ -323,7 +323,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
             </div>
 
             {/* Actions */}
-            <div className="pt-3 border-t border-[#E3E1EA] flex items-center justify-end space-x-2">
+            <div className="pt-3 border-t border-slate-200 flex items-center justify-end space-x-2">
               <button
                 type="button"
                 onClick={onClose}

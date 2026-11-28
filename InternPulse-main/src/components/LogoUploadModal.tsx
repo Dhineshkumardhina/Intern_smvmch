@@ -80,11 +80,11 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#E3E1EA] animate-in fade-in zoom-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
+      <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-lg border border-slate-200 animate-in fade-in zoom-in duration-200">
         
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#E3E1EA]">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
           <div className="flex items-center space-x-2.5">
             <div className="w-9 h-9 rounded-xl bg-[#24389C] text-white flex items-center justify-center font-bold">
               <ImageIcon className="w-5 h-5" />
@@ -118,12 +118,12 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
         )}
 
         {/* Live Preview Box */}
-        <div className="mt-5 p-4 bg-[#F4F2FA] rounded-2xl border border-[#E3E1EA] text-center">
+        <div className="mt-5 p-4 bg-[#F4F2FA] rounded-2xl border border-slate-200 text-center">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#57657A] mb-3">
             Live Preview in Header & Cards
           </p>
-          <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl border border-[#E3E1EA] shadow-xs">
-            <div className="w-12 h-12 rounded-xl bg-white border border-[#E3E1EA] overflow-hidden flex items-center justify-center p-1">
+          <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center p-1">
               {previewUrl ? (
                 <img
                   src={previewUrl}
@@ -186,7 +186,7 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
                 placeholder="https://example.com/college-logo.png"
-                className="flex-1 px-3 py-2 rounded-xl border border-[#E3E1EA] text-xs bg-[#FBF8FF] focus:outline-none focus:border-[#24389C]"
+                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-[#FBF8FF] focus:outline-none focus:border-[#24389C]"
               />
               <button
                 type="button"
@@ -205,7 +205,7 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
         </div>
 
         {/* Modal Actions */}
-        <div className="mt-6 pt-4 border-t border-[#E3E1EA] flex items-center justify-between">
+        <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between">
           <button
             type="button"
             onClick={handleResetToDefault}

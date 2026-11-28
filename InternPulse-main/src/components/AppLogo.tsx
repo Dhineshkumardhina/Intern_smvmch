@@ -26,15 +26,6 @@ export const InternPulseMark: React.FC<{ className?: string; sizePx?: number }> 
       fill="none"
       className={className}
     >
-      <defs>
-        <linearGradient id="internPulseBrandGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#0A2558" />
-          <stop offset="35%" stopColor="#0E4884" />
-          <stop offset="70%" stopColor="#009BA9" />
-          <stop offset="100%" stopColor="#00C4B8" />
-        </linearGradient>
-      </defs>
-
       {/* Outer rounded squircle boundary */}
       <path 
         d="M 52 230 
@@ -46,7 +37,7 @@ export const InternPulseMark: React.FC<{ className?: string; sizePx?: number }> 
            L 116 52 
            A 64 64 0 0 0 52 116 
            L 52 205" 
-        stroke="url(#internPulseBrandGrad)" 
+        stroke="#1E3A8A" 
         strokeWidth="28" 
         strokeLinecap="round" 
         strokeLinejoin="round"
@@ -59,7 +50,7 @@ export const InternPulseMark: React.FC<{ className?: string; sizePx?: number }> 
            L 152 165 
            L 198 282 
            L 282 134" 
-        stroke="url(#internPulseBrandGrad)" 
+        stroke="#1E3A8A" 
         strokeWidth="28" 
         strokeLinecap="round" 
         strokeLinejoin="round"
@@ -70,7 +61,7 @@ export const InternPulseMark: React.FC<{ className?: string; sizePx?: number }> 
         d="M 230 134 
            L 284 132 
            L 286 186" 
-        stroke="url(#internPulseBrandGrad)" 
+        stroke="#1E3A8A" 
         strokeWidth="28" 
         strokeLinecap="round" 
         strokeLinejoin="round"

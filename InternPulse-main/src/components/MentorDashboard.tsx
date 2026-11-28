@@ -410,8 +410,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
       {/* Review Feedback Modal */}
       {reviewModalStudent && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl p-6 max-w-lg w-full border border-slate-200 shadow-xl space-y-4">
+        <div className="fixed inset-0 bg-slate-900/40  flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl p-6 max-w-lg w-full border border-slate-200 shadow-md space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-slate-900">
                 Provide Feedback for {reviewModalStudent.studentName}

@@ -108,8 +108,8 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
         </div>
 
         {/* Main Card */}
-        <div className="bg-white rounded-3xl p-8 border border-[#E3E1EA] shadow-xl">
-          <div className="flex items-start justify-between border-b border-[#E3E1EA] pb-5 mb-6">
+        <div className="bg-white rounded-xl p-8 border border-slate-200 shadow-md">
+          <div className="flex items-start justify-between border-b border-slate-200 pb-5 mb-6">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#24389C] bg-[#DEE0FF] px-2.5 py-0.5 rounded-full">
                 Step 2 of 2
@@ -144,7 +144,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="e.g. Amazon Web Services, Qualcomm, Zoho, L&T..."
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                   required
                 />
               </div>
@@ -165,7 +165,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                   value={internshipRole}
                   onChange={(e) => setInternshipRole(e.target.value)}
                   placeholder="e.g. Full Stack Developer Intern, RF Design Trainee..."
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                   required
                 />
               </div>
@@ -183,7 +183,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -199,7 +199,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -216,7 +216,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Briefly outline your primary project objectives, tools/tech stack, and mentor guidelines..."
                 rows={3}
-                className="w-full p-3 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                className="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
               />
             </div>
 

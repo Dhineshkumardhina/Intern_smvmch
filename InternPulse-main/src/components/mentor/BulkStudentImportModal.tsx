@@ -135,11 +135,11 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-      <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-[#E3E1EA] overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
+      <div className="bg-white w-full max-w-3xl rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
         
         {/* Header */}
-        <div className="p-6 bg-white border-b border-[#E3E1EA] flex items-center justify-between">
+        <div className="p-6 bg-white border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 text-[#24389C] flex items-center justify-center font-bold">
               <FileSpreadsheet className="w-5 h-5" />
@@ -155,7 +155,7 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
           <div className="flex items-center space-x-2">
             <button
               onClick={handleDownloadSample}
-              className="px-3 py-1.5 rounded-xl border border-[#E3E1EA] text-xs font-semibold text-[#24389C] hover:bg-[#EFEDF6] flex items-center space-x-1.5"
+              className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-[#24389C] hover:bg-[#EFEDF6] flex items-center space-x-1.5"
               title="Download pre-formatted CSV template"
             >
               <Download className="w-3.5 h-3.5" />
@@ -184,7 +184,7 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
           ) : (
             <>
               {/* Input mode switcher */}
-              <div className="flex items-center space-x-2 border-b border-[#E3E1EA] pb-3">
+              <div className="flex items-center space-x-2 border-b border-slate-200 pb-3">
                 <button
                   onClick={() => setInputMode('upload')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all ${
@@ -207,7 +207,7 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
 
               {/* Mode 1: File Upload */}
               {inputMode === 'upload' && (
-                <div className="border-2 border-dashed border-[#E3E1EA] hover:border-[#24389C] rounded-2xl p-6 text-center transition-all bg-[#FBF8FF]">
+                <div className="border-2 border-dashed border-slate-200 hover:border-[#24389C] rounded-2xl p-6 text-center transition-all bg-[#FBF8FF]">
                   <Upload className="w-8 h-8 text-[#757684] mx-auto mb-2" />
                   <div className="font-semibold text-sm text-[#1A1B22]">
                     {fileName ? (
@@ -239,7 +239,7 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
                     placeholder="Register Number,Student Name,Email,Phone,Department,Academic Year&#10;23CSEBS005,Kavitha S,23csebs005@college.edu,+91 98401 22334,CSEBS,3rd Year"
                     value={csvContent}
                     onChange={(e) => handlePasteChange(e.target.value)}
-                    className="w-full p-3 font-mono text-xs rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C]"
+                    className="w-full p-3 font-mono text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
                   />
                 </div>
               )}
@@ -323,7 +323,7 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
                         <span>Verified Rows Ready to Import ({validationResult.validRows.length})</span>
                       </h4>
                       
-                      <div className="border border-[#E3E1EA] rounded-xl overflow-hidden max-h-48 overflow-y-auto">
+                      <div className="border border-slate-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto">
                         <table className="w-full text-left text-[11px]">
                           <thead className="bg-[#EFEDF6] text-[#57657A] font-semibold sticky top-0">
                             <tr>
@@ -363,7 +363,7 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
 
         {/* Footer Actions */}
         {!importSummary && (
-          <div className="p-4 bg-[#F4F2FA] border-t border-[#E3E1EA] flex items-center justify-between">
+          <div className="p-4 bg-[#F4F2FA] border-t border-slate-200 flex items-center justify-between">
             <div className="text-xs text-[#57657A]">
               {validationResult?.validRows ? (
                 <span>

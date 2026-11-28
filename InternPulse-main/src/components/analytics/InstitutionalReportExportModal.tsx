@@ -121,11 +121,11 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-[#E3E1EA] flex flex-col max-h-[90vh] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60  animate-in fade-in duration-200">
+      <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-lg border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
         
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#E3E1EA]">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl bg-[#24389C] text-white flex items-center justify-center font-bold shadow-sm">
               <Download className="w-5 h-5" />
@@ -146,7 +146,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
         </div>
 
         {/* Tab Controls */}
-        <div className="flex items-center space-x-2 pt-3 pb-2 border-b border-[#E3E1EA] text-xs">
+        <div className="flex items-center space-x-2 pt-3 pb-2 border-b border-slate-200 text-xs">
           <button
             onClick={() => setActiveTab('generate')}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
@@ -184,7 +184,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'institution_summary'
                           ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-[#E3E1EA] hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          : 'border-slate-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
                       }`}
                     >
                       🏛️ Institution Summary
@@ -199,7 +199,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'department_performance'
                           ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-[#E3E1EA] hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          : 'border-slate-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
                       }`}
                     >
                       📊 Department Performance
@@ -214,7 +214,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'attendance_master'
                           ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-[#E3E1EA] hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          : 'border-slate-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
                       }`}
                     >
                       🕒 Attendance Master Ledger
@@ -229,7 +229,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'verification_audit'
                           ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-[#E3E1EA] hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          : 'border-slate-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
                       }`}
                     >
                       🛡️ Geolocation Verification Audit
@@ -244,7 +244,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'mentor_workload'
                           ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-[#E3E1EA] hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          : 'border-slate-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
                       }`}
                     >
                       👨‍🏫 Mentor Workload & Allocation
@@ -275,7 +275,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                     className={`p-2.5 rounded-xl border flex items-center justify-center space-x-1.5 font-bold transition ${
                       format === 'xlsx'
                         ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-                        : 'border-[#E3E1EA] text-[#57657A] hover:bg-[#FBF8FF]'
+                        : 'border-slate-200 text-[#57657A] hover:bg-[#FBF8FF]'
                     }`}
                   >
                     <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
@@ -288,7 +288,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                     className={`p-2.5 rounded-xl border flex items-center justify-center space-x-1.5 font-bold transition ${
                       format === 'csv'
                         ? 'border-blue-600 bg-blue-50 text-blue-800'
-                        : 'border-[#E3E1EA] text-[#57657A] hover:bg-[#FBF8FF]'
+                        : 'border-slate-200 text-[#57657A] hover:bg-[#FBF8FF]'
                     }`}
                   >
                     <FileText className="w-4 h-4 text-blue-600" />
@@ -301,7 +301,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                     className={`p-2.5 rounded-xl border flex items-center justify-center space-x-1.5 font-bold transition ${
                       format === 'pdf'
                         ? 'border-rose-600 bg-rose-50 text-rose-800'
-                        : 'border-[#E3E1EA] text-[#57657A] hover:bg-[#FBF8FF]'
+                        : 'border-slate-200 text-[#57657A] hover:bg-[#FBF8FF]'
                     }`}
                   >
                     <FileText className="w-4 h-4 text-rose-600" />
@@ -311,7 +311,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
               </div>
 
               {/* Filter Parameters */}
-              <div className="p-3.5 bg-[#FBF8FF] rounded-xl border border-[#E3E1EA] space-y-3">
+              <div className="p-3.5 bg-[#FBF8FF] rounded-xl border border-slate-200 space-y-3">
                 <div className="flex items-center space-x-1.5 text-xs font-bold text-[#1A1B22]">
                   <Filter className="w-3.5 h-3.5 text-[#24389C]" />
                   <span>Report Filter Parameters</span>
@@ -325,7 +325,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       <select
                         value={departmentCode}
                         onChange={(e) => setDepartmentCode(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-[#E3E1EA] bg-white font-medium focus:ring-1 focus:ring-[#24389C]"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-medium focus:ring-1 focus:ring-[#24389C]"
                       >
                         <option value="ALL">🏛️ All Departments (Consolidated)</option>
                         {departments.map((d) => (
@@ -335,7 +335,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                         ))}
                       </select>
                     ) : (
-                      <div className="px-2.5 py-1.5 rounded-lg border border-[#E3E1EA] bg-slate-100 font-bold text-[#1A1B22]">
+                      <div className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-100 font-bold text-[#1A1B22]">
                         {userDept} Department (Locked)
                       </div>
                     )}
@@ -348,7 +348,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#E3E1EA] bg-white font-mono focus:ring-1 focus:ring-[#24389C]"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono focus:ring-1 focus:ring-[#24389C]"
                     />
                   </div>
 
@@ -359,7 +359,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#E3E1EA] bg-white font-mono focus:ring-1 focus:ring-[#24389C]"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono focus:ring-1 focus:ring-[#24389C]"
                     />
                   </div>
                 </div>
@@ -397,7 +397,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                 </div>
               ) : (
                 exportLogs.map((log) => (
-                  <div key={log.id} className="p-3 rounded-xl border border-[#E3E1EA] bg-[#FBF8FF] flex items-center justify-between text-xs">
+                  <div key={log.id} className="p-3 rounded-xl border border-slate-200 bg-[#FBF8FF] flex items-center justify-between text-xs">
                     <div>
                       <div className="flex items-center space-x-2">
                         <span className="font-bold text-[#1A1B22]">{log.fileName}</span>
@@ -418,7 +418,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
         </div>
 
         {/* Footer */}
-        <div className="pt-4 border-t border-[#E3E1EA] flex items-center justify-between">
+        <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
           <button
             type="button"
             onClick={onClose}

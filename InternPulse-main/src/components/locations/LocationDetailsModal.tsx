@@ -51,10 +51,10 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
   const isLocked = Boolean(location.isLocked) || isPermanent;
 
   return (
-    <div className="fixed inset-0 z-[1000] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-3xl w-full border border-[#E3E1EA] shadow-2xl overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-[1000] bg-black/60  flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-lg overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="p-5 border-b border-[#E3E1EA] flex items-center justify-between bg-[#FBF8FF]">
+        <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-[#FBF8FF]">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl bg-[#24389C] text-white flex items-center justify-center shadow-xs">
               <Building2 className="w-5 h-5" />
@@ -95,14 +95,14 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
                 onClose();
                 onEdit(location);
               }}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E3E1EA] bg-white text-[#24389C] hover:bg-[#DEE0FF] transition-all flex items-center space-x-1"
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[#24389C] hover:bg-[#DEE0FF] transition-all flex items-center space-x-1"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Details</span>
             </button>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg border border-[#E3E1EA] bg-white text-[#57657A] hover:bg-[#EFEDF6] flex items-center justify-center transition-all"
+              className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-[#57657A] hover:bg-[#EFEDF6] flex items-center justify-center transition-all"
             >
               <X className="w-4 h-4" />
             </button>
@@ -147,7 +147,7 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
           ) : null}
 
           {/* Quick HOD Actions Bar */}
-          <div className="p-4 rounded-xl bg-[#FBF8FF] border border-[#E3E1EA] flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-xl bg-[#FBF8FF] border border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center space-x-2">
               <ShieldCheck className="w-4 h-4 text-[#24389C]" />
               <span className="font-semibold text-[#1A1B22]">HOD Governance Actions:</span>
@@ -216,7 +216,7 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
           </div>
 
           {/* Location Attributes Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FBF8FF] p-4 rounded-xl border border-[#E3E1EA]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FBF8FF] p-4 rounded-xl border border-slate-200">
             <div>
               <span className="text-[#57657A] block font-semibold mb-0.5">Physical Address</span>
               <p className="font-medium text-[#1A1B22]">{location.address}</p>
@@ -289,7 +289,7 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
 
           {/* Section 6: Assigned Students */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E3E1EA] pb-2">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
               <h4 className="font-bold text-sm text-[#1A1B22] flex items-center space-x-1.5">
                 <Users className="w-4 h-4 text-[#24389C]" />
                 <span>Students Assigned to this Host Facility</span>
@@ -300,11 +300,11 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
             </div>
 
             {assignedStudents.length === 0 ? (
-              <div className="p-6 text-center text-[#57657A] bg-[#FBF8FF] rounded-xl border border-dashed border-[#E3E1EA]">
+              <div className="p-6 text-center text-[#57657A] bg-[#FBF8FF] rounded-xl border border-dashed border-slate-200">
                 No students currently allocated to this location. Use the Assignment Hub to allocate interns.
               </div>
             ) : (
-              <div className="divide-y divide-[#E3E1EA] border border-[#E3E1EA] rounded-xl overflow-hidden bg-white">
+              <div className="divide-y divide-[#E3E1EA] border border-slate-200 rounded-xl overflow-hidden bg-white">
                 {assignedStudents.map((s) => {
                   const att = internshipRepository.getStudentAttendanceStats(s.studentId);
                   const isShortage = att.attendanceRate < 75;
@@ -353,7 +353,7 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
 
           {/* Section 7: Location Change & Governance Audit History */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E3E1EA] pb-2">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
               <h4 className="font-bold text-sm text-[#1A1B22] flex items-center space-x-1.5">
                 <Clock className="w-4 h-4 text-[#24389C]" />
                 <span>Governance & Modification Audit Trail</span>
@@ -364,13 +364,13 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
             </div>
 
             {locationRepository.getLocationChangeHistory(location.id).length === 0 ? (
-              <div className="p-4 text-center text-[#57657A] bg-[#FBF8FF] rounded-xl border border-dashed border-[#E3E1EA]">
+              <div className="p-4 text-center text-[#57657A] bg-[#FBF8FF] rounded-xl border border-dashed border-slate-200">
                 No historical revisions recorded for this facility boundary.
               </div>
             ) : (
               <div className="space-y-2">
                 {locationRepository.getLocationChangeHistory(location.id).map((h) => (
-                  <div key={h.id} className="p-3 bg-[#FBF8FF] rounded-xl border border-[#E3E1EA] flex items-start justify-between">
+                  <div key={h.id} className="p-3 bg-[#FBF8FF] rounded-xl border border-slate-200 flex items-start justify-between">
                     <div className="space-y-1">
                       <div className="flex items-center space-x-2">
                         <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
@@ -397,10 +397,10 @@ export const LocationDetailsModal: React.FC<LocationDetailsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-[#E3E1EA] flex justify-end bg-[#FBF8FF]">
+        <div className="p-4 border-t border-slate-200 flex justify-end bg-[#FBF8FF]">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-white border border-[#E3E1EA] text-[#57657A] hover:bg-[#EFEDF6]"
+            className="px-4 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-200 text-[#57657A] hover:bg-[#EFEDF6]"
           >
             Close Details
           </button>

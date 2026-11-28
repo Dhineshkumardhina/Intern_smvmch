@@ -130,8 +130,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         </div>
 
         {/* Registration Card */}
-        <div className="bg-white rounded-3xl p-8 border border-[#E3E1EA] shadow-xl">
-          <div className="flex items-center justify-between border-b border-[#E3E1EA] pb-4 mb-6">
+        <div className="bg-white rounded-xl p-8 border border-slate-200 shadow-md">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
             <div>
               <h2 className="text-xl font-bold text-[#1A1B22]">Student Registration</h2>
               <p className="text-xs text-[#57657A] mt-0.5">
@@ -164,7 +164,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Arunmozhi Varman"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -181,7 +181,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={studentId}
                     onChange={(e) => setStudentId(e.target.value)}
                     placeholder="e.g. 23IT001"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs uppercase bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs uppercase bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -201,7 +201,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="student@smvec.ac.in"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -218,7 +218,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -234,7 +234,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 <select
                   value={academicYear}
                   onChange={(e) => setAcademicYear(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF] font-medium"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF] font-medium"
                   required
                 >
                   <option value="">Select Academic Year ▼</option>
@@ -253,7 +253,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 <select
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF] font-medium truncate"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF] font-medium truncate"
                   required
                 >
                   <option value="">Select Department ▼</option>
@@ -278,7 +278,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   value={COLLEGE_NAME}
                   readOnly
                   disabled
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3E1EA] bg-[#EFEDF6] text-[#1A1B22] font-semibold text-xs cursor-not-allowed select-none"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#EFEDF6] text-[#1A1B22] font-semibold text-xs cursor-not-allowed select-none"
                 />
               </div>
             </div>
@@ -296,7 +296,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min 6 characters"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                   <button
@@ -320,7 +320,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                   <button
@@ -362,7 +362,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           </form>
 
           {/* Return to Login */}
-          <div className="text-center mt-6 pt-4 border-t border-[#E3E1EA]">
+          <div className="text-center mt-6 pt-4 border-t border-slate-200">
             <p className="text-xs text-[#57657A]">
               Already have an account?{' '}
               <button

@@ -39,9 +39,9 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E3E1EA] animate-in fade-in zoom-in duration-200">
-        <div className="flex items-center justify-between pb-3 border-b border-[#E3E1EA]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
+      <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-lg border border-slate-200 animate-in fade-in zoom-in duration-200">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
           <div className="flex items-center space-x-2">
             <div className="w-8 h-8 rounded-xl bg-[#24389C] text-white flex items-center justify-center font-bold">
               <Mail className="w-4 h-4" />
@@ -78,7 +78,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="your.email@college.edu"
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E3E1EA] focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                   required
                 />
               </div>
