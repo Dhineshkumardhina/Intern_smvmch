@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Plus, 
   TrendingUp, 
@@ -21,6 +21,7 @@ import { StudentRecord } from '../data/initialData';
 import { AuthUser } from '../core/auth/authUser';
 import { internshipRepository } from '../core/repository/internshipRepository';
 import { locationRepository } from '../core/repository/locationRepository';
+import { studentPermissionStatusService, PermissionState } from '../core/privacy/studentPermissionStatus';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
 
 interface StudentDashboardProps {
@@ -52,6 +53,56 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [blocker, setBlocker] = useState('');
   const [showSuccess, setShowSuccess] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [missingPermissions, setMissingPermissions] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const checkPermissions = async () => {
+      let locPerm: PermissionState = 'prompt';
+      let notifPerm: PermissionState = 'prompt';
+
+      try {
+        if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
+          const geoStatus = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
+          locPerm = geoStatus.state as PermissionState;
+        }
+      } catch {
+        // Ignore unsupported permissions query
+      }
+
+      try {
+        if (typeof Notification !== 'undefined') {
+          notifPerm = Notification.permission === 'granted'
+            ? 'granted'
+            : Notification.permission === 'denied'
+            ? 'denied'
+            : 'prompt';
+        }
+      } catch {
+        // Ignore
+      }
+
+      if (cancelled) return;
+
+      const report = {
+        studentId: studentData.studentId,
+        studentName: studentData.studentName,
+        departmentCode: studentData.departmentCode || studentData.dept || 'SMVEC',
+        locationPermission: locPerm,
+        gpsEnabled: locPerm !== 'denied',
+        backgroundLocation: locPerm,
+        notificationsPermission: notifPerm,
+        updatedAt: new Date().toISOString(),
+      };
+      studentPermissionStatusService.reportStudentPermissions(report);
+      setMissingPermissions(studentPermissionStatusService.getMissingPermissionsList(report));
+    };
+
+    checkPermissions();
+    return () => {
+      cancelled = true;
+    };
+  }, [studentData.studentId, studentData.studentName, studentData.departmentCode, studentData.dept]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +125,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Missing Permission Warning for Student */}
+      {missingPermissions.length > 0 && (
+        <div className="p-3.5 rounded-xl bg-neutral-50 border border-[#DBA328] text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center space-x-2 text-neutral-900">
+            <AlertTriangle className="w-4 h-4 text-[#DBA328] shrink-0" />
+            <span>
+              Missing required permissions: <strong>{missingPermissions.join(', ')}</strong>. Please enable them so your 5 daily random attendance checks can run. This status is visible to your Mentor and HOD.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Top Header & Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-neutral-200 gap-3">
         <div className="flex items-center space-x-1.5 bg-neutral-100 p-1 rounded-xl">

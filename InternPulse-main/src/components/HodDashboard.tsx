@@ -26,6 +26,7 @@ import { AuthUser } from '../core/auth/authUser';
 import { HodLocationManagementView } from './locations/HodLocationManagementView';
 import { locationRepository } from '../core/repository/locationRepository';
 import { internshipRepository } from '../core/repository/internshipRepository';
+import { studentPermissionStatusService } from '../core/privacy/studentPermissionStatus';
 import { StudentBulkImportModal } from './onboarding/StudentBulkImportModal';
 import { HodPeopleManagementView } from './onboarding/HodPeopleManagementView';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
@@ -65,13 +66,23 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [filterAttendance, setFilterAttendance] = useState<string>('All');
   const [locationCount, setLocationCount] = useState<number>(() => locationRepository.getLocations().length);
+  const [permissionVersion, setPermissionVersion] = useState(0);
 
   useEffect(() => {
     const update = () => setLocationCount(locationRepository.getLocations().length);
     update();
     const unsubscribe = locationRepository.subscribe(update);
-    return () => unsubscribe();
+    const unsubPerms = studentPermissionStatusService.subscribe(() => setPermissionVersion(v => v + 1));
+    return () => {
+      unsubscribe();
+      unsubPerms();
+    };
   }, []);
+
+  const missingPermissionAlerts = useMemo(() => {
+    void permissionVersion;
+    return studentPermissionStatusService.getStudentsWithMissingPermissions(departmentStudents);
+  }, [departmentStudents, permissionVersion]);
 
   const departmentCode = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'IT';
 
@@ -513,6 +524,36 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Student Permission Alerts (shown when any student has denied Location / GPS / Notifications) */}
+          {missingPermissionAlerts.length > 0 && (
+            <div className="bg-white rounded-xl border border-[#DBA328] p-4 space-y-2.5">
+              <div className="flex items-center space-x-2 text-xs font-bold text-neutral-900">
+                <AlertTriangle className="w-4 h-4 text-[#DBA328] shrink-0" />
+                <span>Student Permission Alerts ({missingPermissionAlerts.length})</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {missingPermissionAlerts.map(({ student, missing }) => (
+                  <div
+                    key={student.studentId}
+                    className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-neutral-900">
+                        {student.studentName} <span className="font-mono text-neutral-500">({student.studentId})</span>
+                      </div>
+                      <div className="text-[11px] text-neutral-600 mt-0.5">
+                        Missing: <strong className="text-neutral-900">{missing.join(', ')}</strong>
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-[#FCF6E8] text-[#7A5910] border border-[#DBA328]/40 text-[10px] font-semibold">
+                      Action Needed
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {departmentStudents.length === 0 ? (
             <div className="bg-white rounded-xl border border-neutral-200 p-10 text-center space-y-3">

@@ -25,6 +25,33 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
   // Students & Mentors loaded from Supabase — empty until real data is added by HOD
   final List<Map<String, dynamic>> _collegeStudents = [];
   final List<Map<String, dynamic>> _mentors = [];
+  List<Map<String, dynamic>> _permissionAlerts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPermissionAlerts();
+  }
+
+  Future<void> _loadPermissionAlerts() async {
+    try {
+      final client = SupabaseAuthService().client;
+      if (client == null) return;
+      final res = await client
+          .from('location_verifications')
+          .select('student_id, verification_result, remarks, created_at')
+          .inFilter('verification_result', ['PERMISSION_DENIED', 'GPS_DISABLED'])
+          .order('created_at', ascending: false)
+          .limit(20);
+      if (mounted) {
+        setState(() {
+          _permissionAlerts = List<Map<String, dynamic>>.from(res);
+        });
+      }
+    } catch (e) {
+      debugPrint('[HodDashboardScreen] Permission alerts load note: $e');
+    }
+  }
 
   void _openAddPeopleScreen() {
     Navigator.of(context).push(
@@ -160,6 +187,42 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
             ),
 
             const SizedBox(height: 20),
+
+            // Student Permission Alerts (Location / GPS / Notifications denied)
+            if (_permissionAlerts.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: PulseColors.warningContainer,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: PulseColors.warning),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.warning_amber_rounded, color: PulseColors.warning, size: 18),
+                        SizedBox(width: 8),
+                        Text(
+                          'Student Permission Alerts',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ..._permissionAlerts.take(5).map((alert) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '${alert['student_id']}: ${alert['verification_result']} — ${alert['remarks'] ?? 'Location or GPS permission missing'}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    )),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Top HOD Statistics (1,250 Total, 820 Active, 210 Completed, 75 At Risk, 32 Inactive)
             const Text(

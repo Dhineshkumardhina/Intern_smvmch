@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:workmanager/workmanager.dart';
 import '../geolocation/mobile_location_service.dart';
@@ -81,6 +82,49 @@ class MobileWorkmanagerService {
     } catch (e) {
       debugPrint('[MobileWorkmanagerService] Register task note: $e');
     }
+  }
+
+  /// Schedules 5 randomized verification checks strictly within the allocated shift hours.
+  Future<List<DateTime>> scheduleFiveRandomChecks({
+    required DateTime shiftStart,
+    required DateTime shiftEnd,
+  }) async {
+    const int checksCount = 5;
+    final totalMinutes = shiftEnd.difference(shiftStart).inMinutes;
+    if (totalMinutes < checksCount * 15) {
+      return [];
+    }
+
+    final random = Random();
+    final stratumMinutes = totalMinutes ~/ checksCount;
+    final scheduledTimes = <DateTime>[];
+    final now = DateTime.now();
+
+    for (int i = 0; i < checksCount; i++) {
+      final offsetInStratum = stratumMinutes > 15 ? random.nextInt(stratumMinutes - 15) : 0;
+      final checkTime = shiftStart.add(Duration(minutes: i * stratumMinutes + offsetInStratum));
+      scheduledTimes.add(checkTime);
+
+      final delay = checkTime.difference(now);
+      if (!delay.isNegative) {
+        try {
+          await Workmanager().registerOneOffTask(
+            'random_geofence_check_${i + 1}',
+            kGeofenceCheckTask,
+            initialDelay: delay,
+            constraints: Constraints(
+              networkType: NetworkType.connected,
+            ),
+            existingWorkPolicy: ExistingWorkPolicy.replace,
+          );
+        } catch (e) {
+          debugPrint('[MobileWorkmanagerService] Random check ${i + 1} schedule note: $e');
+        }
+      }
+    }
+
+    debugPrint('[MobileWorkmanagerService] Scheduled $checksCount random checks between $shiftStart and $shiftEnd.');
+    return scheduledTimes;
   }
 
   /// Cancel all background scheduled tasks (e.g. on logout or shift end)
