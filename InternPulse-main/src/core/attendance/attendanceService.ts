@@ -11,6 +11,7 @@
 
 import {
   AttendanceSession,
+  AttendanceStatus,
   DailyInternshipSummary,
   DepartmentAttendanceAnalytics,
   LocationAttendanceAnalytics,
@@ -18,6 +19,7 @@ import {
   AttendanceExportResult,
   ExportFormat,
 } from './attendanceTypes';
+import { auditLogService } from '../audit/auditLogService';
 import {
   AttendanceValidationEngine,
   AttendanceValidationException,
@@ -428,6 +430,106 @@ export class AttendanceService {
       mentorUser?.id ?? 'mentor',
       `Session marked isVerified=${isVerified}. Remarks: ${remarks ?? 'None'}`
     );
+
+    if (mentorUser) {
+      auditLogService.logEvent(
+        mentorUser,
+        'ATTENDANCE_SESSION_VERIFY',
+        'AttendanceSession',
+        session.id,
+        { isVerified, remarks: remarks ?? null, studentId: session.studentId },
+        'SUCCESS'
+      ).catch(() => {});
+    }
+
+    return session;
+  }
+
+  /**
+   * Authorized attendance correction with mandatory reason and immutable audit trail
+   */
+  public correctAttendance(
+    sessionId: string,
+    updates: { status?: AttendanceStatus; totalHours?: number; notes?: string },
+    reason: string,
+    actor: AuthUser
+  ): AttendanceSession {
+    AuthorizationPolicy.validateIdentity(actor);
+    if (
+      actor.role !== 'hod' &&
+      actor.role !== 'mentor' &&
+      actor.role !== 'admin' &&
+      actor.role !== 'super_admin' &&
+      actor.role !== 'platform_super_admin'
+    ) {
+      throw new ForbiddenException(
+        `Access denied. Only authorized mentors, HODs, or administrators can correct attendance. Current role: '${actor.role}'`
+      );
+    }
+
+    if (!reason || reason.trim().length < 5) {
+      throw new Error('CORRECTION_REASON_REQUIRED: A descriptive reason (minimum 5 characters) is required.');
+    }
+
+    const session = this.sessions.find((s) => s.id === sessionId);
+    if (!session) {
+      throw new Error(`Attendance session '${sessionId}' was not found.`);
+    }
+
+    if (actor.role !== 'platform_super_admin') {
+      const callerInst = canonicalizeInstitutionId(actor.institutionId || actor.college);
+      const sessionInst = canonicalizeInstitutionId(session.institutionId);
+      if (sessionInst && callerInst && sessionInst !== callerInst) {
+        throw new ForbiddenException('Tenant Isolation Violation: Cannot correct attendance for another institution.');
+      }
+    }
+
+    const previousState = {
+      status: session.status,
+      totalHours: session.totalHours,
+      notes: session.notes,
+    };
+
+    if (updates.status !== undefined) {
+      session.status = updates.status;
+    }
+    if (updates.totalHours !== undefined) {
+      if (updates.totalHours < 0 || updates.totalHours > 24) {
+        throw new Error('INVALID_TOTAL_HOURS: Total hours must be between 0 and 24.');
+      }
+      session.totalHours = updates.totalHours;
+    }
+    const nowIso = new Date().toISOString();
+    session.notes = updates.notes
+      ? `${session.notes ? `${session.notes} | ` : ''}[Correction: ${reason.trim()}] ${updates.notes}`
+      : `${session.notes ? `${session.notes} | ` : ''}[Correction: ${reason.trim()}]`;
+    session.mentorReviewedAt = nowIso;
+    session.mentorReviewedBy = actor.id;
+    session.updatedAt = nowIso;
+
+    this.logAudit(
+      'ATTENDANCE_CORRECTION',
+      session.id,
+      actor.id,
+      `Previous=${JSON.stringify(previousState)} New=${JSON.stringify({
+        status: session.status,
+        totalHours: session.totalHours,
+      })} Reason=${reason.trim()}`
+    );
+
+    auditLogService.logEvent(
+      actor,
+      'ATTENDANCE_CORRECTION',
+      'AttendanceSession',
+      session.id,
+      {
+        studentId: session.studentId,
+        previousState,
+        newState: { status: session.status, totalHours: session.totalHours },
+        reason: reason.trim(),
+      },
+      'SUCCESS'
+    ).catch(() => {});
 
     return session;
   }

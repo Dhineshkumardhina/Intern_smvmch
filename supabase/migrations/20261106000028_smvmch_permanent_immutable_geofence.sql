@@ -166,14 +166,19 @@ EXECUTE FUNCTION fn_protect_permanent_geofence_deletion();
 CREATE OR REPLACE FUNCTION fn_protect_permanent_geofence_update()
 RETURNS TRIGGER AS $$
 BEGIN
-  IF OLD.is_permanent_institutional = TRUE THEN
-    -- Check if coordinates or identity are altered
-    IF ABS(NEW.latitude - OLD.latitude) > 0.0000001 OR 
-       ABS(NEW.longitude - OLD.longitude) > 0.0000001 OR 
-       NEW.id != OLD.id OR 
-       NEW.institution_id != OLD.institution_id OR
-       NEW.is_permanent_institutional != TRUE THEN
-      RAISE EXCEPTION 'CANNOT_MODIFY_PERMANENT_COORDINATES: Canonical coordinates (11.9213856, 79.6282350) and institutional identity of SMVMCH permanent geofence are immutable.';
+  IF OLD.is_permanent_institutional = TRUE OR OLD.id = 'loc-smvmch-permanent-001' THEN
+    -- Check if coordinates, identity, maps_url, or active status are altered
+    IF ABS(NEW.latitude - 11.9213856) > 0.0000001 OR 
+       ABS(NEW.longitude - 79.6282350) > 0.0000001 OR 
+       NEW.id IS DISTINCT FROM OLD.id OR 
+       NEW.institution_id IS DISTINCT FROM OLD.institution_id OR
+       NEW.is_permanent_institutional IS DISTINCT FROM TRUE OR
+       NEW.is_locked IS DISTINCT FROM TRUE OR
+       NEW.maps_url IS DISTINCT FROM 'https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7' OR
+       NEW.location_name IS DISTINCT FROM OLD.location_name OR
+       NEW.status IS DISTINCT FROM 'active' OR
+       NEW.is_active IS DISTINCT FROM TRUE THEN
+      RAISE EXCEPTION 'CANNOT_MODIFY_PERMANENT_COORDINATES: Canonical coordinates (11.9213856, 79.6282350), institutional identity, and active status of SMVMCH permanent geofence are immutable.';
     END IF;
 
     -- Validate radius boundaries if updated

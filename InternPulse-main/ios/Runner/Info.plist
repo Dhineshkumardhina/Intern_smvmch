@@ -70,6 +70,22 @@
 		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>in.ac.smvec.internpulse.geofence_check</string>
+		<string>in.ac.smvec.internpulse.window_sync</string>
+	</array>
+
+	<!-- iOS 13+ BGTaskScheduler Permitted Identifiers (Workmanager) -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>in.ac.smvec.internpulse.geofence_check</string>
+		<string>in.ac.smvec.internpulse.window_sync</string>
+	</array>
+
+	<!-- App Store / TestFlight Export Compliance -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 
 	<!-- Supabase Auth Deep Link URL Scheme -->
 	<key>CFBundleURLTypes</key>

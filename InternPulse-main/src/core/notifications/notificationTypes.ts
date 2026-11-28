@@ -48,7 +48,23 @@ export type NotificationPriority = 'URGENT' | 'HIGH' | 'NORMAL' | 'LOW';
 /**
  * Delivery Status
  */
-export type NotificationDeliveryStatus = 'PENDING' | 'DELIVERED' | 'FAILED' | 'SUPPRESSED';
+export type NotificationDeliveryStatus =
+  | 'PENDING'
+  | 'SENT'
+  | 'DELIVERED'
+  | 'FAILED'
+  | 'RETRIED'
+  | 'EXPIRED'
+  | 'SUPPRESSED';
+
+export type ProviderDeliveryState = 'SENT' | 'DELIVERED' | 'FAILED' | 'RETRIED' | 'EXPIRED';
+
+export interface NotificationDeliveryEvent {
+  status: ProviderDeliveryState;
+  timestamp: string;
+  attempt?: number;
+  detail?: string;
+}
 
 /**
  * Recipient Role Scope
@@ -73,6 +89,15 @@ export interface NotificationRecord {
   isRead: boolean;
   readAt?: string | null;
   deliveryStatus: NotificationDeliveryStatus;
+  providerStatus?: ProviderDeliveryState;
+  providerConfirmedDelivery?: boolean;
+  providerMessageId?: string;
+  sentAt?: string;
+  deliveredAt?: string;
+  failedAt?: string;
+  retriedAt?: string;
+  expiredAt?: string;
+  deliveryTimeline?: NotificationDeliveryEvent[];
   deduplicationKey?: string | null;
   retryCount: number;
   createdAt: string;
@@ -138,5 +163,7 @@ export interface FcmDeliveryResult {
   messageId?: string;
   error?: string;
   isTokenExpired?: boolean;
+  attemptCount?: number;
+  providerDelivered?: boolean;
 }
 

@@ -1,4 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as supabaseModule from '../../../lib/supabase';
+import { SMVMCH_CANONICAL_COORDINATES as GEO_TYPES_SMVMCH } from '../../geolocation/geolocationTypes';
 import {
   locationRepository,
   SMVMCH_CANONICAL_COORDINATES,
@@ -58,6 +62,10 @@ describe('SMVMCH Permanent Immutable Institutional Geofence Tests', () => {
 
   beforeEach(() => {
     locationRepository.resetToDefaults();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   // --------------------------------------------------------------------------
@@ -363,6 +371,204 @@ describe('SMVMCH Permanent Immutable Institutional Geofence Tests', () => {
         expect(scenario.expectedState).not.toBe('OUTSIDE_GEOFENCE');
         expect(scenario.expectedState).toBeDefined();
       }
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // TEST SUITE 8: PHASE 27 HARDENING — SINGLE LOCATION, HOD-ONLY, PERSISTENCE & CONSISTENCY
+  // --------------------------------------------------------------------------
+  describe('8. Phase 27 Hardening: Single Location, HOD-Only, Persistence & Cross-Platform Consistency', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('blocks creating an alternate campus geofence for SMVMCH (Single Location Policy)', async () => {
+      await expect(
+        locationRepository.createLocation(
+          {
+            locationName: 'SMVMCH Alternate Outpatient Wing',
+            companyName: 'SMVMCH',
+            address: 'Madagadipet, Puducherry',
+            latitude: 11.9220,
+            longitude: 79.6290,
+            geofenceRadiusMeters: 150,
+            internshipStartDate: '2026-01-01',
+            internshipEndDate: '2026-12-31',
+            monitoringStartTime: '08:00:00',
+            monitoringEndTime: '18:00:00',
+          },
+          hodSmvmch
+        )
+      ).rejects.toThrow('SINGLE_LOCATION_POLICY_VIOLATION');
+    });
+
+    it('blocks non-HOD admins (admin, platform_super_admin) and cross-institution HODs from changing SMVMCH radius', async () => {
+      const smvmchAdmin: AuthUser = {
+        id: 'user-admin-smvmch',
+        name: 'SMVMCH Admin',
+        email: 'admin@smvmch.ac.in',
+        role: 'admin',
+        college: 'SMVMCH',
+        institutionId: 'a0000000-0000-0000-0000-000000000002',
+        isActive: true,
+      };
+
+      const otherHod: AuthUser = {
+        id: 'user-hod-smvec',
+        name: 'SMVEC HOD',
+        email: 'hod@smvec.ac.in',
+        role: 'hod',
+        college: 'SMVEC',
+        institutionId: 'a0000000-0000-0000-0000-000000000001',
+        isActive: true,
+      };
+
+      await expect(
+        locationRepository.updateGeofenceRadius(
+          SMVMCH_PERMANENT_GEOFENCE_ID,
+          250,
+          'Admin attempting radius update',
+          smvmchAdmin
+        )
+      ).rejects.toThrow(/Only authorized SMVMCH HOD/);
+
+      await expect(
+        locationRepository.updateGeofenceRadius(
+          SMVMCH_PERMANENT_GEOFENCE_ID,
+          250,
+          'Platform admin attempting radius update',
+          platformAdmin
+        )
+      ).rejects.toThrow(/Only authorized SMVMCH HOD/);
+
+      await expect(
+        locationRepository.updateGeofenceRadius(
+          SMVMCH_PERMANENT_GEOFENCE_ID,
+          250,
+          'Cross-tenant HOD attempting radius update',
+          otherHod
+        )
+      ).rejects.toThrow(/Tenant Isolation Violation/);
+    });
+
+    it('blocks bypassing mandatory reason or deactivating permanent geofence via editLocation', async () => {
+      await expect(
+        locationRepository.editLocation(
+          SMVMCH_PERMANENT_GEOFENCE_ID,
+          { geofenceRadiusMeters: 300 },
+          hodSmvmch,
+          'no'
+        )
+      ).rejects.toThrow('CHANGE_REASON_REQUIRED');
+
+      await expect(
+        locationRepository.editLocation(
+          SMVMCH_PERMANENT_GEOFENCE_ID,
+          { status: 'inactive', isActive: false },
+          hodSmvmch,
+          'Attempt to deactivate permanent campus'
+        )
+      ).rejects.toThrow('CANNOT_MODIFY_PERMANENT_COORDINATES');
+    });
+
+    it('does not return success or mutate local state when Supabase update or audit insert fails', async () => {
+      const initialRadius = locationRepository.getPermanentInstitutionalGeofence().geofenceRadiusMeters;
+
+      // Case A: internship_locations update fails
+      const mockClientUpdateFail = {
+        from: vi.fn((table: string) => {
+          if (table === 'internship_locations') {
+            return {
+              update: () => ({
+                eq: async () => ({ data: null, error: { message: 'FORBIDDEN_RADIUS_UPDATE' } }),
+              }),
+            };
+          }
+          return {
+            insert: async () => ({ data: null, error: null }),
+          };
+        }),
+      };
+
+      vi.spyOn(supabaseModule, 'getSupabaseClient').mockReturnValue(mockClientUpdateFail as any);
+
+      await expect(
+        locationRepository.updateGeofenceRadius(
+          SMVMCH_PERMANENT_GEOFENCE_ID,
+          400,
+          'Valid reason but DB rejects update',
+          hodSmvmch
+        )
+      ).rejects.toThrow(/PERSISTENCE_FAILED.*FORBIDDEN_RADIUS_UPDATE/);
+
+      expect(locationRepository.getPermanentInstitutionalGeofence().geofenceRadiusMeters).toBe(initialRadius);
+
+      // Case B: location_change_history audit insert fails
+      const mockClientAuditFail = {
+        from: vi.fn((table: string) => {
+          if (table === 'internship_locations') {
+            return {
+              update: () => ({
+                eq: async () => ({ data: null, error: null }),
+              }),
+            };
+          }
+          return {
+            insert: async () => ({ data: null, error: { message: 'AUDIT_INSERT_FAILED' } }),
+          };
+        }),
+      };
+
+      vi.spyOn(supabaseModule, 'getSupabaseClient').mockReturnValue(mockClientAuditFail as any);
+
+      await expect(
+        locationRepository.updateGeofenceRadius(
+          SMVMCH_PERMANENT_GEOFENCE_ID,
+          400,
+          'Valid reason but audit insert fails',
+          hodSmvmch
+        )
+      ).rejects.toThrow(/PERSISTENCE_FAILED.*AUDIT_INSERT_FAILED/);
+
+      expect(locationRepository.getPermanentInstitutionalGeofence().geofenceRadiusMeters).toBe(initialRadius);
+    });
+
+    it('verifies identical canonical SMVMCH configuration across Web, Flutter (Android/iOS), and SQL migrations', () => {
+      // Web types vs repository
+      expect(GEO_TYPES_SMVMCH.latitude).toBe(11.9213856);
+      expect(GEO_TYPES_SMVMCH.longitude).toBe(79.6282350);
+      expect(GEO_TYPES_SMVMCH.locationId).toBe('loc-smvmch-permanent-001');
+      expect(GEO_TYPES_SMVMCH.googleMapsUrl).toBe('https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7');
+      expect(SMVMCH_PERMANENT_LOCATION.latitude).toBe(GEO_TYPES_SMVMCH.latitude);
+      expect(SMVMCH_PERMANENT_LOCATION.longitude).toBe(GEO_TYPES_SMVMCH.longitude);
+
+      // Flutter (Android & iOS shared core)
+      const dartTypesPath = path.resolve(process.cwd(), 'lib/core/geolocation/geolocation_types.dart');
+      const dartSrc = fs.readFileSync(dartTypesPath, 'utf-8');
+      expect(dartSrc).toContain('kSMVMCHCanonicalLatitude = 11.9213856');
+      expect(dartSrc).toContain('kSMVMCHCanonicalLongitude = 79.6282350');
+      expect(dartSrc).toContain("kSMVMCHPermanentGeofenceId = 'loc-smvmch-permanent-001'");
+      expect(dartSrc).toContain("kSMVMCHGoogleMapsUrl = 'https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7'");
+
+      // Backend SQL migrations
+      const migration28Path = path.resolve(process.cwd(), '../supabase/migrations/20261106000028_smvmch_permanent_immutable_geofence.sql');
+      const migration29Path = path.resolve(process.cwd(), '../supabase/migrations/20261128000029_phase27_smvmch_geofence_hardening.sql');
+      const sql28 = fs.readFileSync(migration28Path, 'utf-8');
+      const sql29 = fs.readFileSync(migration29Path, 'utf-8');
+
+      expect(sql28).toContain('11.9213856');
+      expect(sql28).toContain('79.6282350');
+      expect(sql28).toContain('loc-smvmch-permanent-001');
+      expect(sql28).toContain('https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7');
+
+      expect(sql29).toContain('fn_protect_permanent_geofence_update');
+      expect(sql29).toContain('fn_prevent_duplicate_permanent_geofence');
+      expect(sql29).toContain('fn_protect_location_change_history_immutable');
+      expect(sql29).toContain('update_smvmch_geofence_radius');
+      expect(sql29).toContain('locations_permanent_smvmch_no_delete');
+      expect(sql29).toContain('locations_permanent_smvmch_hod_only_update');
+      expect(sql29).toContain('location_change_history_no_update');
+      expect(sql29).toContain('location_change_history_no_delete');
     });
   });
 });

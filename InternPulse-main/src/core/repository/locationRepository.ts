@@ -356,6 +356,29 @@ class LocationRepository {
   }
 
   /**
+   * Helper: Enforce tenant isolation on location mutations
+   */
+  private assertTenantAccess(loc: LocationRecord, caller: AuthUser): void {
+    if (caller.role === 'platform_super_admin') return;
+    const callerInst = canonicalizeInstitutionId(caller.institutionId || caller.college);
+    const locInst = canonicalizeInstitutionId(loc.institutionId);
+    if (locInst && callerInst && locInst !== callerInst) {
+      throw new ForbiddenException(
+        `Tenant Isolation Violation: Access denied to location '${loc.locationName}' belonging to another institution.`
+      );
+    }
+  }
+
+  /**
+   * Helper: Throw on Supabase persistence errors so local state never diverges from DB
+   */
+  private throwIfSupabaseError(result: { error?: { message?: string } | null } | null | undefined, context: string): void {
+    if (result && result.error) {
+      throw new Error(`PERSISTENCE_FAILED (${context}): ${result.error.message || 'Unknown database error'}`);
+    }
+  }
+
+  /**
    * 1. Create a new internship location
    */
   public async createLocation(
@@ -383,12 +406,16 @@ class LocationRepository {
       throw new Error('Monitoring end time must be after monitoring start time.');
     }
 
-    // Prevent duplicate permanent institutional geofences
-    if (locationData.isPermanentInstitutional || (locationData.locationName && locationData.locationName.includes('SMVMCH') && locationData.isPermanentInstitutional)) {
-      const existingPermanent = this.locations.find(l => l.isPermanentInstitutional || l.id === SMVMCH_PERMANENT_GEOFENCE_ID);
-      if (existingPermanent) {
-        throw new Error('DUPLICATE_PERMANENT_GEOFENCE: An immutable institutional geofence already exists for SMVMCH.');
-      }
+    // Prevent duplicate permanent institutional geofences & enforce SMVMCH Single Location Policy
+    const existingPermanent = this.locations.find(l => l.isPermanentInstitutional || l.id === SMVMCH_PERMANENT_GEOFENCE_ID);
+    if (locationData.isPermanentInstitutional && existingPermanent) {
+      throw new Error('DUPLICATE_PERMANENT_GEOFENCE: An immutable institutional geofence already exists for SMVMCH.');
+    }
+    const isSmvmchCaller =
+      caller.college?.toUpperCase() === 'SMVMCH' ||
+      caller.institutionCode?.toUpperCase() === 'SMVMCH';
+    if (isSmvmchCaller && existingPermanent) {
+      throw new Error('SINGLE_LOCATION_POLICY_VIOLATION: Exactly one permanent institutional geofence is permitted for SMVMCH. Alternate campus geofences are prohibited.');
     }
 
     const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `loc_${Date.now()}`;
@@ -413,9 +440,6 @@ class LocationRepository {
       updatedAt: now,
     };
 
-    // Optimistic local update
-    this.locations.unshift(newRecord);
-
     // Record creation history
     const historyEntry: LocationChangeHistoryRecord = {
       id: `lch-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -435,45 +459,45 @@ class LocationRepository {
       remarks: `Location created for department ${dept} by ${caller.name}`,
       changedAt: now,
     };
-    this.changeHistory.unshift(historyEntry);
 
-    this.persistToStorage();
-    this.notify();
-
-    // Supabase persistence
+    // Supabase persistence MUST succeed before mutating local state
     const client = getSupabaseClient();
     if (client) {
-      try {
-        await client.from('internship_locations').insert({
-          id: newId,
-          location_name: newRecord.locationName,
-          company_name: newRecord.companyName,
-          address: newRecord.address,
-          latitude: newRecord.latitude,
-          longitude: newRecord.longitude,
-          geofence_radius_meters: newRecord.geofenceRadiusMeters,
-          internship_start_date: newRecord.internshipStartDate,
-          internship_end_date: newRecord.internshipEndDate,
-          monitoring_start_time: newRecord.monitoringStartTime,
-          monitoring_end_time: newRecord.monitoringEndTime,
-          department_code: newRecord.departmentCode,
-          status: newRecord.status,
-          is_active: newRecord.isActive,
-          created_by: caller.id,
-        });
+      const insertRes = await client.from('internship_locations').insert({
+        id: newId,
+        institution_id: instId,
+        location_name: newRecord.locationName,
+        company_name: newRecord.companyName,
+        address: newRecord.address,
+        latitude: newRecord.latitude,
+        longitude: newRecord.longitude,
+        geofence_radius_meters: newRecord.geofenceRadiusMeters,
+        internship_start_date: newRecord.internshipStartDate,
+        internship_end_date: newRecord.internshipEndDate,
+        monitoring_start_time: newRecord.monitoringStartTime,
+        monitoring_end_time: newRecord.monitoringEndTime,
+        department_code: newRecord.departmentCode,
+        status: newRecord.status,
+        is_active: newRecord.isActive,
+        created_by: caller.id,
+      });
+      this.throwIfSupabaseError(insertRes, 'createLocation.internship_locations');
 
-        await client.from('location_change_history').insert({
-          id: historyEntry.id,
-          location_id: newId,
-          changed_by: caller.id,
-          change_type: historyEntry.changeType,
-          new_state: historyEntry.newState,
-          remarks: historyEntry.remarks,
-        });
-      } catch (err) {
-        console.warn('Supabase createLocation insert warning:', err);
-      }
+      const historyRes = await client.from('location_change_history').insert({
+        id: historyEntry.id,
+        location_id: newId,
+        changed_by: caller.id,
+        change_type: historyEntry.changeType,
+        new_state: historyEntry.newState,
+        remarks: historyEntry.remarks,
+      });
+      this.throwIfSupabaseError(historyRes, 'createLocation.location_change_history');
     }
+
+    this.locations.unshift(newRecord);
+    this.changeHistory.unshift(historyEntry);
+    this.persistToStorage();
+    this.notify();
 
     auditLogService.logEvent(
       caller,
@@ -507,23 +531,30 @@ class LocationRepository {
     }
 
     const current = this.locations[index];
+    this.assertHodAuthority(caller, current.departmentCode);
+    this.assertTenantAccess(current, caller);
+
     if (current.isPermanentInstitutional || current.id === SMVMCH_PERMANENT_GEOFENCE_ID) {
-      // The canonical SMVMCH institutional geofence: coordinates and institutional identity are strictly immutable
+      // The canonical SMVMCH institutional geofence: coordinates, identity, mapsUrl, and active status are strictly immutable
       const latChanged = updates.latitude !== undefined && Math.abs(updates.latitude - current.latitude) > 0.000001;
       const lngChanged = updates.longitude !== undefined && Math.abs(updates.longitude - current.longitude) > 0.000001;
       const idChanged = (updates as any).id !== undefined && (updates as any).id !== current.id;
       const instChanged = updates.institutionId !== undefined && updates.institutionId !== current.institutionId;
+      const permChanged = updates.isPermanentInstitutional !== undefined && updates.isPermanentInstitutional !== true;
+      const lockChanged = updates.isLocked !== undefined && updates.isLocked !== true;
+      const mapsChanged = updates.mapsUrl !== undefined && updates.mapsUrl !== SMVMCH_CANONICAL_COORDINATES.googleMapsUrl;
+      const nameChanged = updates.locationName !== undefined && updates.locationName !== current.locationName;
+      const statusChanged = updates.status !== undefined && updates.status !== 'active';
+      const activeChanged = updates.isActive !== undefined && updates.isActive !== true;
 
-      if (latChanged || lngChanged || idChanged || instChanged) {
+      if (latChanged || lngChanged || idChanged || instChanged || permChanged || lockChanged || mapsChanged || nameChanged || statusChanged || activeChanged) {
         throw new Error(
-          `CANNOT_MODIFY_PERMANENT_COORDINATES: Canonical coordinates (${current.latitude.toFixed(7)}, ${current.longitude.toFixed(7)}) and institutional identity of SMVMCH permanent institutional geofence are immutable.`
+          `CANNOT_MODIFY_PERMANENT_COORDINATES: Canonical coordinates (${current.latitude.toFixed(7)}, ${current.longitude.toFixed(7)}), institutional identity, and active status of SMVMCH permanent institutional geofence are immutable.`
         );
       }
 
-      if (updates.geofenceRadiusMeters !== undefined) {
-        if (updates.geofenceRadiusMeters < 50 || updates.geofenceRadiusMeters > 1000) {
-          throw new Error('INVALID_GEOFENCE_RADIUS: SMVMCH permanent institutional geofence radius must be between 50 meters and 1000 meters.');
-        }
+      if (updates.geofenceRadiusMeters !== undefined && updates.geofenceRadiusMeters !== current.geofenceRadiusMeters) {
+        return this.updateGeofenceRadius(id, updates.geofenceRadiusMeters, changeRemarks || '', caller);
       }
 
       // Preserve exact canonical coordinates and permanent properties
@@ -532,6 +563,8 @@ class LocationRepository {
       updates.isLocked = true;
       updates.isPermanentInstitutional = true;
       updates.mapsUrl = SMVMCH_CANONICAL_COORDINATES.googleMapsUrl;
+      updates.status = 'active';
+      updates.isActive = true;
     } else if (current.isLocked) {
       // The area geofence (coordinates & radius) is permanently locked; other fields remain editable
       const latChanged = updates.latitude !== undefined && Math.abs(updates.latitude - current.latitude) > 0.000001;
@@ -549,8 +582,6 @@ class LocationRepository {
       updates.longitude = current.longitude;
       updates.geofenceRadiusMeters = current.geofenceRadiusMeters;
     }
-
-    this.assertHodAuthority(caller, current.departmentCode);
 
     if (updates.latitude !== undefined && (updates.latitude < -90 || updates.latitude > 90)) {
       throw new Error('Latitude must be between -90 and 90 degrees.');
@@ -575,9 +606,6 @@ class LocationRepository {
       updatedAt: now,
     };
 
-    this.locations[index] = updatedRecord;
-
-    // Determine changeType
     let cType: LocationChangeHistoryRecord['changeType'] = 'metadata_updated';
     if (updates.status === 'active' && current.status !== 'active') {
       cType = 'approved';
@@ -611,50 +639,49 @@ class LocationRepository {
       remarks: changeRemarks || `Location updated by ${caller.name}`,
       changedAt: now,
     };
-    this.changeHistory.unshift(historyEntry);
 
-    this.persistToStorage();
-    this.notify();
-
-    // Supabase persistence
+    // Supabase persistence MUST succeed before mutating local state
     const client = getSupabaseClient();
     if (client) {
-      try {
-        await client
-          .from('internship_locations')
-          .update({
-            location_name: updatedRecord.locationName,
-            company_name: updatedRecord.companyName,
-            address: updatedRecord.address,
-            latitude: updatedRecord.latitude,
-            longitude: updatedRecord.longitude,
-            geofence_radius_meters: updatedRecord.geofenceRadiusMeters,
-            internship_start_date: updatedRecord.internshipStartDate,
-            internship_end_date: updatedRecord.internshipEndDate,
-            monitoring_start_time: updatedRecord.monitoringStartTime,
-            monitoring_end_time: updatedRecord.monitoringEndTime,
-            department_code: updatedRecord.departmentCode,
-            status: updatedRecord.status,
-            is_active: updatedRecord.isActive,
-            approved_by: updatedRecord.approvedBy,
-            approved_at: updatedRecord.approvedAt,
-            updated_at: now,
-          })
-          .eq('id', id);
+      const updateRes = await client
+        .from('internship_locations')
+        .update({
+          location_name: updatedRecord.locationName,
+          company_name: updatedRecord.companyName,
+          address: updatedRecord.address,
+          latitude: updatedRecord.latitude,
+          longitude: updatedRecord.longitude,
+          geofence_radius_meters: updatedRecord.geofenceRadiusMeters,
+          internship_start_date: updatedRecord.internshipStartDate,
+          internship_end_date: updatedRecord.internshipEndDate,
+          monitoring_start_time: updatedRecord.monitoringStartTime,
+          monitoring_end_time: updatedRecord.monitoringEndTime,
+          department_code: updatedRecord.departmentCode,
+          status: updatedRecord.status,
+          is_active: updatedRecord.isActive,
+          approved_by: updatedRecord.approvedBy,
+          approved_at: updatedRecord.approvedAt,
+          updated_at: now,
+        })
+        .eq('id', id);
+      this.throwIfSupabaseError(updateRes, 'editLocation.internship_locations');
 
-        await client.from('location_change_history').insert({
-          id: historyEntry.id,
-          location_id: id,
-          changed_by: caller.id,
-          change_type: historyEntry.changeType,
-          previous_state: historyEntry.previousState,
-          new_state: historyEntry.newState,
-          remarks: historyEntry.remarks,
-        });
-      } catch (err) {
-        console.warn('Supabase editLocation update warning:', err);
-      }
+      const historyRes = await client.from('location_change_history').insert({
+        id: historyEntry.id,
+        location_id: id,
+        changed_by: caller.id,
+        change_type: historyEntry.changeType,
+        previous_state: historyEntry.previousState,
+        new_state: historyEntry.newState,
+        remarks: historyEntry.remarks,
+      });
+      this.throwIfSupabaseError(historyRes, 'editLocation.location_change_history');
     }
+
+    this.locations[index] = updatedRecord;
+    this.changeHistory.unshift(historyEntry);
+    this.persistToStorage();
+    this.notify();
 
     auditLogService.logEvent(
       caller,
@@ -775,6 +802,7 @@ class LocationRepository {
     }
 
     this.assertHodAuthority(caller, loc.departmentCode);
+    this.assertTenantAccess(loc, caller);
 
     const now = new Date().toISOString();
     const historyEntry: LocationChangeHistoryRecord = {
@@ -789,29 +817,28 @@ class LocationRepository {
       remarks: `Location deleted by ${caller.name}`,
       changedAt: now,
     };
-    this.changeHistory.unshift(historyEntry);
-
-    this.locations.splice(index, 1);
-    this.persistToStorage();
-    this.notify();
 
     const client = getSupabaseClient();
     if (client) {
-      try {
-        await client.from('internship_locations').delete().eq('id', id);
-        await client.from('location_change_history').insert({
-          id: historyEntry.id,
-          location_id: id,
-          changed_by: caller.id,
-          change_type: historyEntry.changeType,
-          previous_state: historyEntry.previousState,
-          new_state: historyEntry.newState,
-          remarks: historyEntry.remarks,
-        });
-      } catch (err) {
-        console.warn('Supabase deleteLocation warning:', err);
-      }
+      const delRes = await client.from('internship_locations').delete().eq('id', id);
+      this.throwIfSupabaseError(delRes, 'deleteLocation.internship_locations');
+
+      const historyRes = await client.from('location_change_history').insert({
+        id: historyEntry.id,
+        location_id: id,
+        changed_by: caller.id,
+        change_type: historyEntry.changeType,
+        previous_state: historyEntry.previousState,
+        new_state: historyEntry.newState,
+        remarks: historyEntry.remarks,
+      });
+      this.throwIfSupabaseError(historyRes, 'deleteLocation.location_change_history');
     }
+
+    this.changeHistory.unshift(historyEntry);
+    this.locations.splice(index, 1);
+    this.persistToStorage();
+    this.notify();
 
     auditLogService.logEvent(
       caller,
@@ -870,37 +897,36 @@ class LocationRepository {
       remarks: `Geofence perimeter permanently locked by ${caller.name}`,
       changedAt: now,
     };
-    this.changeHistory.unshift(historyEntry);
-
-    this.persistToStorage();
-    this.notify();
 
     const client = getSupabaseClient();
     if (client) {
-      try {
-        await client
-          .from('internship_locations')
-          .update({
-            is_locked: true,
-            locked_by: caller.id,
-            locked_at: now,
-            updated_at: now,
-          })
-          .eq('id', id);
+      const lockRes = await client
+        .from('internship_locations')
+        .update({
+          is_locked: true,
+          locked_by: caller.id,
+          locked_at: now,
+          updated_at: now,
+        })
+        .eq('id', id);
+      this.throwIfSupabaseError(lockRes, 'lockLocationPermanently.internship_locations');
 
-        await client.from('location_change_history').insert({
-          id: historyEntry.id,
-          location_id: id,
-          changed_by: caller.id,
-          change_type: historyEntry.changeType,
-          previous_state: historyEntry.previousState,
-          new_state: historyEntry.newState,
-          remarks: historyEntry.remarks,
-        });
-      } catch (err) {
-        console.warn('Supabase lockLocationPermanently warning:', err);
-      }
+      const historyRes = await client.from('location_change_history').insert({
+        id: historyEntry.id,
+        location_id: id,
+        changed_by: caller.id,
+        change_type: historyEntry.changeType,
+        previous_state: historyEntry.previousState,
+        new_state: historyEntry.newState,
+        remarks: historyEntry.remarks,
+      });
+      this.throwIfSupabaseError(historyRes, 'lockLocationPermanently.location_change_history');
     }
+
+    this.locations[index] = updatedRecord;
+    this.changeHistory.unshift(historyEntry);
+    this.persistToStorage();
+    this.notify();
 
     return updatedRecord;
   }
@@ -921,15 +947,26 @@ class LocationRepository {
     }
 
     const current = this.locations[index];
+    const isPermanent = Boolean(current.isPermanentInstitutional || locationId === SMVMCH_PERMANENT_GEOFENCE_ID);
 
-    // Authorization: Only HOD, admin, super_admin, or platform_super_admin can adjust radius
-    if (caller.role !== 'hod' && caller.role !== 'admin' && caller.role !== 'super_admin' && caller.role !== 'platform_super_admin') {
-      throw new ForbiddenException(`Access denied. Only authorized HOD administrators can modify geofence radius. Current role: '${caller.role}'`);
+    // Authorization:
+    // - Permanent SMVMCH geofence: strictly SMVMCH HOD administrators only
+    // - Other locations: HOD, admin, super_admin, or platform_super_admin with tenant/dept authority
+    AuthorizationPolicy.validateIdentity(caller);
+    this.assertTenantAccess(current, caller);
+    if (isPermanent) {
+      if (caller.role !== 'hod') {
+        throw new ForbiddenException(
+          `Access denied. Only authorized SMVMCH HOD administrators can modify the permanent geofence radius. Current role: '${caller.role}'`
+        );
+      }
+    } else {
+      this.assertHodAuthority(caller, current.departmentCode);
     }
 
     // Bounds validation: Permanent institutional geofence strictly enforced between 50m and 1000m
-    const minRadius = current.isPermanentInstitutional ? 50 : 20;
-    const maxRadius = current.isPermanentInstitutional ? 1000 : 5000;
+    const minRadius = isPermanent ? 50 : 20;
+    const maxRadius = isPermanent ? 1000 : 5000;
     if (isNaN(newRadiusMeters) || newRadiusMeters < minRadius || newRadiusMeters > maxRadius) {
       throw new Error(`INVALID_GEOFENCE_RADIUS: Geofence radius must be between ${minRadius}m and ${maxRadius}m. Supplied: ${newRadiusMeters}m`);
     }
@@ -950,15 +987,13 @@ class LocationRepository {
     };
 
     // If permanent institutional geofence, strictly ensure canonical coordinates are intact
-    if (current.isPermanentInstitutional || current.id === SMVMCH_PERMANENT_GEOFENCE_ID) {
+    if (isPermanent) {
       updatedRecord.latitude = SMVMCH_CANONICAL_COORDINATES.latitude;
       updatedRecord.longitude = SMVMCH_CANONICAL_COORDINATES.longitude;
       updatedRecord.isLocked = true;
       updatedRecord.isPermanentInstitutional = true;
       updatedRecord.mapsUrl = SMVMCH_CANONICAL_COORDINATES.googleMapsUrl;
     }
-
-    this.locations[index] = updatedRecord;
 
     const historyEntry: LocationChangeHistoryRecord = {
       id: `lch-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -983,36 +1018,35 @@ class LocationRepository {
       changedAt: now,
     };
 
+    // Supabase persistence MUST succeed before mutating local state
+    const client = getSupabaseClient();
+    if (client) {
+      const updateRes = await client
+        .from('internship_locations')
+        .update({
+          geofence_radius_meters: Number(newRadiusMeters),
+          updated_at: now,
+          updated_by: caller.id,
+        })
+        .eq('id', locationId);
+      this.throwIfSupabaseError(updateRes, 'updateGeofenceRadius.internship_locations');
+
+      const historyRes = await client.from('location_change_history').insert({
+        id: historyEntry.id,
+        location_id: locationId,
+        changed_by: caller.id,
+        change_type: historyEntry.changeType,
+        previous_state: historyEntry.previousState,
+        new_state: historyEntry.newState,
+        remarks: historyEntry.remarks,
+      });
+      this.throwIfSupabaseError(historyRes, 'updateGeofenceRadius.location_change_history');
+    }
+
+    this.locations[index] = updatedRecord;
     this.changeHistory.unshift(historyEntry);
     this.persistToStorage();
     this.notify();
-
-    // Supabase persistence
-    const client = getSupabaseClient();
-    if (client) {
-      try {
-        await client
-          .from('internship_locations')
-          .update({
-            geofence_radius_meters: Number(newRadiusMeters),
-            updated_at: now,
-            updated_by: caller.id,
-          })
-          .eq('id', locationId);
-
-        await client.from('location_change_history').insert({
-          id: historyEntry.id,
-          location_id: locationId,
-          changed_by: caller.id,
-          change_type: historyEntry.changeType,
-          previous_state: historyEntry.previousState,
-          new_state: historyEntry.newState,
-          remarks: historyEntry.remarks,
-        });
-      } catch (err) {
-        console.warn('Supabase updateGeofenceRadius update warning:', err);
-      }
-    }
 
     auditLogService.logEvent(
       caller,

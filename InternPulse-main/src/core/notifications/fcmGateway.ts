@@ -94,11 +94,13 @@ export class FcmGateway {
         }
       }
 
-      // Successful dispatch
+      // Successful dispatch (API accepted -> SENT; delivery is confirmed only when provider reports it)
       return {
         success: true,
         token,
         messageId: `fcm-msg-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
+        attemptCount: attempt,
+        providerDelivered: false,
       };
     }
 
@@ -171,6 +173,8 @@ export class FcmGateway {
             success: true,
             token,
             messageId: resData.name || resData.message_id || `fcm-real-${Date.now()}`,
+            attemptCount: attempt,
+            providerDelivered: false,
           };
         }
 

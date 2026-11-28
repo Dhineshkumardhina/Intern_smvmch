@@ -217,10 +217,32 @@ class MobileLocationService implements BaseLocationPlatformService {
       );
     }
 
+    // 2.5. iOS 14+ Precise Location Check (request temporary full accuracy if reduced)
+    try {
+      final accuracyStatus = await geo.Geolocator.getLocationAccuracy();
+      if (accuracyStatus == geo.LocationAccuracyStatus.reduced) {
+        await geo.Geolocator.requestTemporaryFullAccuracy(
+          purposeKey: 'InternPulsePreciseAccuracy',
+        );
+      }
+    } catch (_) {
+      // Non-iOS or unsupported platform
+    }
+
     // 3. Check Mock Location Provider via safe_device
     bool isMock = false;
     try {
       isMock = await SafeDevice.isMockLocation;
+    } catch (_) {}
+
+    // 3b. iOS 14+ Precise Location Check (requests temporary full accuracy if reduced)
+    try {
+      final accuracyStatus = await geo.Geolocator.getLocationAccuracy();
+      if (accuracyStatus == geo.LocationAccuracyStatus.reduced) {
+        await geo.Geolocator.requestTemporaryFullAccuracy(
+          purposeKey: 'InternPulsePreciseAccuracy',
+        );
+      }
     } catch (_) {}
 
     // 4. Capture Genuine Hardware Location Telemetry (One-shot fix for battery efficiency)
@@ -364,23 +386,27 @@ class MobileLocationService implements BaseLocationPlatformService {
   VerificationResultState evaluateSMVMCHGeofence({
     required DeviceLocationReading reading,
     required bool consentGiven,
+    DateTime? consentTimestamp,
     double radiusMeters = kSMVMCHDefaultRadiusMeters,
     String monitoringStartTime = '08:00:00',
     String monitoringEndTime = '18:00:00',
     DateTime? startDate,
     DateTime? endDate,
+    double maxAccuracyThreshold = GeospatialCalculator.defaultMaxAccuracyThresholdMeters,
   }) {
     final clampedRadius = radiusMeters.clamp(kSMVMCHMinRadiusMeters, kSMVMCHMaxRadiusMeters);
-    return evaluateGeofenceReading(
+    return evaluateVerification(
       reading: reading,
       targetLat: kSMVMCHCanonicalLatitude,
       targetLon: kSMVMCHCanonicalLongitude,
       geofenceRadiusMeters: clampedRadius,
       consentGiven: consentGiven,
+      consentTimestamp: consentTimestamp,
       monitoringStartTime: monitoringStartTime,
       monitoringEndTime: monitoringEndTime,
       startDate: startDate,
       endDate: endDate,
+      maxAccuracyThreshold: maxAccuracyThreshold,
     );
   }
 

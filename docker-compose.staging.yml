@@ -1,0 +1,47 @@
+# ==============================================================================
+# InternPulse Staging Docker Compose Orchestration
+# Sri Manakula Vinayagar Engineering College (Autonomous) — SMVEC
+# ==============================================================================
+
+services:
+  web-staging:
+    build:
+      context: ./InternPulse-main
+      dockerfile: Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+        APP_URL: ${APP_URL:-https://staging.internpulse.smvec.ac.in}
+    image: smvec/internpulse-web:staging
+    container_name: internpulse_web_staging
+    restart: unless-stopped
+    ports:
+      - "${STAGING_PORT:-8080}:80"
+    environment:
+      - NODE_ENV=production
+      - VITE_APP_ENV=staging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/livez"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - internpulse_staging_net
+
+networks:
+  internpulse_staging_net:
+    driver: bridge

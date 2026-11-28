@@ -17,10 +17,14 @@ void callbackDispatcher() {
         try {
           final locationService = MobileLocationService();
           final reading = await locationService.getCurrentLocation();
-          debugPrint('[Workmanager] Background geofence location checked: (${reading.latitude}, ${reading.longitude})');
+          if (kDebugMode) {
+            debugPrint('[Workmanager] Background geofence check completed (gpsAvailable=${reading.gpsAvailable}, hasCoords=${reading.latitude != null && reading.longitude != null})');
+          }
           return Future.value(true);
         } catch (e) {
-          debugPrint('[Workmanager] Error in background geofence task: $e');
+          if (kDebugMode) {
+            debugPrint('[Workmanager] Error in background geofence task: $e');
+          }
           return Future.value(false);
         }
 

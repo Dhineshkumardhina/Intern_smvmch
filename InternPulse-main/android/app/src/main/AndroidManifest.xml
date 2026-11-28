@@ -21,6 +21,7 @@
     <application
         android:label="InternPulse"
         android:name="${applicationName}"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher">
 
         <!-- Default Notification Channel for Automated Verification Alerts -->

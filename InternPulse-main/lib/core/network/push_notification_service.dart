@@ -58,20 +58,51 @@ class PushNotificationService {
 
       debugPrint('[PushNotificationService] Permission authorization status: ${settings?.authorizationStatus}');
 
-      // 3. Retrieve Device Registration Token
+      // 2b. Enable foreground notification presentation on iOS
+      await _messaging?.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
+      // 2c. Query APNs token on Apple platforms (non-fatal if simulator/unprovisioned)
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        try {
+          final apnsToken = await _messaging?.getAPNSToken();
+          if (kDebugMode) {
+            debugPrint('[PushNotificationService] APNs token status: ${apnsToken != null ? "present" : "unavailable"}');
+          }
+        } catch (e) {
+          debugPrint('[PushNotificationService] APNs token check note: $e');
+        }
+      }
+
+      // 3. Retrieve Device Registration Token (check APNs token on iOS first)
       try {
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
+          final apnsToken = await _messaging?.getAPNSToken();
+          if (kDebugMode) {
+            debugPrint('[PushNotificationService] iOS APNs token: ${apnsToken != null ? "present" : "unavailable"}');
+          }
+        }
         _fcmToken = await _messaging?.getToken();
         _tokenController.add(_fcmToken);
-        debugPrint('[PushNotificationService] FCM Registration Token obtained: ${_fcmToken?.substring(0, 10)}...');
+        if (kDebugMode) {
+          debugPrint('[PushNotificationService] FCM Registration Token obtained: ${_fcmToken != null ? "present" : "null"}');
+        }
       } catch (e) {
-        debugPrint('[PushNotificationService] Error retrieving FCM token: $e');
+        if (kDebugMode) {
+          debugPrint('[PushNotificationService] Error retrieving FCM token: $e');
+        }
       }
 
       // 4. Listen for Token Refreshes
       _messaging?.onTokenRefresh.listen((newToken) {
         _fcmToken = newToken;
         _tokenController.add(newToken);
-        debugPrint('[PushNotificationService] FCM Token refreshed: ${newToken.substring(0, 10)}...');
+        if (kDebugMode) {
+          debugPrint('[PushNotificationService] FCM Token refreshed');
+        }
       });
 
       // 5. Setup Foreground Message Stream

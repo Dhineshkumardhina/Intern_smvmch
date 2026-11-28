@@ -25,7 +25,10 @@ function getEnvVar(key: string, fallback = ''): string {
 const appEnv = getEnvVar('VITE_APP_ENV', 'development');
 
 // Security Guard: Staging and test environments must never silently fall back to production credentials
-const isStagingOrTest = appEnv === 'staging' || appEnv === 'test';
+const isTestRuntime =
+  typeof process !== 'undefined' &&
+  (process.env?.VITEST === 'true' || process.env?.NODE_ENV === 'test');
+const isStagingOrTest = appEnv === 'staging' || appEnv === 'test' || isTestRuntime;
 const defaultUrl = isStagingOrTest ? '' : 'https://gvnakdxtjjnfcjkcnavz.supabase.co';
 const defaultKey = isStagingOrTest ? '' : 'sb_publishable_9rHXjELSfv1I-BH8o3_qLQ_o212kYfQ';
 
@@ -33,6 +36,7 @@ const supabaseUrl = getEnvVar('VITE_SUPABASE_URL', defaultUrl);
 const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY', defaultKey);
 
 export const isSupabaseConfigured = Boolean(
+  (!isTestRuntime || getEnvVar('VITE_TEST_USE_LIVE_SUPABASE', '') === 'true') &&
   supabaseUrl && 
   supabaseAnonKey && 
   supabaseUrl !== 'https://your-project-ref.supabase.co' &&
@@ -44,18 +48,19 @@ export const isSupabaseConfigured = Boolean(
 let supabaseInstance: SupabaseClient | null = null;
 
 export function getSupabaseClient(): SupabaseClient | null {
+  if (supabaseInstance) {
+    return supabaseInstance;
+  }
   if (!isSupabaseConfigured) {
     return null;
   }
-  if (!supabaseInstance) {
-    supabaseInstance = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    });
-  }
+  supabaseInstance = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  });
   return supabaseInstance;
 }
 

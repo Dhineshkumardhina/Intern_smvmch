@@ -320,6 +320,8 @@ export class NotificationService {
         payload: sanitizedPayload,
         isRead: false,
         deliveryStatus: 'PENDING',
+        providerConfirmedDelivery: false,
+        deliveryTimeline: [],
         deduplicationKey: dedupKey,
         retryCount: 0,
         createdAt: new Date().toISOString(),
@@ -331,7 +333,11 @@ export class NotificationService {
       if (prefs.pushEnabled) {
         await this.deliverPushNotification(recipientId, record);
       } else {
+        const now = new Date().toISOString();
         record.deliveryStatus = 'DELIVERED'; // In-app delivered
+        record.providerStatus = 'SENT';
+        record.sentAt = now;
+        record.deliveryTimeline?.push({ status: 'SENT', timestamp: now, detail: 'In-app only (push disabled)' });
       }
 
       dispatchedCount++;
@@ -350,7 +356,13 @@ export class NotificationService {
   ): Promise<void> {
     const activeTokens = this.getActiveTokensForUser(recipientId);
     if (activeTokens.length === 0) {
+      const now = new Date().toISOString();
       record.deliveryStatus = 'DELIVERED'; // In-app only
+      record.providerStatus = 'SENT';
+      record.providerConfirmedDelivery = false;
+      record.sentAt = now;
+      record.deliveryTimeline = record.deliveryTimeline ?? [];
+      record.deliveryTimeline.push({ status: 'SENT', timestamp: now, detail: 'In-app inbox only (no active push device tokens)' });
       return;
     }
 
@@ -368,19 +380,133 @@ export class NotificationService {
       },
     };
 
+    record.deliveryTimeline = record.deliveryTimeline ?? [];
+
     for (const tokenItem of activeTokens) {
       const result = await this.gateway.sendPushNotification(tokenItem.token, pushPayload);
+      const now = new Date().toISOString();
 
       if (result.success) {
+        const attempts = result.attemptCount ?? 1;
+        if (attempts > 1) {
+          record.retryCount += attempts - 1;
+          record.retriedAt = now;
+          record.deliveryTimeline.push({
+            status: 'RETRIED',
+            timestamp: now,
+            attempt: attempts,
+            detail: `Succeeded after ${attempts} attempts`,
+          });
+        }
+
+        record.sentAt = now;
+        record.providerMessageId = result.messageId;
+        record.providerConfirmedDelivery = Boolean(result.providerDelivered);
+        record.providerStatus = result.providerDelivered ? 'DELIVERED' : 'SENT';
         record.deliveryStatus = 'DELIVERED';
+        if (result.providerDelivered) {
+          record.deliveredAt = now;
+        }
+        record.deliveryTimeline.push({
+          status: result.providerDelivered ? 'DELIVERED' : 'SENT',
+          timestamp: now,
+          attempt: attempts,
+          detail: result.providerDelivered
+            ? `Provider confirmed delivery (${result.messageId})`
+            : `Accepted by push provider (${result.messageId}); awaiting delivery receipt`,
+        });
       } else if (result.isTokenExpired) {
         // Automatically invalidate expired FCM token
         this.invalidateDeviceToken(tokenItem.token, result.error);
+        record.expiredAt = now;
+        record.providerStatus = 'EXPIRED';
+        record.deliveryStatus = 'EXPIRED';
+        record.deliveryTimeline.push({
+          status: 'EXPIRED',
+          timestamp: now,
+          detail: result.error,
+        });
       } else {
         record.retryCount += 1;
+        record.failedAt = now;
+        record.providerStatus = 'FAILED';
         record.deliveryStatus = 'FAILED';
+        record.deliveryTimeline.push({
+          status: 'FAILED',
+          timestamp: now,
+          attempt: record.retryCount,
+          detail: result.error,
+        });
       }
     }
+  }
+
+  /**
+   * Records provider-confirmed device delivery receipt (e.g., FCM/APNs delivery callback)
+   */
+  public confirmProviderDelivery(notificationId: string, providerMessageId?: string): NotificationRecord | null {
+    const record = this.notifications.find((n) => n.id === notificationId);
+    if (!record) return null;
+
+    const now = new Date().toISOString();
+    record.providerConfirmedDelivery = true;
+    record.providerStatus = 'DELIVERED';
+    record.deliveryStatus = 'DELIVERED';
+    record.deliveredAt = now;
+    if (providerMessageId) {
+      record.providerMessageId = providerMessageId;
+    }
+    record.deliveryTimeline = record.deliveryTimeline ?? [];
+    record.deliveryTimeline.push({
+      status: 'DELIVERED',
+      timestamp: now,
+      detail: `Provider confirmed delivery (${record.providerMessageId ?? 'receipt'})`,
+    });
+    return record;
+  }
+
+  /**
+   * Manually retries a previously FAILED notification
+   */
+  public async retryFailedNotification(notificationId: string): Promise<NotificationRecord | null> {
+    const record = this.notifications.find((n) => n.id === notificationId);
+    if (!record) return null;
+
+    const now = new Date().toISOString();
+    record.retryCount += 1;
+    record.retriedAt = now;
+    record.providerStatus = 'RETRIED';
+    record.deliveryStatus = 'RETRIED';
+    record.deliveryTimeline = record.deliveryTimeline ?? [];
+    record.deliveryTimeline.push({
+      status: 'RETRIED',
+      timestamp: now,
+      attempt: record.retryCount,
+      detail: 'Manual/scheduled retry initiated',
+    });
+
+    await this.deliverPushNotification(record.recipientId, record);
+    return record;
+  }
+
+  /**
+   * Marks a notification as EXPIRED when its verification window or TTL lapses
+   */
+  public markNotificationExpired(notificationId: string, reason = 'Notification TTL or verification window expired'): NotificationRecord | null {
+    const record = this.notifications.find((n) => n.id === notificationId);
+    if (!record) return null;
+
+    const now = new Date().toISOString();
+    record.expiredAt = now;
+    record.providerStatus = 'EXPIRED';
+    record.deliveryStatus = 'EXPIRED';
+    record.deliveryTimeline = record.deliveryTimeline ?? [];
+    record.deliveryTimeline.push({
+      status: 'EXPIRED',
+      timestamp: now,
+      detail: reason,
+    });
+    return record;
   }
 
   /**

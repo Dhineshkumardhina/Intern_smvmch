@@ -1,4 +1,4 @@
-name: Flutter CI/CD Validation
+name: InternPulse CI/CD Validation
 
 on:
   push:
@@ -8,10 +8,85 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: flutter-ci-${{ github.ref }}
+  group: internpulse-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  frontend-checks:
+    name: Frontend TypeScript, Vitest & Vite Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: InternPulse-main
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'InternPulse-main/package-lock.json'
+
+      - name: Install Dependencies (npm ci)
+        run: npm ci
+
+      - name: TypeScript Type Check (npm run lint)
+        run: npm run lint
+
+      - name: Run Frontend & Core Unit/Integration Tests (npm test)
+        run: npm test
+
+      - name: Vite Production Build (npm run build)
+        run: npm run build
+
+  backend-checks:
+    name: Backend Supabase Migrations & Infrastructure Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Supabase SQL Migrations
+        run: |
+          set -euo pipefail
+          MIGRATION_COUNT=$(ls -1 supabase/migrations/*.sql | wc -l)
+          echo "Found $MIGRATION_COUNT SQL migration files."
+          if [ "$MIGRATION_COUNT" -lt 28 ]; then
+            echo "::error::Expected at least 28 Supabase migrations, found $MIGRATION_COUNT"
+            exit 1
+          fi
+          for file in supabase/migrations/*.sql; do
+            if [ ! -s "$file" ]; then
+              echo "::error::Empty migration file: $file"
+              exit 1
+            fi
+            if grep -qE '^(<<<<<<<|=======|>>>>>>>)' "$file"; then
+              echo "::error::Merge conflict marker found in $file"
+              exit 1
+            fi
+          done
+          if [ ! -f "supabase/migrations/20261106000028_smvmch_permanent_immutable_geofence.sql" ]; then
+            echo "::error::Missing canonical SMVMCH immutable geofence migration!"
+            exit 1
+          fi
+
+      - name: Validate Backup & Restore Shell Scripts
+        run: |
+          set -euo pipefail
+          bash -n scripts/backup_database.sh
+          bash -n scripts/restore_database.sh
+
+      - name: Validate Docker Production Configuration
+        run: |
+          set -euo pipefail
+          test -f InternPulse-main/Dockerfile
+          test -f docker-compose.prod.yml
+          docker compose -f docker-compose.prod.yml config -q
+
   validate:
     name: Native Flutter Static Analysis & Automated Testing
     runs-on: ubuntu-latest
@@ -24,7 +99,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 17 Development Kit
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -62,26 +137,31 @@ jobs:
 
       - name: Run Static Analysis (flutter analyze)
         run: |
+          set -o pipefail
           echo "Running Flutter static analyzer..."
-          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.txt || true
-          echo "### Flutter Analysis Output" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          cat analyze.txt >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          if grep -q "• error •" analyze.txt; then
-            echo "::error::Flutter analyze found compile errors!"
+          ANALYZE_EXIT=0
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.txt || ANALYZE_EXIT=$?
+          echo "### Flutter Analysis Output" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat analyze.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ANALYZE_EXIT" -ne 0 ] || grep -q "• error •" analyze.txt; then
+            echo "::error::Flutter analyze failed with exit code $ANALYZE_EXIT"
+            exit 1
           fi
 
       - name: Run Native Unit & Integration Tests (flutter test)
         run: |
+          set -o pipefail
           echo "Executing native Flutter unit, model, and workflow test suites..."
-          flutter test --coverage --reporter expanded 2>&1 | tee test_output.txt || true
-          echo "### Flutter Test Output" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          cat test_output.txt >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          if grep -q "Some tests failed" test_output.txt || grep -q "Compilation failed" test_output.txt; then
-            echo "::error::Flutter tests failed!"
+          TEST_EXIT=0
+          flutter test --coverage --reporter expanded 2>&1 | tee test_output.txt || TEST_EXIT=$?
+          echo "### Flutter Test Output" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat test_output.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ "$TEST_EXIT" -ne 0 ] || grep -q "Some tests failed" test_output.txt || grep -q "Compilation failed" test_output.txt; then
+            echo "::error::Flutter tests failed with exit code $TEST_EXIT"
             tail -n 35 test_output.txt | while IFS= read -r line; do
               echo "::error::$line"
             done
@@ -95,13 +175,14 @@ jobs:
           name: flutter-test-coverage-and-logs
           path: |
             InternPulse-main/coverage/
-            InternPulse-main/.dart_tool/
+            InternPulse-main/analyze.txt
+            InternPulse-main/test_output.txt
           retention-days: 14
 
   build-android-debug:
     name: Android Debug APK Compilation
     runs-on: ubuntu-latest
-    needs: validate
+    needs: [frontend-checks, backend-checks, validate]
     defaults:
       run:
         working-directory: InternPulse-main
@@ -111,7 +192,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 17 Development Kit
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -126,13 +207,9 @@ jobs:
       - name: Scaffold missing platform wrappers if absent
         run: |
           if [ ! -f "android/gradlew" ]; then
-            flutter create . --platforms=android || true
+            flutter create . --platforms=android
           fi
-          if [ ! -f "android/gradlew" ]; then
-            cd android && gradle wrapper || true
-            cd ..
-          fi
-          chmod +x android/gradlew || true
+          chmod +x android/gradlew
 
       - name: Resolve Dependencies
         run: flutter pub get
@@ -149,3 +226,28 @@ jobs:
           path: InternPulse-main/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
 
+  ios-checks:
+    name: iOS Build Validation (macOS Runner)
+    runs-on: macos-latest
+    needs: [frontend-checks, backend-checks, validate]
+    defaults:
+      run:
+        working-directory: InternPulse-main
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter SDK (Stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Resolve Dependencies
+        run: flutter pub get
+
+      - name: Validate CocoaPods & iOS Build (No Codesign)
+        run: |
+          echo "Validating iOS build on macOS runner..."
+          flutter build ios --no-codesign --debug

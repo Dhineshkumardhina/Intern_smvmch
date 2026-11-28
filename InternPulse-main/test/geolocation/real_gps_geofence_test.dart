@@ -19,11 +19,11 @@ void main() {
     });
 
     test('1. Hardware Simulation Hook returns genuine simulated coordinates without hardcoding', () async {
-      const simulated = DeviceLocationReading(
+      final simulated = DeviceLocationReading(
         latitude: 12.8290,
         longitude: 80.2205,
         accuracyMeters: 6.2,
-        timestamp: null ?? DateTime.fromMillisecondsSinceEpoch(1772600000000),
+        timestamp: DateTime.fromMillisecondsSinceEpoch(1772600000000),
         gpsAvailable: true,
         permissionStatus: LocationPermissionStatus.granted,
         connectivityStatus: ConnectivityStatus.wifi,
@@ -220,6 +220,26 @@ void main() {
       );
 
       expect(result, VerificationResultState.outsideGeofence);
+    });
+
+    test('10. evaluateSMVMCHGeofence evaluates canonical SMVMCH coordinates accurately', () {
+      final reading = DeviceLocationReading(
+        latitude: kSMVMCHCanonicalLatitude,
+        longitude: kSMVMCHCanonicalLongitude,
+        accuracyMeters: 10.0,
+        timestamp: DateTime(2026, 3, 15, 11, 0),
+        gpsAvailable: true,
+        permissionStatus: LocationPermissionStatus.granted,
+        connectivityStatus: ConnectivityStatus.wifi,
+      );
+
+      final result = service.evaluateSMVMCHGeofence(
+        reading: reading,
+        consentGiven: true,
+        consentTimestamp: validConsentTimestamp,
+      );
+
+      expect(result, VerificationResultState.withinGeofence);
     });
   });
 }
