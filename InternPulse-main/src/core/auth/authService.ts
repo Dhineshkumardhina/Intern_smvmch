@@ -20,6 +20,15 @@ export interface IAuthService {
   provisionSupabaseAccount(email: string, password: string, role: UserRole, metadata: Partial<AuthUser>): Promise<AuthResponse>;
 }
 
+const PROVISIONED_ACCOUNTS_KEY = 'internpulse_provisioned_accounts_v1';
+
+interface ProvisionedLocalAccount {
+  email: string;
+  id: string;
+  password: string;
+  user: AuthUser;
+}
+
 class ProductionSupabaseAuthService implements IAuthService {
   private currentUser: AuthUser | null = null;
   private authListeners: Set<(user: AuthUser | null) => void> = new Set();
@@ -295,6 +304,30 @@ class ProductionSupabaseAuthService implements IAuthService {
     return null;
   }
 
+  private getProvisionedLocalAccounts(): ProvisionedLocalAccount[] {
+    try {
+      const stored = SecureStorage.getItem<ProvisionedLocalAccount[]>(PROVISIONED_ACCOUNTS_KEY);
+      return Array.isArray(stored) ? stored : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveProvisionedLocalAccount(account: ProvisionedLocalAccount): void {
+    const existing = this.getProvisionedLocalAccounts().filter(
+      a => a.email.toLowerCase() !== account.email.toLowerCase()
+    );
+    existing.unshift(account);
+    SecureStorage.setItem(PROVISIONED_ACCOUNTS_KEY, existing);
+  }
+
+  private findProvisionedAccount(emailOrId: string): ProvisionedLocalAccount | null {
+    const q = emailOrId.trim().toLowerCase();
+    return this.getProvisionedLocalAccounts().find(
+      a => a.email.toLowerCase() === q || a.id.toLowerCase() === q
+    ) || null;
+  }
+
   private getLocalDemoProfile(emailOrId: string): AuthUser | null {
     const q = emailOrId.trim().toLowerCase();
 
@@ -450,6 +483,25 @@ class ProductionSupabaseAuthService implements IAuthService {
     );
 
     if (isFetchFailure && isDemoAccountAccessPermitted()) {
+      // Check HOD-provisioned local accounts first with exact password verification
+      const provisioned = this.findProvisionedAccount(emailOrId) || this.findProvisionedAccount(targetEmail);
+      if (provisioned) {
+        if (provisioned.password === password) {
+          this.currentUser = provisioned.user;
+          SecureStorage.setItem('internpulse_dev_session', provisioned.user);
+          this.notifyAuthChange();
+          return {
+            success: true,
+            user: provisioned.user,
+          };
+        } else {
+          return {
+            success: false,
+            message: 'Invalid password for this account.',
+          };
+        }
+      }
+
       const demoUser = this.getLocalDemoProfile(emailOrId) || this.getLocalDemoProfile(targetEmail);
       if (demoUser) {
         // Accept password123, any case-insensitive demo password, or passwords >= 6 chars in offline dev mode
@@ -768,7 +820,9 @@ class ProductionSupabaseAuthService implements IAuthService {
   }
 
   /**
-   * Provision account into Supabase Auth with database profile
+   * Provision account into Supabase Auth with database profile.
+   * Also stores local credential entry in dev/offline mode so HOD-created
+   * mentors and students can sign in immediately without losing HOD session.
    */
   public async provisionSupabaseAccount(
     email: string,
@@ -776,49 +830,108 @@ class ProductionSupabaseAuthService implements IAuthService {
     role: UserRole,
     metadata: Partial<AuthUser>
   ): Promise<AuthResponse> {
-    const client = getSupabaseClient();
-    if (!client) {
-      return { success: false, message: 'Supabase is not configured.' };
-    }
-
     const cleanEmail = email.trim().toLowerCase();
     const targetRole: UserRole = role === 'admin' ? 'hod' : role;
+    const deptCode = (metadata.departmentCode || 'CSEBS').toUpperCase();
+    const accountId = metadata.studentId || metadata.mentorId || metadata.id || cleanEmail;
 
-    const { data, error } = await client.auth.signUp({
+    const provisionedUser: AuthUser = {
+      id: accountId,
+      studentId: metadata.studentId,
+      mentorId: metadata.mentorId,
+      name: metadata.name || cleanEmail.split('@')[0],
       email: cleanEmail,
-      password: password,
-      options: {
-        data: {
-          role: targetRole,
-          fullName: metadata.name || cleanEmail.split('@')[0],
-          departmentCode: metadata.departmentCode || 'CSEBS',
-          ...metadata,
-        },
-      },
-    });
-
-    if (error || !data.user) {
-      return { success: false, message: error?.message || 'Provisioning failed' };
-    }
-
-    // Insert into `profiles`
-    try {
-      await client.from('profiles').upsert({
-        id: data.user.id,
-        role: targetRole,
-        full_name: metadata.name || cleanEmail.split('@')[0],
-        email: cleanEmail,
-        department_code: metadata.departmentCode || 'CSEBS',
-        is_active: true,
-      }, { onConflict: 'id' });
-    } catch (e) {
-      console.warn('Error saving profile during provisioning:', e);
-    }
-
-    return {
-      success: true,
-      message: `Account for ${cleanEmail} created in Supabase Auth!`,
+      role: targetRole,
+      dept: `${deptCode} Department`,
+      departmentCode: deptCode,
+      year: metadata.year,
+      phone: metadata.phone,
+      company: metadata.company,
+      internshipRole: metadata.internshipRole,
+      college: COLLEGE_NAME,
+      isActive: true,
+      setupComplete: true,
     };
+
+    // Persist locally for offline/dev testing
+    if (isDemoAccountAccessPermitted()) {
+      this.saveProvisionedLocalAccount({
+        email: cleanEmail,
+        id: accountId,
+        password,
+        user: provisionedUser,
+      });
+    }
+
+    const client = getSupabaseClient();
+    if (!client) {
+      return {
+        success: true,
+        user: provisionedUser,
+        message: `Login credentials created for ${cleanEmail}.`,
+      };
+    }
+
+    try {
+      const { data, error } = await client.auth.signUp({
+        email: cleanEmail,
+        password: password,
+        options: {
+          data: {
+            role: targetRole,
+            fullName: provisionedUser.name,
+            departmentCode: deptCode,
+            studentId: metadata.studentId,
+            mentorId: metadata.mentorId,
+            ...metadata,
+          },
+        },
+      });
+
+      if (error || !data.user) {
+        // If network unreachable in dev mode, local credential was already saved
+        if (isDemoAccountAccessPermitted()) {
+          return {
+            success: true,
+            user: provisionedUser,
+            message: `Local login credentials created for ${cleanEmail}.`,
+          };
+        }
+        return { success: false, message: error?.message || 'Provisioning failed' };
+      }
+
+      // Insert into `profiles`
+      try {
+        await client.from('profiles').upsert({
+          id: data.user.id,
+          role: targetRole,
+          full_name: provisionedUser.name,
+          email: cleanEmail,
+          phone: metadata.phone || null,
+          department_code: deptCode,
+          student_id: metadata.studentId || null,
+          mentor_id: metadata.mentorId || null,
+          is_active: true,
+        }, { onConflict: 'id' });
+      } catch (e) {
+        console.warn('Error saving profile during provisioning:', e);
+      }
+
+      return {
+        success: true,
+        user: provisionedUser,
+        message: `Account for ${cleanEmail} created in Supabase Auth!`,
+      };
+    } catch (err: any) {
+      if (isDemoAccountAccessPermitted()) {
+        return {
+          success: true,
+          user: provisionedUser,
+          message: `Local login credentials created for ${cleanEmail}.`,
+        };
+      }
+      return { success: false, message: err?.message || 'Provisioning failed' };
+    }
   }
 
   /**

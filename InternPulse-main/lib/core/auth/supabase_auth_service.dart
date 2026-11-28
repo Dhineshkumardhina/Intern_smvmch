@@ -278,6 +278,49 @@ class SupabaseAuthService {
     );
   }
 
+  /// Provisions login credentials in Supabase Auth and `profiles` table for a mentor or student
+  Future<void> provisionAccount({
+    required String email,
+    required String password,
+    required String role,
+    required String fullName,
+    required String departmentCode,
+    String? studentId,
+    String? mentorId,
+    String? phone,
+  }) async {
+    final c = client;
+    if (c == null) return;
+
+    final cleanEmail = email.trim().toLowerCase();
+    final res = await c.auth.signUp(
+      email: cleanEmail,
+      password: password,
+      data: {
+        'fullName': fullName.trim(),
+        'role': role,
+        'departmentCode': departmentCode,
+        if (studentId != null) 'studentId': studentId.trim().toUpperCase(),
+        if (mentorId != null) 'mentorId': mentorId.trim().toUpperCase(),
+        if (phone != null) 'phone': phone.trim(),
+      },
+    );
+
+    if (res.user != null) {
+      await c.from('profiles').upsert({
+        'id': res.user!.id,
+        'role': role,
+        'full_name': fullName.trim(),
+        'email': cleanEmail,
+        'phone': phone?.trim(),
+        'department_code': departmentCode,
+        if (studentId != null) 'student_id': studentId.trim().toUpperCase(),
+        if (mentorId != null) 'mentor_id': mentorId.trim().toUpperCase(),
+        'is_active': true,
+      }, onConflict: 'id');
+    }
+  }
+
   /// Revokes session and signs out cleanly
   Future<void> signOut() async {
     final c = client;

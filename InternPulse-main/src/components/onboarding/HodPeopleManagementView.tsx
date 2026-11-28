@@ -10,8 +10,12 @@ import {
   Briefcase,
   Phone,
   Hash,
+  Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { AuthUser } from '../../core/auth/authUser';
+import { authService } from '../../core/auth/authService';
 import { MentorRecord, StudentRecord, DEFAULT_DEPARTMENTS } from '../../data/initialData';
 import { internshipRepository } from '../../core/repository/internshipRepository';
 
@@ -34,6 +38,8 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   // Mentor Form State
   const [mentorName, setMentorName] = useState('');
   const [mentorEmail, setMentorEmail] = useState('');
+  const [mentorPassword, setMentorPassword] = useState('');
+  const [showMentorPassword, setShowMentorPassword] = useState(false);
   const [mentorId, setMentorId] = useState('');
   const [mentorDept, setMentorDept] = useState(defaultDept);
   const [mentorDesignation, setMentorDesignation] = useState('Assistant Professor');
@@ -43,6 +49,8 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   const [studentRegNo, setStudentRegNo] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
+  const [studentPassword, setStudentPassword] = useState('');
+  const [showStudentPassword, setShowStudentPassword] = useState(false);
   const [studentPhone, setStudentPhone] = useState('');
   const [studentYear, setStudentYear] = useState('3rd Year');
   const [studentDept, setStudentDept] = useState(defaultDept);
@@ -60,6 +68,11 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
     if (!cleanName || !cleanEmail) {
       setFeedback({ type: 'error', text: 'Please enter the mentor full name and email address.' });
+      return;
+    }
+
+    if (mentorPassword.length < 6) {
+      setFeedback({ type: 'error', text: 'Please set a login password of at least 6 characters for the mentor.' });
       return;
     }
 
@@ -82,12 +95,24 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
       };
 
       await internshipRepository.saveMentor(newMentor, currentUser);
-      setFeedback({
-        type: 'success',
-        text: `Mentor "${cleanName}" (${cleanId}) added to ${mentorDept} department.`,
+      const authRes = await authService.provisionSupabaseAccount(cleanEmail, mentorPassword, 'mentor', {
+        id: cleanId,
+        mentorId: cleanId,
+        name: cleanName,
+        departmentCode: mentorDept,
       });
+
+      if (!authRes.success) {
+        setFeedback({ type: 'error', text: authRes.message || 'Mentor saved, but login credential creation failed.' });
+      } else {
+        setFeedback({
+          type: 'success',
+          text: `Mentor "${cleanName}" (${cleanId}) added with login credentials (${cleanEmail}).`,
+        });
+      }
       setMentorName('');
       setMentorEmail('');
+      setMentorPassword('');
       setMentorId('');
     } catch (err: any) {
       setFeedback({ type: 'error', text: err?.message || 'Failed to add mentor.' });
@@ -106,6 +131,11 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
     if (!cleanReg || !cleanName) {
       setFeedback({ type: 'error', text: 'Please enter the student register number and full name.' });
+      return;
+    }
+
+    if (studentPassword.length < 6) {
+      setFeedback({ type: 'error', text: 'Please set a login password of at least 6 characters for the student.' });
       return;
     }
 
@@ -139,13 +169,30 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
       };
 
       await internshipRepository.saveStudent(newStudent, currentUser);
-      setFeedback({
-        type: 'success',
-        text: `Student "${cleanName}" (${cleanReg}) added${selectedMentor ? ` and assigned to ${selectedMentor.name}` : ''}.`,
+      const authRes = await authService.provisionSupabaseAccount(cleanEmail, studentPassword, 'student', {
+        id: cleanReg,
+        studentId: cleanReg,
+        mentorId: selectedMentor?.id,
+        name: cleanName,
+        departmentCode: studentDept,
+        year: studentYear,
+        phone: studentPhone.trim() || undefined,
+        company: studentCompany.trim() || 'SMVMCH',
+        internshipRole: studentRole.trim() || 'Intern',
       });
+
+      if (!authRes.success) {
+        setFeedback({ type: 'error', text: authRes.message || 'Student saved, but login credential creation failed.' });
+      } else {
+        setFeedback({
+          type: 'success',
+          text: `Student "${cleanName}" (${cleanReg}) added with login credentials (${cleanEmail})${selectedMentor ? ` and assigned to ${selectedMentor.name}` : ''}.`,
+        });
+      }
       setStudentRegNo('');
       setStudentName('');
       setStudentEmail('');
+      setStudentPassword('');
       setStudentPhone('');
     } catch (err: any) {
       setFeedback({ type: 'error', text: err?.message || 'Failed to add student.' });
@@ -258,6 +305,31 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
                     required
                   />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Login Password <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    type={showMentorPassword ? 'text' : 'password'}
+                    value={mentorPassword}
+                    onChange={e => setMentorPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    minLength={6}
+                    className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowMentorPassword(!showMentorPassword)}
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                  >
+                    {showMentorPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
 
@@ -389,7 +461,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Email
+                    Email <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="email"
@@ -397,23 +469,49 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     onChange={e => setStudentEmail(e.target.value)}
                     placeholder="student@smvec.ac.in"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                    required
                   />
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Phone
+                    Login Password <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                    <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
                     <input
-                      type="tel"
-                      value={studentPhone}
-                      onChange={e => setStudentPhone(e.target.value)}
-                      placeholder="+91 98400 00000"
-                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                      type={showStudentPassword ? 'text' : 'password'}
+                      value={studentPassword}
+                      onChange={e => setStudentPassword(e.target.value)}
+                      placeholder="Min 6 chars"
+                      minLength={6}
+                      className="w-full pl-8 pr-8 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                      required
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowStudentPassword(!showStudentPassword)}
+                      className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                    >
+                      {showStudentPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Phone
+                </label>
+                <div className="relative">
+                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    type="tel"
+                    value={studentPhone}
+                    onChange={e => setStudentPhone(e.target.value)}
+                    placeholder="+91 98400 00000"
+                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                  />
                 </div>
               </div>
 
