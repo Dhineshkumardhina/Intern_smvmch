@@ -104,7 +104,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   value={emailOrId}
                   onChange={(e) => setEmailOrId(e.target.value)}
                   placeholder="e.g. user@college.edu or 23CSEBS001"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 text-xs text-neutral-900 placeholder:text-neutral-400"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482] focus:ring-1 focus:ring-[#3A4482] text-xs text-neutral-900 placeholder:text-neutral-400"
                   required
                 />
               </div>
@@ -119,7 +119,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <button
                   type="button"
                   onClick={onOpenForgotPassword}
-                  className="text-xs font-medium text-neutral-900 hover:text-neutral-800"
+                  className="text-xs font-medium text-[#3A4482] hover:text-[#2D3566]"
                 >
                   Forgot Password?
                 </button>
@@ -131,7 +131,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 text-xs text-neutral-900 placeholder:text-neutral-400"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482] focus:ring-1 focus:ring-[#3A4482] text-xs text-neutral-900 placeholder:text-neutral-400"
                   required
                 />
                 <button
@@ -149,7 +149,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white font-medium rounded-xl transition-all shadow-xs flex items-center justify-center space-x-2 text-sm disabled:opacity-60"
+                className="w-full py-2.5 px-4 bg-[#3A4482] hover:bg-[#2D3566] text-white font-medium rounded-xl transition-all shadow-xs flex items-center justify-center space-x-2 text-sm disabled:opacity-60"
               >
                 {isLoading ? (
                   <span>Signing in...</span>

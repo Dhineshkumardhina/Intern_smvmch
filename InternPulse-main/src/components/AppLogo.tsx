@@ -163,8 +163,9 @@ export const AppLogo: React.FC<AppLogoProps> = ({
       {showText && (
         <div className={isVertical ? 'text-center' : 'text-left'}>
           <div className={`flex items-center ${isVertical ? 'justify-center' : 'justify-start'}`}>
-            <span className={`font-extrabold ${sizeClasses.title} tracking-tight leading-none text-neutral-900`}>
-              InternPulse
+            <span className={`font-extrabold ${sizeClasses.title} tracking-tight leading-none`}>
+              <span className="text-[#3A4482]">Intern</span>
+              <span className="text-[#DBA328]">Pulse</span>
             </span>
           </div>
 

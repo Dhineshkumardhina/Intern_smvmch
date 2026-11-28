@@ -366,7 +366,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
           <div className="flex flex-wrap lg:flex-col items-start lg:items-end gap-2 shrink-0">
             <button
               onClick={() => openRadiusModal(permanentLocation)}
-              className="px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs rounded-lg flex items-center space-x-1.5"
+              className="px-3.5 py-2 bg-[#3A4482] hover:bg-[#2D3566] text-white font-semibold text-xs rounded-lg flex items-center space-x-1.5"
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Change Radius</span>
@@ -396,7 +396,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
               placeholder="Search additional locations..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 focus:outline-none focus:border-neutral-700"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 focus:outline-none focus:border-[#3A4482]"
             />
           </div>
 
@@ -663,7 +663,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
           <div className="bg-white rounded-2xl max-w-lg w-full border border-neutral-200 shadow-lg overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-5 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
               <div className="flex items-center space-x-2.5">
-                <div className="w-9 h-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center shadow-xs">
+                <div className="w-9 h-9 rounded-xl bg-[#3A4482] text-white flex items-center justify-center shadow-xs">
                   <Sliders className="w-4 h-4" />
                 </div>
                 <div>
@@ -706,7 +706,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                       step="10"
                       value={newRadiusInput}
                       onChange={(e) => setNewRadiusInput(Math.max(50, Math.min(1000, Number(e.target.value))))}
-                      className="w-20 px-2 py-1 text-xs text-right font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
+                      className="w-20 px-2 py-1 text-xs text-right font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                     />
                     <span className="text-neutral-500 font-semibold">m</span>
                   </div>
@@ -754,7 +754,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                   placeholder="e.g., Expanded perimeter to cover newly inaugurated hospital wing or block."
                   value={radiusChangeReason}
                   onChange={(e) => setRadiusChangeReason(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                 />
               </div>
 
@@ -770,7 +770,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                 <button
                   type="submit"
                   disabled={isAdjustingRadius || radiusChangeReason.trim().length < 5}
-                  className="px-4 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white font-bold rounded-lg shadow-xs disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  className="px-4 py-1.5 bg-[#3A4482] hover:bg-[#2D3566] text-white font-bold rounded-lg shadow-xs disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   {isAdjustingRadius ? 'Saving...' : 'Save Radius & Log Audit'}
                 </button>

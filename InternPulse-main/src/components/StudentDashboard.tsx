@@ -377,7 +377,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 onChange={(e) => setWork(e.target.value)}
                 placeholder="Describe milestones achieved, tickets resolved, modules tested, or meetings attended..."
                 rows={4}
-                className="w-full p-3 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 transition-all text-neutral-800 placeholder-neutral-400"
+                className="w-full p-3 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-[#3A4482] transition-all text-neutral-800 placeholder-neutral-400"
                 required
               />
             </div>
@@ -388,7 +388,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as any)}
-                  className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 bg-white focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 transition-all text-neutral-800"
+                  className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 bg-white focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-[#3A4482] transition-all text-neutral-800"
                 >
                   <option value="onTrack">On Track</option>
                   <option value="inProgress">In Progress</option>
@@ -407,7 +407,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   max="16"
                   value={hours}
                   onChange={(e) => setHours(e.target.value)}
-                  className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 transition-all text-neutral-800"
+                  className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-[#3A4482] transition-all text-neutral-800"
                 />
               </div>
             </div>
@@ -421,7 +421,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 value={blocker}
                 onChange={(e) => setBlocker(e.target.value)}
                 placeholder="e.g. Awaiting repository permissions, CAD license renewal, server access..."
-                className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 transition-all text-neutral-800 placeholder-neutral-400"
+                className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-[#3A4482] transition-all text-neutral-800 placeholder-neutral-400"
               />
             </div>
 
@@ -429,7 +429,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 bg-neutral-900 text-white font-semibold rounded-xl hover:bg-neutral-800 transition-all shadow-xs disabled:opacity-60 text-sm"
+                className="w-full py-3 bg-[#3A4482] text-white font-semibold rounded-xl hover:bg-neutral-800 transition-all shadow-xs disabled:opacity-60 text-sm"
               >
                 {isSubmitting ? 'Submitting Log...' : 'Submit Progress Log'}
               </button>

@@ -41,7 +41,7 @@ export const StudentAttendanceModal: React.FC<StudentAttendanceModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-[#3A4482] text-white flex items-center justify-center font-bold text-sm shadow-xs">
               {student.studentName.slice(0, 1)}
             </div>
             <div>

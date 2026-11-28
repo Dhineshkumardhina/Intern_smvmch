@@ -288,7 +288,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 placeholder="Search mentees by name, ID, company..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-neutral-200 bg-neutral-50/50 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 transition-all text-neutral-800"
+                className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-neutral-200 bg-neutral-50/50 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-[#3A4482] transition-all text-neutral-800"
               />
             </div>
 
@@ -296,7 +296,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               <select
                 value={filterYear}
                 onChange={(e) => setFilterYear(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-neutral-700"
+                className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-[#3A4482]"
               >
                 <option value="All Years">All Years</option>
                 {ACADEMIC_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
@@ -306,7 +306,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 <select
                   value={filterDept}
                   onChange={(e) => setFilterDept(e.target.value)}
-                  className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-neutral-700"
+                  className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-[#3A4482]"
                 >
                   <option value="All Departments">All Departments</option>
                   {mentorDepartments.map(d => <option key={d} value={d}>{d}</option>)}
@@ -444,7 +444,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                     onChange={(e) => setReviewRemarks(e.target.value)}
                     placeholder="Enter actionable guidance, approvals, or answers to blockers..."
                     rows={4}
-                    className="w-full p-3 text-xs rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 text-neutral-800 placeholder-neutral-400"
+                    className="w-full p-3 text-xs rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-[#3A4482] text-neutral-800 placeholder-neutral-400"
                     required
                   />
                 </div>

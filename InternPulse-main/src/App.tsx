@@ -516,7 +516,7 @@ export default function App() {
             <div className="flex items-center space-x-3">
               {/* User Identity Chip */}
               <div className="flex items-center space-x-2.5 bg-neutral-50 px-3 py-1.5 rounded-xl border border-neutral-200 text-xs">
-                <div className="w-8 h-8 rounded-lg bg-neutral-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <div className="w-8 h-8 rounded-lg bg-[#3A4482] text-white flex items-center justify-center font-bold text-xs shadow-xs">
                   {currentUser?.name?.slice(0, 1) || 'U'}
                 </div>
                 <div className="text-left hidden sm:block">

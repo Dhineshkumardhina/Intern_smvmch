@@ -245,7 +245,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   placeholder="e.g. Puducherry Central Tech Hub"
                   value={locationName}
                   onChange={(e) => setLocationName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                 />
               </div>
 
@@ -259,7 +259,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   placeholder="e.g. Acme Technologies Ltd"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                 />
               </div>
             </div>
@@ -274,7 +274,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 placeholder="Street address, Tech Park name, City, State, Postal Code"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
               />
             </div>
           </div>
@@ -335,7 +335,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                     disabled={isLocked}
                     value={geofenceRadiusMeters}
                     onChange={(e) => setGeofenceRadiusMeters(Math.max(20, Math.min(5000, Number(e.target.value))))}
-                    className="w-20 px-2 py-1 text-xs text-right font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500"
+                    className="w-20 px-2 py-1 text-xs text-right font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482] disabled:bg-neutral-100 disabled:text-neutral-500"
                   />
                   <span className="text-xs text-neutral-500 font-semibold">m</span>
                 </div>
@@ -388,7 +388,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   disabled={isLocked}
                   value={latitude}
                   onChange={(e) => setLatitude(Number(e.target.value))}
-                  className="w-full px-3 py-1.5 text-xs font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500"
+                  className="w-full px-3 py-1.5 text-xs font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482] disabled:bg-neutral-100 disabled:text-neutral-500"
                 />
               </div>
 
@@ -404,7 +404,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   disabled={isLocked}
                   value={longitude}
                   onChange={(e) => setLongitude(Number(e.target.value))}
-                  className="w-full px-3 py-1.5 text-xs font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500"
+                  className="w-full px-3 py-1.5 text-xs font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482] disabled:bg-neutral-100 disabled:text-neutral-500"
                 />
               </div>
             </div>
@@ -428,7 +428,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   required
                   value={monitoringStartTime}
                   onChange={(e) => setMonitoringStartTime(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-mono font-semibold focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-mono font-semibold focus:outline-none focus:border-[#3A4482]"
                 />
               </div>
 
@@ -442,7 +442,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   required
                   value={monitoringEndTime}
                   onChange={(e) => setMonitoringEndTime(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-mono font-semibold focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-mono font-semibold focus:outline-none focus:border-[#3A4482]"
                 />
               </div>
             </div>
@@ -458,7 +458,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   required
                   value={internshipStartDate}
                   onChange={(e) => setInternshipStartDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-medium focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-medium focus:outline-none focus:border-[#3A4482]"
                 />
               </div>
 
@@ -472,7 +472,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   required
                   value={internshipEndDate}
                   onChange={(e) => setInternshipEndDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-medium focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-medium focus:outline-none focus:border-[#3A4482]"
                 />
               </div>
             </div>
@@ -493,7 +493,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 <select
                   value={departmentCode}
                   onChange={(e) => setDepartmentCode(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-semibold focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-semibold focus:outline-none focus:border-[#3A4482]"
                 >
                   {DEPARTMENTS.map((dept) => (
                     <option key={dept} value={dept}>
@@ -510,7 +510,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-semibold focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-semibold focus:outline-none focus:border-[#3A4482]"
                 >
                   <option value="active">Active (Permits Check-Ins)</option>
                   <option value="pending_approval">Pending HOD Approval</option>

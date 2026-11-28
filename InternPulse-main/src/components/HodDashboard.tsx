@@ -183,7 +183,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
           )}
           <button
             onClick={() => setHodActiveTab('people')}
-            className="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold flex items-center space-x-1.5"
+            className="px-4 py-2 rounded-lg bg-[#3A4482] hover:bg-[#2D3566] text-white text-xs font-semibold flex items-center space-x-1.5"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>Add Mentor / Student</span>
@@ -205,7 +205,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('directory')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'directory'
-                  ? 'bg-neutral-900 text-white font-semibold'
+                  ? 'bg-[#3A4482] text-white font-semibold'
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
@@ -224,7 +224,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('people')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'people'
-                  ? 'bg-neutral-900 text-white font-semibold'
+                  ? 'bg-[#3A4482] text-white font-semibold'
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
@@ -243,7 +243,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('locations')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'locations'
-                  ? 'bg-neutral-900 text-white font-semibold'
+                  ? 'bg-[#3A4482] text-white font-semibold'
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
@@ -262,7 +262,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('batches')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'batches'
-                  ? 'bg-neutral-900 text-white font-semibold'
+                  ? 'bg-[#3A4482] text-white font-semibold'
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
@@ -281,7 +281,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('reports')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'reports'
-                  ? 'bg-neutral-900 text-white font-semibold'
+                  ? 'bg-[#3A4482] text-white font-semibold'
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
@@ -529,7 +529,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => setHodActiveTab('people')}
-                  className="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center space-x-1.5"
+                  className="px-4 py-2 rounded-lg bg-[#3A4482] hover:bg-[#2D3566] text-white text-xs font-semibold inline-flex items-center space-x-1.5"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>Add Mentor / Student</span>
@@ -555,7 +555,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                     placeholder="Search by name, register no., or organization..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 focus:outline-none focus:border-neutral-700 text-neutral-800"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 focus:outline-none focus:border-[#3A4482] text-neutral-800"
                   />
                 </div>
 
@@ -563,7 +563,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                   <select
                     value={filterYear}
                     onChange={(e) => setFilterYear(e.target.value)}
-                    className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-neutral-700"
+                    className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-[#3A4482]"
                   >
                     <option value="All Years">All Years</option>
                     {ACADEMIC_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
@@ -577,7 +577,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                       const found = departmentMentors.find(m => m.name === val || m.id === val);
                       setDrillDownMentor(found || null);
                     }}
-                    className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-neutral-700"
+                    className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-[#3A4482]"
                   >
                     <option value="All Mentors">All Mentors</option>
                     {departmentMentors.map(m => (

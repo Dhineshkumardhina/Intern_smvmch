@@ -286,7 +286,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   value={mentorName}
                   onChange={e => setMentorName(e.target.value)}
                   placeholder="e.g. Prof. Anitha Kumar"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                   required
                 />
               </div>
@@ -302,7 +302,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     value={mentorEmail}
                     onChange={e => setMentorEmail(e.target.value)}
                     placeholder="e.g. anitha.mentor@smvec.ac.in"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                     required
                   />
                 </div>
@@ -320,7 +320,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     onChange={e => setMentorPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
                     minLength={6}
-                    className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                    className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                     required
                   />
                   <button
@@ -345,7 +345,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                       value={mentorId}
                       onChange={e => setMentorId(e.target.value)}
                       placeholder={`MENTOR_${mentorDept}_01`}
-                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                     />
                   </div>
                 </div>
@@ -357,7 +357,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   <select
                     value={mentorDept}
                     onChange={e => setMentorDept(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
+                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                   >
                     {DEFAULT_DEPARTMENTS.map(d => (
                       <option key={d.code} value={d.code}>
@@ -378,7 +378,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     value={mentorDesignation}
                     onChange={e => setMentorDesignation(e.target.value)}
                     placeholder="Assistant Professor"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                   />
                 </div>
 
@@ -392,7 +392,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     max={100}
                     value={mentorCapacity}
                     onChange={e => setMentorCapacity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                   />
                 </div>
               </div>
@@ -400,7 +400,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               <button
                 type="submit"
                 disabled={isSaving}
-                className="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
+                className="w-full py-2.5 px-4 bg-[#3A4482] hover:bg-[#2D3566] text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>{isSaving ? 'Saving Mentor...' : 'Add Mentor'}</span>
@@ -422,7 +422,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     value={studentRegNo}
                     onChange={e => setStudentRegNo(e.target.value)}
                     placeholder="e.g. 23CSEBS001"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900 uppercase"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482] uppercase"
                     required
                   />
                 </div>
@@ -434,7 +434,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   <select
                     value={studentYear}
                     onChange={e => setStudentYear(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
+                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                   >
                     <option value="1st Year">1st Year</option>
                     <option value="2nd Year">2nd Year</option>
@@ -453,7 +453,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   value={studentName}
                   onChange={e => setStudentName(e.target.value)}
                   placeholder="e.g. Dhinesh Kumar R"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                   required
                 />
               </div>
@@ -468,7 +468,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     value={studentEmail}
                     onChange={e => setStudentEmail(e.target.value)}
                     placeholder="student@smvec.ac.in"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                     required
                   />
                 </div>
@@ -485,7 +485,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                       onChange={e => setStudentPassword(e.target.value)}
                       placeholder="Min 6 chars"
                       minLength={6}
-                      className="w-full pl-8 pr-8 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                      className="w-full pl-8 pr-8 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                       required
                     />
                     <button
@@ -510,7 +510,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     value={studentPhone}
                     onChange={e => setStudentPhone(e.target.value)}
                     placeholder="+91 98400 00000"
-                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                   />
                 </div>
               </div>
@@ -523,7 +523,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   <select
                     value={studentDept}
                     onChange={e => setStudentDept(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
+                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                   >
                     {DEFAULT_DEPARTMENTS.map(d => (
                       <option key={d.code} value={d.code}>
@@ -540,7 +540,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   <select
                     value={assignedMentorId}
                     onChange={e => setAssignedMentorId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
+                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                   >
                     <option value="">-- Unassigned --</option>
                     {departmentMentors.map(m => (
@@ -564,7 +564,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                       value={studentCompany}
                       onChange={e => setStudentCompany(e.target.value)}
                       placeholder="SMVMCH"
-                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                     />
                   </div>
                 </div>
@@ -580,7 +580,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                       value={studentRole}
                       onChange={e => setStudentRole(e.target.value)}
                       placeholder="Intern"
-                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
+                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                     />
                   </div>
                 </div>
@@ -589,7 +589,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               <button
                 type="submit"
                 disabled={isSaving}
-                className="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
+                className="w-full py-2.5 px-4 bg-[#3A4482] hover:bg-[#2D3566] text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
               >
                 <GraduationCap className="w-4 h-4" />
                 <span>{isSaving ? 'Saving Student...' : 'Add Student'}</span>
