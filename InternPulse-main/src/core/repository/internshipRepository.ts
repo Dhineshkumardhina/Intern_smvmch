@@ -798,6 +798,47 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     };
   }
 
+  public async saveMentor(mentor: MentorRecord, caller?: AuthUser): Promise<void> {
+    if (caller !== undefined) {
+      AuthorizationPolicy.validateIdentity(caller);
+      if (caller.role === 'hod') {
+        AuthorizationPolicy.validateHodScope(caller, mentor.departmentCode);
+      } else if (caller.role !== 'admin' && caller.role !== 'super_admin' && caller.role !== 'platform_super_admin') {
+        throw new Error('Unauthorized: Only HOD or Administrator can add or update mentors.');
+      }
+    }
+
+    const normalizedId = mentor.id.trim();
+    const index = this.mentors.findIndex(
+      m => m.id.toLowerCase() === normalizedId.toLowerCase() || m.email.toLowerCase() === mentor.email.trim().toLowerCase()
+    );
+    if (index !== -1) {
+      this.mentors[index] = mentor;
+    } else {
+      this.mentors.unshift(mentor);
+    }
+    this.persistToStorage();
+    this.notifyListeners();
+
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        await client
+          .from('mentors')
+          .upsert({
+            mentor_id: mentor.id,
+            name: mentor.name,
+            email: mentor.email,
+            department_code: mentor.departmentCode,
+            designation: mentor.designation || 'Faculty Mentor',
+            capacity: mentor.capacity || 10,
+          }, { onConflict: 'mentor_id' });
+      } catch (err) {
+        console.warn('Supabase save mentor error:', err);
+      }
+    }
+  }
+
   // ====================================================
   // 4. HODS CATALOG ACCESS
   // ====================================================

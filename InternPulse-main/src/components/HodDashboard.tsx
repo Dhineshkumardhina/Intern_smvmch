@@ -18,7 +18,8 @@ import {
   Upload,
   Download,
   FileSpreadsheet,
-  FileText
+  FileText,
+  UserPlus
 } from 'lucide-react';
 import { StudentRecord, MentorRecord } from '../data/initialData';
 import { AuthUser } from '../core/auth/authUser';
@@ -26,6 +27,7 @@ import { HodLocationManagementView } from './locations/HodLocationManagementView
 import { locationRepository } from '../core/repository/locationRepository';
 import { internshipRepository } from '../core/repository/internshipRepository';
 import { StudentBulkImportModal } from './onboarding/StudentBulkImportModal';
+import { HodPeopleManagementView } from './onboarding/HodPeopleManagementView';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
 import { StudentAttendanceModal } from './analytics/StudentAttendanceModal';
 
@@ -56,7 +58,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
   const [selectedMentorFilter, setSelectedMentorFilter] = useState<string>('All Mentors');
   const [drillDownMentor, setDrillDownMentor] = useState<MentorRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [hodActiveTab, setHodActiveTab] = useState<'directory' | 'locations' | 'batches' | 'reports'>('directory');
+  const [hodActiveTab, setHodActiveTab] = useState<'directory' | 'people' | 'locations' | 'batches' | 'reports'>('directory');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [selectedAttendanceStudent, setSelectedAttendanceStudent] = useState<StudentRecord | null>(null);
@@ -178,6 +180,13 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <span>Import</span>
           </button>
           <button
+            onClick={() => setHodActiveTab('people')}
+            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center space-x-1.5 transition-all shadow-2xs"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Add Mentor / Student</span>
+          </button>
+          <button
             onClick={() => setIsExportModalOpen(true)}
             className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center space-x-1.5 transition-all shadow-2xs"
           >
@@ -211,6 +220,25 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               </div>
               <span className={`text-[11px] ${hodActiveTab === 'directory' ? 'text-blue-100' : 'text-slate-400'}`}>
                 {departmentStudents.length}
+              </span>
+            </button>
+
+            {/* 1b. Add Mentors & Students */}
+            <button
+              type="button"
+              onClick={() => setHodActiveTab('people')}
+              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
+                hodActiveTab === 'people'
+                  ? 'bg-blue-600 text-white font-semibold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <div className="flex items-center space-x-2.5 truncate">
+                <UserPlus className="w-4 h-4 shrink-0" />
+                <span className="truncate">Add Mentor / Student</span>
+              </div>
+              <span className={`text-[11px] ${hodActiveTab === 'people' ? 'text-blue-100' : 'text-slate-400'}`}>
+                {departmentMentors.length + departmentStudents.length}
               </span>
             </button>
 
@@ -272,6 +300,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
 
         {/* Right Column: Tab View Contents */}
         <main className="flex-1 min-w-0 space-y-6">
+
+      {/* RENDER ADD MENTOR / STUDENT VIEW WHEN ACTIVE */}
+      {hodActiveTab === 'people' && (
+        <HodPeopleManagementView
+          currentUser={currentUser}
+          departmentMentors={departmentMentors}
+          departmentStudents={departmentStudents}
+        />
+      )}
 
       {/* RENDER LOCATION MANAGEMENT VIEW WHEN ACTIVE */}
       {hodActiveTab === 'locations' && (

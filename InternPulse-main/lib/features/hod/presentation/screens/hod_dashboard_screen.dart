@@ -7,6 +7,7 @@ import '../../../../core/constants/status_constants.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
+import 'hod_add_people_screen.dart';
 
 class HodDashboardScreen extends StatefulWidget {
   const HodDashboardScreen({super.key});
@@ -21,8 +22,29 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
   String _selectedStatus = 'All Status';
   String _selectedMentor = 'All Mentors';
 
-  // Students loaded from Supabase — empty until real data is added by HOD
+  // Students & Mentors loaded from Supabase — empty until real data is added by HOD
   final List<Map<String, dynamic>> _collegeStudents = [];
+  final List<Map<String, dynamic>> _mentors = [];
+
+  void _openAddPeopleScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => HodAddPeopleScreen(
+          existingMentors: _mentors,
+          onMentorAdded: (mentor) {
+            setState(() {
+              _mentors.insert(0, mentor);
+            });
+          },
+          onStudentAdded: (student) {
+            setState(() {
+              _collegeStudents.insert(0, student);
+            });
+          },
+        ),
+      ),
+    );
+  }
 
   List<Map<String, dynamic>> get _filteredStudents {
     return _collegeStudents.where((s) {
@@ -61,6 +83,11 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            tooltip: 'Add Mentor / Student',
+            onPressed: _openAddPeopleScreen,
+          ),
+          IconButton(
             icon: const Icon(Icons.notifications_none_rounded),
             onPressed: () {},
           ),
@@ -95,6 +122,11 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
             },
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openAddPeopleScreen,
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text('Add Mentor / Student'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
@@ -152,27 +184,28 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                         _selectedMentor = 'All Mentors';
                       }),
                     ),
-                    const PulseStatCard(
+                    PulseStatCard(
                       title: 'Total Mentors',
-                      value: '0',
+                      value: '${_mentors.length}',
                       icon: Icons.supervisor_account_outlined,
                       iconColor: PulseColors.secondary,
+                      onTap: _openAddPeopleScreen,
                     ),
-                    const PulseStatCard(
+                    PulseStatCard(
                       title: 'Active Interns',
-                      value: '0',
+                      value: '${_collegeStudents.where((s) => s['status'] == InternshipStatus.onTrack || s['status'] == InternshipStatus.inProgress).length}',
                       icon: Icons.trending_up_rounded,
                       iconColor: PulseColors.primaryContainer,
                     ),
-                    const PulseStatCard(
+                    PulseStatCard(
                       title: 'Completed',
-                      value: '0',
+                      value: '${_collegeStudents.where((s) => s['status'] == InternshipStatus.completed).length}',
                       icon: Icons.task_alt_rounded,
                       iconColor: PulseColors.success,
                     ),
                     PulseStatCard(
                       title: 'At Risk',
-                      value: '0',
+                      value: '${_collegeStudents.where((s) => s['status'] == InternshipStatus.blocked).length}',
                       icon: Icons.warning_amber_rounded,
                       iconColor: PulseColors.error,
                       iconBackgroundColor: PulseColors.errorContainer,
@@ -180,7 +213,7 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                     ),
                     PulseStatCard(
                       title: 'Inactive',
-                      value: '0',
+                      value: '${_collegeStudents.where((s) => s['status'] == InternshipStatus.inactive).length}',
                       icon: Icons.bedtime_outlined,
                       iconColor: const Color(0xFF6B7280),
                       onTap: () => setState(() => _selectedStatus = 'Inactive'),

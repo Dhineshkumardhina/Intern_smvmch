@@ -1,0 +1,493 @@
+import 'package:flutter/material.dart';
+import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/constants/academic_constants.dart';
+import '../../../../core/constants/status_constants.dart';
+import '../../../../core/theme/color_schemes.dart';
+
+class HodAddPeopleScreen extends StatefulWidget {
+  final List<Map<String, dynamic>> existingMentors;
+  final ValueChanged<Map<String, dynamic>>? onMentorAdded;
+  final ValueChanged<Map<String, dynamic>>? onStudentAdded;
+
+  const HodAddPeopleScreen({
+    super.key,
+    this.existingMentors = const [],
+    this.onMentorAdded,
+    this.onStudentAdded,
+  });
+
+  @override
+  State<HodAddPeopleScreen> createState() => _HodAddPeopleScreenState();
+}
+
+class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  final _mentorFormKey = GlobalKey<FormState>();
+  final _studentFormKey = GlobalKey<FormState>();
+
+  bool _isSaving = false;
+  late List<Map<String, dynamic>> _mentors;
+
+  // Mentor form controllers
+  final _mentorNameCtrl = TextEditingController();
+  final _mentorEmailCtrl = TextEditingController();
+  final _mentorIdCtrl = TextEditingController();
+  final _mentorDesignationCtrl =
+      TextEditingController(text: 'Assistant Professor');
+  final _mentorCapacityCtrl = TextEditingController(text: '15');
+  String _mentorDept = AcademicConstants.departmentCodes.first;
+
+  // Student form controllers
+  final _studentRegCtrl = TextEditingController();
+  final _studentNameCtrl = TextEditingController();
+  final _studentEmailCtrl = TextEditingController();
+  final _studentPhoneCtrl = TextEditingController();
+  final _studentCompanyCtrl = TextEditingController(text: 'SMVMCH');
+  String _studentYear = '3rd Year';
+  String _studentDept = AcademicConstants.departmentCodes.first;
+  String? _selectedMentorId;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _mentors = List<Map<String, dynamic>>.from(widget.existingMentors);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _mentorNameCtrl.dispose();
+    _mentorEmailCtrl.dispose();
+    _mentorIdCtrl.dispose();
+    _mentorDesignationCtrl.dispose();
+    _mentorCapacityCtrl.dispose();
+    _studentRegCtrl.dispose();
+    _studentNameCtrl.dispose();
+    _studentEmailCtrl.dispose();
+    _studentPhoneCtrl.dispose();
+    _studentCompanyCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitMentor() async {
+    if (!_mentorFormKey.currentState!.validate()) return;
+
+    setState(() => _isSaving = true);
+    final name = _mentorNameCtrl.text.trim();
+    final email = _mentorEmailCtrl.text.trim().toLowerCase();
+    final mentorId = (_mentorIdCtrl.text.trim().isNotEmpty
+            ? _mentorIdCtrl.text.trim()
+            : 'MENTOR_${_mentorDept}_${DateTime.now().millisecondsSinceEpoch % 10000}')
+        .toUpperCase();
+    final capacity = int.tryParse(_mentorCapacityCtrl.text.trim()) ?? 15;
+    final designation = _mentorDesignationCtrl.text.trim().isNotEmpty
+        ? _mentorDesignationCtrl.text.trim()
+        : 'Faculty Mentor';
+
+    final mentorRecord = <String, dynamic>{
+      'id': mentorId,
+      'mentorId': mentorId,
+      'name': name,
+      'email': email,
+      'departmentCode': _mentorDept,
+      'designation': designation,
+      'capacity': capacity,
+    };
+
+    try {
+      final client = SupabaseAuthService().client;
+      if (client != null) {
+        await client.from('mentors').upsert({
+          'mentor_id': mentorId,
+          'name': name,
+          'email': email,
+          'department_code': _mentorDept,
+          'designation': designation,
+          'capacity': capacity,
+        }, onConflict: 'mentor_id');
+      }
+    } catch (e) {
+      debugPrint('[HodAddPeopleScreen] Supabase mentor save note: $e');
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _mentors.insert(0, mentorRecord);
+      _selectedMentorId ??= mentorId;
+      _isSaving = false;
+    });
+    widget.onMentorAdded?.call(mentorRecord);
+
+    _mentorNameCtrl.clear();
+    _mentorEmailCtrl.clear();
+    _mentorIdCtrl.clear();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Mentor "$name" ($mentorId) added to $_mentorDept.'),
+        backgroundColor: PulseColors.success,
+      ),
+    );
+  }
+
+  Future<void> _submitStudent() async {
+    if (!_studentFormKey.currentState!.validate()) return;
+
+    setState(() => _isSaving = true);
+    final regNo = _studentRegCtrl.text.trim().toUpperCase();
+    final name = _studentNameCtrl.text.trim();
+    final email = (_studentEmailCtrl.text.trim().isNotEmpty
+            ? _studentEmailCtrl.text.trim()
+            : '${regNo.toLowerCase()}@smvec.ac.in')
+        .toLowerCase();
+    final phone = _studentPhoneCtrl.text.trim();
+    final company = _studentCompanyCtrl.text.trim().isNotEmpty
+        ? _studentCompanyCtrl.text.trim()
+        : 'SMVMCH';
+
+    final assignedMentor = _mentors.cast<Map<String, dynamic>?>().firstWhere(
+          (m) => m?['id'] == _selectedMentorId,
+          orElse: () => null,
+        );
+    final mentorName = assignedMentor?['name'] as String? ?? 'Unassigned';
+
+    final studentRecord = <String, dynamic>{
+      'id': 'st_${regNo.toLowerCase()}',
+      'studentId': regNo,
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'year': _studentYear,
+      'deptCode': _studentDept,
+      'mentorId': _selectedMentorId ?? '',
+      'mentor': mentorName,
+      'company': company,
+      'progress': 0.0,
+      'status': InternshipStatus.onTrack,
+      'lastActivity': 'Just now',
+    };
+
+    try {
+      final client = SupabaseAuthService().client;
+      if (client != null) {
+        await client.from('students').upsert({
+          'student_id': regNo,
+          'student_name': name,
+          'email': email,
+          'department_code': _studentDept,
+          'academic_year': _studentYear,
+          'company': company,
+          'role': 'Intern',
+          'mentor_id': _selectedMentorId ?? '',
+          'mentor_name': mentorName,
+          'status': 'onTrack',
+          'progress': 0,
+          'hours': 0,
+          'work': 'Added by HOD.',
+        }, onConflict: 'student_id');
+      }
+    } catch (e) {
+      debugPrint('[HodAddPeopleScreen] Supabase student save note: $e');
+    }
+
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    widget.onStudentAdded?.call(studentRecord);
+
+    _studentRegCtrl.clear();
+    _studentNameCtrl.clear();
+    _studentEmailCtrl.clear();
+    _studentPhoneCtrl.clear();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Student "$name" ($regNo) added to $_studentDept.'),
+        backgroundColor: PulseColors.success,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: PulseColors.background,
+      appBar: AppBar(
+        title: const Text(
+          'Add Mentor & Student',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+        ),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: const [
+            Tab(icon: Icon(Icons.supervisor_account_outlined), text: 'Add Mentor'),
+            Tab(icon: Icon(Icons.school_outlined), text: 'Add Student'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildAddMentorTab(),
+          _buildAddStudentTab(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAddMentorTab() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Form(
+        key: _mentorFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: PulseColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: PulseColors.outlineVariant),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Faculty Mentor Details',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _mentorNameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Full Name *',
+                      hintText: 'e.g. Prof. Anitha Kumar',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Enter mentor name' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _mentorEmailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Institutional Email *',
+                      hintText: 'e.g. anitha.mentor@smvec.ac.in',
+                      prefixIcon: Icon(Icons.email_outlined),
+                    ),
+                    validator: (v) => (v == null || !v.contains('@'))
+                        ? 'Enter a valid email address'
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _mentorIdCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Mentor ID (optional)',
+                      hintText: 'e.g. MENTOR_${_mentorDept}_01',
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    value: _mentorDept,
+                    decoration: const InputDecoration(
+                      labelText: 'Department',
+                      prefixIcon: Icon(Icons.account_balance_outlined),
+                    ),
+                    items: AcademicConstants.departmentCodes
+                        .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setState(() => _mentorDept = v);
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TextFormField(
+                          controller: _mentorDesignationCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Designation',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _mentorCapacityCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Capacity',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: _isSaving ? null : _submitMentor,
+                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                    label: Text(_isSaving ? 'Saving...' : 'Add Mentor'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAddStudentTab() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Form(
+        key: _studentFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: PulseColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: PulseColors.outlineVariant),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Student Intern Details',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _studentRegCtrl,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: 'Register Number *',
+                      hintText: 'e.g. 23CSEBS001',
+                      prefixIcon: Icon(Icons.badge_outlined),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Enter student register number'
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _studentNameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Student Full Name *',
+                      hintText: 'e.g. Dhinesh Kumar R',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Enter student name' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _studentEmailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email (optional)',
+                      hintText: 'student@smvec.ac.in',
+                      prefixIcon: Icon(Icons.email_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _studentPhoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone (optional)',
+                      hintText: '+91 98400 00000',
+                      prefixIcon: Icon(Icons.phone_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: _studentYear,
+                          decoration: const InputDecoration(labelText: 'Year'),
+                          items: AcademicConstants.academicYears
+                              .map((y) => DropdownMenuItem(value: y, child: Text(y)))
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _studentYear = v);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: _studentDept,
+                          decoration: const InputDecoration(labelText: 'Department'),
+                          items: AcademicConstants.departmentCodes
+                              .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _studentDept = v);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String?>(
+                    value: _selectedMentorId,
+                    decoration: const InputDecoration(
+                      labelText: 'Assign Mentor',
+                      prefixIcon: Icon(Icons.supervisor_account_outlined),
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('-- Unassigned --'),
+                      ),
+                      ..._mentors.map(
+                        (m) => DropdownMenuItem<String?>(
+                          value: m['id'] as String,
+                          child: Text('${m['name']} (${m['id']})'),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => _selectedMentorId = v),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _studentCompanyCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Host Organization',
+                      hintText: 'SMVMCH',
+                      prefixIcon: Icon(Icons.business_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: _isSaving ? null : _submitStudent,
+                    icon: const Icon(Icons.school_rounded),
+                    label: Text(_isSaving ? 'Saving...' : 'Add Student'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
