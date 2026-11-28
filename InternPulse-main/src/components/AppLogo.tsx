@@ -147,11 +147,11 @@ export const AppLogo: React.FC<AppLogoProps> = ({
       <div
         className={`${sizeClasses.box} flex items-center justify-center shrink-0 relative`}
       >
-        {customLogoUrl && !imgError ? (
+        {!imgError ? (
           <img
-            src={customLogoUrl}
+            src={customLogoUrl || '/logo.jpg'}
             alt="InternPulse Logo"
-            className="w-full h-full object-contain p-0.5"
+            className="w-full h-full object-contain rounded-lg"
             onError={() => setImgError(true)}
           />
         ) : (
@@ -163,21 +163,20 @@ export const AppLogo: React.FC<AppLogoProps> = ({
       {showText && (
         <div className={isVertical ? 'text-center' : 'text-left'}>
           <div className="flex items-center space-x-2">
-            <span className={`font-extrabold ${sizeClasses.title} tracking-tight leading-none`}>
-              <span className="text-[#0C2340]">Intern</span>
-              <span className="text-[#00C4B8]">Pulse</span>
+            <span className={`font-extrabold ${sizeClasses.title} tracking-tight leading-none text-neutral-900`}>
+              InternPulse
             </span>
-            <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-[#E0F7F6] text-[#00695C] leading-none">
+            <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-200 leading-none">
               SMVEC
             </span>
           </div>
 
           {showTagline ? (
-            <p className={`${sizeClasses.tagline} text-[#57657A] font-medium mt-1 leading-none tracking-tight`}>
+            <p className={`${sizeClasses.tagline} text-neutral-500 font-medium mt-1 leading-none tracking-tight`}>
               Stay Connected. Track Progress. Grow Together.
             </p>
           ) : subText ? (
-            <p className={`${sizeClasses.sub} text-[#57657A] font-medium mt-1 leading-none`}>
+            <p className={`${sizeClasses.sub} text-neutral-500 font-medium mt-1 leading-none`}>
               {subText}
             </p>
           ) : null}
