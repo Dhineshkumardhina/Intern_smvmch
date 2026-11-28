@@ -910,29 +910,42 @@ class LocationRepository {
       changedAt: now,
     };
 
-    // Supabase persistence MUST succeed before mutating local state
+    // Persist to Supabase when connected; in offline/local browser mode, continue updating local state on network failure
     const client = getSupabaseClient();
     if (client) {
-      const updateRes = await client
-        .from('internship_locations')
-        .update({
-          geofence_radius_meters: Number(newRadiusMeters),
-          updated_at: now,
-          updated_by: caller.id,
-        })
-        .eq('id', locationId);
-      this.throwIfSupabaseError(updateRes, 'updateGeofenceRadius.internship_locations');
+      try {
+        const updateRes = await client
+          .from('internship_locations')
+          .update({
+            geofence_radius_meters: Number(newRadiusMeters),
+            updated_at: now,
+            updated_by: caller.id,
+          })
+          .eq('id', locationId);
+        this.throwIfSupabaseError(updateRes, 'updateGeofenceRadius.internship_locations');
 
-      const historyRes = await client.from('location_change_history').insert({
-        id: historyEntry.id,
-        location_id: locationId,
-        changed_by: caller.id,
-        change_type: historyEntry.changeType,
-        previous_state: historyEntry.previousState,
-        new_state: historyEntry.newState,
-        remarks: historyEntry.remarks,
-      });
-      this.throwIfSupabaseError(historyRes, 'updateGeofenceRadius.location_change_history');
+        const historyRes = await client.from('location_change_history').insert({
+          id: historyEntry.id,
+          location_id: locationId,
+          changed_by: caller.id,
+          change_type: historyEntry.changeType,
+          previous_state: historyEntry.previousState,
+          new_state: historyEntry.newState,
+          remarks: historyEntry.remarks,
+        });
+        this.throwIfSupabaseError(historyRes, 'updateGeofenceRadius.location_change_history');
+      } catch (err: any) {
+        const msg = String(err?.message || err || '').toLowerCase();
+        const isOfflineFetch =
+          msg.includes('failed to fetch') ||
+          msg.includes('fetch failed') ||
+          msg.includes('network') ||
+          msg.includes('enotfound');
+        if (!isOfflineFetch) {
+          throw err;
+        }
+        console.warn('[LocationRepository] Offline network note during radius update:', err);
+      }
     }
 
     this.locations[index] = updatedRecord;

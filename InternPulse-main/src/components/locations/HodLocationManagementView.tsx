@@ -94,7 +94,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
   const openRadiusModal = (loc: LocationRecord) => {
     setRadiusModalLocation(loc);
     setNewRadiusInput(loc.geofenceRadiusMeters);
-    setRadiusChangeReason('');
+    setRadiusChangeReason('Updated by HOD');
   };
 
   const handleUpdateRadius = async (e: React.FormEvent) => {
@@ -102,10 +102,13 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
     if (!radiusModalLocation) return;
     try {
       setIsAdjustingRadius(true);
+      const reason = radiusChangeReason.trim().length >= 5
+        ? radiusChangeReason.trim()
+        : 'Updated by HOD';
       await locationRepository.updateGeofenceRadius(
         radiusModalLocation.id,
         newRadiusInput,
-        radiusChangeReason,
+        reason,
         currentUser
       );
       showSuccessNotice(`Geofence radius updated to ${newRadiusInput}m for '${radiusModalLocation.locationName}'.`);
@@ -157,7 +160,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
   const handleSaveLocation = async (data: any) => {
     try {
       if (editingLocation) {
-        await locationRepository.editLocation(editingLocation.id, data, currentUser);
+        await locationRepository.editLocation(editingLocation.id, data, currentUser, 'Updated by HOD via location form');
         showSuccessNotice(`Location '${data.locationName}' updated successfully.`);
       } else {
         await locationRepository.createLocation(data, currentUser);
@@ -750,16 +753,15 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                 </div>
               </div>
 
-              {/* Mandatory Change Reason */}
+              {/* Optional Change Reason */}
               <div className="space-y-1.5">
                 <label className="font-bold text-neutral-800 flex items-center justify-between">
-                  <span>Reason for Radius Adjustment <span className="text-neutral-900">*</span></span>
-                  <span className="text-[10px] text-neutral-400 font-normal">Minimum 5 characters</span>
+                  <span>Reason for Radius Adjustment</span>
+                  <span className="text-[10px] text-neutral-400 font-normal">Optional</span>
                 </label>
                 <textarea
-                  required
                   rows={2}
-                  placeholder="e.g., Expanded perimeter to cover newly inaugurated hospital wing or block."
+                  placeholder="e.g., Expanded perimeter to cover hospital wing or campus."
                   value={radiusChangeReason}
                   onChange={(e) => setRadiusChangeReason(e.target.value)}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
@@ -777,10 +779,10 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                 </button>
                 <button
                   type="submit"
-                  disabled={isAdjustingRadius || radiusChangeReason.trim().length < 5}
+                  disabled={isAdjustingRadius}
                   className="px-4 py-1.5 bg-[#3A4482] hover:bg-[#2D3566] text-white font-bold rounded-lg shadow-xs disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
-                  {isAdjustingRadius ? 'Saving...' : 'Save Radius & Log Audit'}
+                  {isAdjustingRadius ? 'Saving...' : 'Save Radius'}
                 </button>
               </div>
             </form>

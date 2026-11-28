@@ -25,6 +25,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
   const isEditing = Boolean(initialData);
   const isPermanent = Boolean(initialData?.isPermanentInstitutional || initialData?.id === 'loc-smvmch-permanent-001');
   const isLocked = Boolean(initialData?.isLocked) || isPermanent;
+  const isRadiusLocked = isLocked && currentUser.role !== 'hod';
 
   const [locationName, setLocationName] = useState(initialData?.locationName || '');
   const [companyName, setCompanyName] = useState(initialData?.companyName || '');
@@ -104,10 +105,12 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
       return;
     }
 
-    // Geofence values: if locked, strictly retain existing locked coordinates & radius
+    // Geofence values: if locked, keep coordinates locked, but allow HOD to adjust radius
     const finalLat = isLocked && initialData ? initialData.latitude : Number(latitude);
     const finalLng = isLocked && initialData ? initialData.longitude : Number(longitude);
-    const finalRadius = isLocked && initialData ? initialData.geofenceRadiusMeters : Number(geofenceRadiusMeters);
+    const finalRadius = (isLocked && initialData && currentUser.role !== 'hod')
+      ? initialData.geofenceRadiusMeters
+      : Number(geofenceRadiusMeters);
 
     if (isNaN(finalLat) || finalLat < -90 || finalLat > 90) {
       setErrorMessage('Latitude must be between -90 and 90 degrees.');
@@ -311,7 +314,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 }
               }}
               onRadiusChange={(r) => {
-                if (!isLocked) {
+                if (!isRadiusLocked) {
                   setGeofenceRadiusMeters(r);
                 }
               }}
@@ -320,11 +323,11 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
             />
 
             {/* Geofence Radius Slider & Presets */}
-            <div className={`p-3.5 rounded-xl border space-y-2.5 ${isLocked ? 'bg-neutral-50/40 border-neutral-200' : 'bg-neutral-50 border-neutral-200'}`}>
+            <div className={`p-3.5 rounded-xl border space-y-2.5 ${isRadiusLocked ? 'bg-neutral-50/40 border-neutral-200' : 'bg-neutral-50 border-neutral-200'}`}>
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-neutral-800 flex items-center space-x-1.5">
-                  {isLocked && <Lock className="w-3.5 h-3.5 text-neutral-900" />}
-                  <span>Geofence Radius Perimeter: <span className="font-mono text-neutral-900">{geofenceRadiusMeters} meters</span></span>
+                  {isRadiusLocked && <Lock className="w-3.5 h-3.5 text-neutral-900" />}
+                  <span>Geofence Radius Perimeter: <span className="font-mono text-[#3A4482]">{geofenceRadiusMeters} meters</span></span>
                 </label>
                 <div className="flex items-center space-x-1">
                   <input
@@ -332,7 +335,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                     min="20"
                     max="5000"
                     step="10"
-                    disabled={isLocked}
+                    disabled={isRadiusLocked}
                     value={geofenceRadiusMeters}
                     onChange={(e) => setGeofenceRadiusMeters(Math.max(20, Math.min(5000, Number(e.target.value))))}
                     className="w-20 px-2 py-1 text-xs text-right font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482] disabled:bg-neutral-100 disabled:text-neutral-500"
@@ -347,10 +350,10 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 min="50"
                 max="1000"
                 step="25"
-                disabled={isLocked}
+                disabled={isRadiusLocked}
                 value={geofenceRadiusMeters}
                 onChange={(e) => setGeofenceRadiusMeters(Number(e.target.value))}
-                className="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-neutral-900 disabled:cursor-not-allowed"
+                className="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-[#3A4482] disabled:cursor-not-allowed"
               />
 
               {/* Presets */}
@@ -360,11 +363,11 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   <button
                     key={preset}
                     type="button"
-                    disabled={isLocked}
+                    disabled={isRadiusLocked}
                     onClick={() => setGeofenceRadiusMeters(preset)}
                     className={`px-2 py-0.5 text-[11px] rounded font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       geofenceRadiusMeters === preset
-                        ? 'bg-neutral-900 text-white border-neutral-900 font-bold'
+                        ? 'bg-[#3A4482] text-white border-[#3A4482] font-bold'
                         : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100'
                     }`}
                   >

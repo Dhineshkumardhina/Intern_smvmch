@@ -69,16 +69,6 @@ class _HodLocationRadiusScreenState extends State<HodLocationRadiusScreen> {
   }
 
   Future<void> _saveRadius() async {
-    final reason = _reasonController.text.trim();
-    if (reason.length < 5) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a short reason (at least 5 characters).'),
-        ),
-      );
-      return;
-    }
-
     setState(() => _isSaving = true);
     try {
       final client = SupabaseAuthService().client;
