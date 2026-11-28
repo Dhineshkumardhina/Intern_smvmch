@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'color_schemes.dart';
 
-/// Inter typography scale matching Google Stitch specifications
+/// Clean, professional IBM Plex Sans typography scale for InternPulse
 class PulseTypography {
   PulseTypography._();
 
   static TextTheme get textTheme {
-    return GoogleFonts.interTextTheme(
+    return GoogleFonts.ibmPlexSansTextTheme(
       const TextTheme(
         // Headline XL (40px / 48px / Bold / -0.02em)
         displayLarge: TextStyle(
