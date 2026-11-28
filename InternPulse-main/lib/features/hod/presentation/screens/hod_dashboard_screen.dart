@@ -83,6 +83,11 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.location_on_outlined),
+            tooltip: 'Location & Radius',
+            onPressed: () => context.push(AppRoutes.hodLocations),
+          ),
+          IconButton(
             icon: const Icon(Icons.person_add_alt_1_rounded),
             tooltip: 'Add Mentor / Student',
             onPressed: _openAddPeopleScreen,

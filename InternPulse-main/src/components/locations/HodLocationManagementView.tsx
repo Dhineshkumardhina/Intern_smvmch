@@ -551,6 +551,14 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                     )}
 
                     <button
+                      onClick={() => openRadiusModal(loc)}
+                      className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-neutral-200 text-[#3A4482] bg-white hover:bg-neutral-50 transition-all flex items-center space-x-1"
+                    >
+                      <Sliders className="w-3.5 h-3.5" />
+                      <span>Radius</span>
+                    </button>
+
+                    <button
                       onClick={() => handleToggleStatus(loc.id)}
                       className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-all flex items-center space-x-1 ${
                         isActive
@@ -719,7 +727,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                   step="25"
                   value={newRadiusInput}
                   onChange={(e) => setNewRadiusInput(Number(e.target.value))}
-                  className="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-neutral-900"
+                  className="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-[#3A4482]"
                 />
 
                 {/* Quick Presets */}
@@ -732,7 +740,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                       onClick={() => setNewRadiusInput(preset)}
                       className={`px-2.5 py-0.5 text-[11px] rounded-lg font-medium border transition-colors ${
                         newRadiusInput === preset
-                          ? 'bg-neutral-900 text-white border-neutral-900 font-bold shadow-xs'
+                          ? 'bg-[#3A4482] text-white border-[#3A4482] font-bold shadow-xs'
                           : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100'
                       }`}
                     >

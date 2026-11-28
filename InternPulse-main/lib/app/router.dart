@@ -32,6 +32,7 @@ import '../features/hod/presentation/screens/hod_departments_screen.dart';
 import '../features/hod/presentation/screens/hod_mentors_screen.dart';
 import '../features/hod/presentation/screens/hod_at_risk_screen.dart';
 import '../features/hod/presentation/screens/hod_add_people_screen.dart';
+import '../features/hod/presentation/screens/hod_location_radius_screen.dart';
 
 // Admin
 import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
@@ -67,6 +68,7 @@ class AppRoutes {
   static const String hodMentors = '/hod/mentors';
   static const String hodAtRisk = '/hod/at-risk';
   static const String hodAddPeople = '/hod/add-people';
+  static const String hodLocations = '/hod/locations';
 
   // Admin Routes (Institutional Governance)
   static const String adminDashboard = '/admin/dashboard';
@@ -242,6 +244,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.hodAddPeople,
       builder: (context, state) => const HodAddPeopleScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.hodLocations,
+      builder: (context, state) => const HodLocationRadiusScreen(),
     ),
 
     // Admin Flow
