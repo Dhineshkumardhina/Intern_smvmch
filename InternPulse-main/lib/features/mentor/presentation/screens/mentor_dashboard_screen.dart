@@ -20,87 +20,8 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
   String _selectedDept = 'All Departments';
   String _selectedStatus = 'All Status';
 
-  // Mock Assigned Student Database for Mentor
-  final List<Map<String, dynamic>> _allStudents = [
-    {
-      'id': 'st_1',
-      'name': 'Rahul Kumar',
-      'studentId': '23IT001',
-      'year': '3rd Year',
-      'deptCode': 'IT',
-      'deptName': 'Information Technology (IT)',
-      'task': 'API Integration & OAuth',
-      'progress': 75.0,
-      'status': InternshipStatus.onTrack,
-      'lastActivity': '2 min ago',
-      'company': 'Amazon Web Services',
-    },
-    {
-      'id': 'st_2',
-      'name': 'Priya S.',
-      'studentId': '23ECE014',
-      'year': '3rd Year',
-      'deptCode': 'ECE',
-      'deptName': 'Electronics and Communication Engineering (ECE)',
-      'task': 'Database Setup & Schemas',
-      'progress': 100.0,
-      'status': InternshipStatus.completed,
-      'lastActivity': '12 min ago',
-      'company': 'Qualcomm India',
-    },
-    {
-      'id': 'st_3',
-      'name': 'Karthik V.',
-      'studentId': '23MECH009',
-      'year': '3rd Year',
-      'deptCode': 'MECH',
-      'deptName': 'Mechanical Engineering',
-      'task': 'Thermal Stress Simulation',
-      'progress': 42.0,
-      'status': InternshipStatus.blocked,
-      'lastActivity': '3 hours ago',
-      'company': 'Tata Motors',
-    },
-    {
-      'id': 'st_4',
-      'name': 'Dinesh K.',
-      'studentId': '23CSEBS003',
-      'year': '3rd Year',
-      'deptCode': 'CSEBS',
-      'deptName': 'Computer Science and Business Systems (CSEBS)',
-      'task': 'Market Analysis Report',
-      'progress': 30.0,
-      'status': InternshipStatus.inactive,
-      'lastActivity': '3 days ago',
-      'company': 'TCS Innovation Labs',
-    },
-    {
-      'id': 'st_5',
-      'name': 'Sneha R.',
-      'studentId': '22IT045',
-      'year': '4th Year',
-      'deptCode': 'IT',
-      'deptName': 'Information Technology (IT)',
-      'task': 'Microservices Gateway',
-      'progress': 88.0,
-      'status': InternshipStatus.onTrack,
-      'lastActivity': '25 min ago',
-      'company': 'Zoho Corporation',
-    },
-    {
-      'id': 'st_6',
-      'name': 'Arun Prakash',
-      'studentId': '24EEE012',
-      'year': '2nd Year',
-      'deptCode': 'EEE',
-      'deptName': 'Electrical and Electronics Engineering (EEE)',
-      'task': 'Inverter Control Firmware',
-      'progress': 55.0,
-      'status': InternshipStatus.delayed,
-      'lastActivity': '1 day ago',
-      'company': 'Schneider Electric',
-    },
-  ];
+  // Students loaded from Supabase — empty until real data is assigned by HOD
+  final List<Map<String, dynamic>> _allStudents = [];
 
   List<Map<String, dynamic>> get _filteredStudents {
     return _allStudents.where((s) {

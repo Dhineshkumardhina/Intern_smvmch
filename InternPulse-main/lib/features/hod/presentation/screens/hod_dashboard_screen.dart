@@ -21,104 +21,8 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
   String _selectedStatus = 'All Status';
   String _selectedMentor = 'All Mentors';
 
-  final List<Map<String, dynamic>> _collegeStudents = [
-    {
-      'id': 'st_1',
-      'studentId': '23IT001',
-      'name': 'Rahul Kumar',
-      'year': '3rd Year',
-      'deptCode': 'IT',
-      'mentor': 'Dr. Ramesh K.',
-      'company': 'Amazon Web Services',
-      'progress': 78.0,
-      'status': InternshipStatus.onTrack,
-      'lastActivity': '2 min ago',
-    },
-    {
-      'id': 'st_2',
-      'studentId': '23ECE014',
-      'name': 'Priya S.',
-      'year': '3rd Year',
-      'deptCode': 'ECE',
-      'mentor': 'Prof. Anitha S.',
-      'company': 'Qualcomm India',
-      'progress': 100.0,
-      'status': InternshipStatus.completed,
-      'lastActivity': '12 min ago',
-    },
-    {
-      'id': 'st_3',
-      'studentId': '23MECH009',
-      'name': 'Karthik V.',
-      'year': '3rd Year',
-      'deptCode': 'MECH',
-      'mentor': 'Dr. Vignesh M.',
-      'company': 'Tata Motors',
-      'progress': 42.0,
-      'status': InternshipStatus.blocked,
-      'lastActivity': '3 hours ago',
-    },
-    {
-      'id': 'st_4',
-      'studentId': '23CSEBS003',
-      'name': 'Dinesh K.',
-      'year': '3rd Year',
-      'deptCode': 'CSEBS',
-      'mentor': 'Dr. Priya D.',
-      'company': 'TCS Innovation Labs',
-      'progress': 30.0,
-      'status': InternshipStatus.inactive,
-      'lastActivity': '4 days ago',
-    },
-    {
-      'id': 'st_5',
-      'studentId': '22IT045',
-      'name': 'Sneha R.',
-      'year': '4th Year',
-      'deptCode': 'IT',
-      'mentor': 'Dr. Ramesh K.',
-      'company': 'Zoho Corporation',
-      'progress': 88.0,
-      'status': InternshipStatus.onTrack,
-      'lastActivity': '25 min ago',
-    },
-    {
-      'id': 'st_6',
-      'studentId': '24EEE012',
-      'name': 'Arun Prakash',
-      'year': '2nd Year',
-      'deptCode': 'EEE',
-      'mentor': 'Dr. Suresh B.',
-      'company': 'Schneider Electric',
-      'progress': 55.0,
-      'status': InternshipStatus.delayed,
-      'lastActivity': '1 day ago',
-    },
-    {
-      'id': 'st_7',
-      'studentId': '22CIVIL019',
-      'name': 'Meera N.',
-      'year': '4th Year',
-      'deptCode': 'CIVIL',
-      'mentor': 'Dr. Balaji T.',
-      'company': 'L&T Construction',
-      'progress': 92.0,
-      'status': InternshipStatus.onTrack,
-      'lastActivity': '5 hours ago',
-    },
-    {
-      'id': 'st_8',
-      'studentId': '23BME007',
-      'name': 'Pooja M.',
-      'year': '3rd Year',
-      'deptCode': 'BME',
-      'mentor': 'Dr. Geetha R.',
-      'company': 'Apollo TeleHealth',
-      'progress': 91.0,
-      'status': InternshipStatus.onTrack,
-      'lastActivity': '1 hour ago',
-    },
-  ];
+  // Students loaded from Supabase — empty until real data is added by HOD
+  final List<Map<String, dynamic>> _collegeStudents = [];
 
   List<Map<String, dynamic>> get _filteredStudents {
     return _collegeStudents.where((s) {
@@ -238,7 +142,7 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                   children: [
                     PulseStatCard(
                       title: 'Total Students',
-                      value: '1,250',
+                      value: '${_collegeStudents.length}',
                       icon: Icons.school_outlined,
                       iconColor: PulseColors.primary,
                       onTap: () => setState(() {
@@ -250,25 +154,25 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                     ),
                     const PulseStatCard(
                       title: 'Total Mentors',
-                      value: '84',
+                      value: '0',
                       icon: Icons.supervisor_account_outlined,
                       iconColor: PulseColors.secondary,
                     ),
                     const PulseStatCard(
                       title: 'Active Interns',
-                      value: '820',
+                      value: '0',
                       icon: Icons.trending_up_rounded,
                       iconColor: PulseColors.primaryContainer,
                     ),
                     const PulseStatCard(
                       title: 'Completed',
-                      value: '210',
+                      value: '0',
                       icon: Icons.task_alt_rounded,
                       iconColor: PulseColors.success,
                     ),
                     PulseStatCard(
                       title: 'At Risk',
-                      value: '75',
+                      value: '0',
                       icon: Icons.warning_amber_rounded,
                       iconColor: PulseColors.error,
                       iconBackgroundColor: PulseColors.errorContainer,
@@ -276,7 +180,7 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                     ),
                     PulseStatCard(
                       title: 'Inactive',
-                      value: '32',
+                      value: '0',
                       icon: Icons.bedtime_outlined,
                       iconColor: const Color(0xFF6B7280),
                       onTap: () => setState(() => _selectedStatus = 'Inactive'),
@@ -369,16 +273,32 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                                   ),
                                 ],
                               ),
-                              Text(
-                                '${120 + idx * 8} Students • ${82 + idx * 4} Active • ${74 + (idx % 8)}% Avg Progress',
-                                style: const TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant),
-                              ),
-                              Row(
-                                children: [
-                                  Text('${18 + idx} Done  ', style: const TextStyle(fontSize: 10, color: PulseColors.success, fontWeight: FontWeight.bold)),
-                                  Text('${6 + (idx % 3)} Delayed  ', style: const TextStyle(fontSize: 10, color: PulseColors.warning, fontWeight: FontWeight.bold)),
-                                  Text('${3 + (idx % 2)} Blocked', style: const TextStyle(fontSize: 10, color: PulseColors.error, fontWeight: FontWeight.bold)),
-                                ],
+                              Builder(
+                                builder: (context) {
+                                  final deptStudents = _collegeStudents.where((s) => s['deptCode'] == dept.code).toList();
+                                  final doneCount = deptStudents.where((s) => s['status'] == InternshipStatus.completed).length;
+                                  final delayedCount = deptStudents.where((s) => s['status'] == InternshipStatus.delayed).length;
+                                  final blockedCount = deptStudents.where((s) => s['status'] == InternshipStatus.blocked).length;
+                                  final activeCount = deptStudents.where((s) => s['status'] == InternshipStatus.onTrack || s['status'] == InternshipStatus.inProgress).length;
+                                  final avgProgress = deptStudents.isEmpty ? 0 : (deptStudents.fold<double>(0, (sum, s) => sum + (s['progress'] as double)) / deptStudents.length).round();
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${deptStudents.length} Students • $activeCount Active • $avgProgress% Avg Progress',
+                                        style: const TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          Text('$doneCount Done  ', style: const TextStyle(fontSize: 10, color: PulseColors.success, fontWeight: FontWeight.bold)),
+                                          Text('$delayedCount Delayed  ', style: const TextStyle(fontSize: 10, color: PulseColors.warning, fontWeight: FontWeight.bold)),
+                                          Text('$blockedCount Blocked', style: const TextStyle(fontSize: 10, color: PulseColors.error, fontWeight: FontWeight.bold)),
+                                        ],
+                                      ),
+                                    ],
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -415,15 +335,15 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      _buildYearTile('All Years', '1,250 Interns', _selectedYear == 'All Years'),
+                      _buildYearTile('All Years', '${_collegeStudents.length} Interns', _selectedYear == 'All Years'),
                       const SizedBox(width: 8),
-                      _buildYearTile('1st Year', '280 Interns', _selectedYear == '1st Year'),
+                      _buildYearTile('1st Year', '${_collegeStudents.where((s) => s['year'] == '1st Year').length} Interns', _selectedYear == '1st Year'),
                       const SizedBox(width: 8),
-                      _buildYearTile('2nd Year', '310 Interns', _selectedYear == '2nd Year'),
+                      _buildYearTile('2nd Year', '${_collegeStudents.where((s) => s['year'] == '2nd Year').length} Interns', _selectedYear == '2nd Year'),
                       const SizedBox(width: 8),
-                      _buildYearTile('3rd Year', '340 Interns', _selectedYear == '3rd Year'),
+                      _buildYearTile('3rd Year', '${_collegeStudents.where((s) => s['year'] == '3rd Year').length} Interns', _selectedYear == '3rd Year'),
                       const SizedBox(width: 8),
-                      _buildYearTile('4th Year', '320 Interns', _selectedYear == '4th Year'),
+                      _buildYearTile('4th Year', '${_collegeStudents.where((s) => s['year'] == '4th Year').length} Interns', _selectedYear == '4th Year'),
                     ],
                   ),
                 ],
@@ -433,6 +353,7 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
             const SizedBox(height: 24),
 
             // Students Requiring Attention (At-Risk Section)
+            if (_collegeStudents.where((s) => s['status'] == InternshipStatus.blocked || s['status'] == InternshipStatus.inactive).isNotEmpty)
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
@@ -459,50 +380,43 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
+                  const Text(
+                    'No students requiring attention yet. Add students through the application to begin monitoring.',
+                    style: TextStyle(fontSize: 12, color: PulseColors.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            )
+            else
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: PulseColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: PulseColors.outlineVariant),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFFECDD3)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('Karthik V. • 3rd Year • MECH', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                              const SizedBox(height: 2),
-                              const Text('BLOCKED: Awaiting host company CAD credentials.', style: TextStyle(color: PulseColors.error, fontSize: 11)),
-                              const SizedBox(height: 6),
-                              const Text('Mentor: Dr. Vignesh M. • Reported 3h ago', style: TextStyle(fontSize: 10, color: PulseColors.onSurfaceVariant)),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFFEF3C7)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('Dinesh K. • 3rd Year • CSEBS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                              const SizedBox(height: 2),
-                              const Text('INACTIVE: No progress update for 4 consecutive days.', style: TextStyle(color: PulseColors.warning, fontSize: 11)),
-                              const SizedBox(height: 6),
-                              const Text('Mentor: Dr. Priya D. • Last active: Friday', style: TextStyle(fontSize: 10, color: PulseColors.onSurfaceVariant)),
-                            ],
-                          ),
+                      Icon(Icons.check_circle_outline, color: PulseColors.success, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'No students added yet',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: PulseColors.onSurfaceVariant,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ],
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Add mentors and students to begin tracking internship progress.',
+                    style: TextStyle(fontSize: 12, color: PulseColors.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -606,7 +520,7 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                         labelText: 'Mentor',
                         contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                       ),
-                      items: ['All Mentors', 'Dr. Ramesh K.', 'Prof. Anitha S.', 'Dr. Vignesh M.', 'Dr. Priya D.', 'Dr. Suresh B.', 'Dr. Balaji T.', 'Dr. Geetha R.'].map((m) {
+                      items: ['All Mentors', ..._collegeStudents.map((s) => s['mentor'] as String).toSet()].map((m) {
                         return DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 11)));
                       }).toList(),
                       onChanged: (val) => setState(() => _selectedMentor = val ?? 'All Mentors'),

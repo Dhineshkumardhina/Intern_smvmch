@@ -1,6 +1,6 @@
 import { AuthUser, UserRole } from './authUser';
-import { getSupabaseClient, DbMentor, DbHod, DbStudent, DbProfile } from '../../lib/supabase';
-import { DEFAULT_HODS, DEFAULT_MENTORS, DEFAULT_STUDENTS } from '../../data/initialData';
+import { getSupabaseClient, DbProfile } from '../../lib/supabase';
+import { DEFAULT_HODS } from '../../data/initialData';
 
 export const COLLEGE_NAME = 'Sri Manakula Vinayagar Engineering College';
 
@@ -25,9 +25,8 @@ export interface SampleLoginAccount {
 }
 
 /**
- * Returns immediate, pre-configured institutional sample accounts for SMVEC.
- * These are available synchronously to ensure the UI NEVER renders 0 accounts
- * while waiting for remote database queries or if offline.
+ * Returns HOD accounts only for the login screen.
+ * Teachers and students are managed through the application by the HOD.
  */
 export function getDefaultSampleLogins(): {
   hods: SampleLoginAccount[];
@@ -36,128 +35,23 @@ export function getDefaultSampleLogins(): {
   admins: SampleLoginAccount[];
 } {
   return {
-    hods: [
-      {
-        id: 'HOD_CSEBS',
-        name: 'Dr. V. Gomathi',
-        email: 'hod.csebs@smvec.ac.in',
-        role: 'hod',
-        departmentCode: 'CSEBS',
-        designationOrYear: 'HOD, CSEBS',
-        password: 'password123',
-      },
-      {
-        id: 'HOD_IT',
-        name: 'Dr. M. Auxilia',
-        email: 'hod.it@smvec.ac.in',
-        role: 'hod',
-        departmentCode: 'IT',
-        designationOrYear: 'HOD, IT',
-        password: 'password123',
-      },
-      {
-        id: 'HOD_SMVEC',
-        name: 'Dr. K. Premkumar',
-        email: 'hod@smvec.ac.in',
-        role: 'hod',
-        departmentCode: 'CSEBS',
-        designationOrYear: 'Senior HOD, SMVEC',
-        password: 'password123',
-      },
-    ],
-    mentors: [
-      {
-        id: 'MENTOR_CSEBS_01',
-        name: 'Prof. Anitha Kumar',
-        email: 'anitha.mentor@college.edu',
-        role: 'mentor',
-        departmentCode: 'CSEBS',
-        designationOrYear: 'Assistant Professor & Mentor',
-        password: 'password123',
-      },
-      {
-        id: 'MENTOR_CSEBS_02',
-        name: 'Prof. V. Anand',
-        email: 'mentor@smvec.ac.in',
-        role: 'mentor',
-        departmentCode: 'CSEBS',
-        designationOrYear: 'Senior Faculty Mentor',
-        password: 'password123',
-      },
-      {
-        id: 'MENTOR_IT_01',
-        name: 'Prof. R. Balamurugan',
-        email: 'balamurugan.mentor@college.edu',
-        role: 'mentor',
-        departmentCode: 'IT',
-        designationOrYear: 'Associate Professor & Mentor',
-        password: 'password123',
-      },
-      {
-        id: 'MENTOR_CSE_01',
-        name: 'Prof. K. Sridhar',
-        email: 'sridhar.mentor@college.edu',
-        role: 'mentor',
-        departmentCode: 'CSE',
-        designationOrYear: 'Faculty Mentor',
-        password: 'password123',
-      },
-    ],
-    students: [
-      {
-        id: '23CSEBS001',
-        name: 'Dhinesh Kumar R',
-        email: 'student@smvec.ac.in',
-        role: 'student',
-        departmentCode: 'CSEBS',
-        designationOrYear: '3rd Year Intern (Zoho)',
-        password: 'password123',
-      },
-      {
-        id: '23CSEBS002',
-        name: 'Harish R',
-        email: '23csebs001@college.edu',
-        role: 'student',
-        departmentCode: 'CSEBS',
-        designationOrYear: '3rd Year Intern (TCS)',
-        password: 'password123',
-      },
-      {
-        id: '23CSEBS003',
-        name: 'Priya M',
-        email: '23csebs002@college.edu',
-        role: 'student',
-        departmentCode: 'CSEBS',
-        designationOrYear: '3rd Year Intern (Infosys)',
-        password: 'password123',
-      },
-      {
-        id: '23IT001',
-        name: 'Kavitha K',
-        email: '23it001@college.edu',
-        role: 'student',
-        departmentCode: 'IT',
-        designationOrYear: '3rd Year Intern (Wipro)',
-        password: 'password123',
-      },
-    ],
-    admins: [
-      {
-        id: 'ADMIN_PLATFORM_01',
-        name: 'SMVEC Platform Administrator',
-        email: 'superadmin@smvec.ac.in',
-        role: 'platform_super_admin',
-        departmentCode: 'ADMIN',
-        designationOrYear: 'Platform Super Admin',
-        password: 'password123',
-      },
-    ],
+    hods: DEFAULT_HODS.map(h => ({
+      id: h.hodId,
+      name: h.name,
+      email: h.email,
+      role: 'hod' as UserRole,
+      departmentCode: h.departmentCode,
+      designationOrYear: `HOD, ${h.departmentCode}`,
+    })),
+    mentors: [],
+    students: [],
+    admins: [],
   };
 }
 
 /**
- * Fetches institutional sample accounts directly from your Supabase database (`profiles` table)
- * for test and preview convenience. Immediately falls back to seeded SMVEC accounts if offline.
+ * Fetches institutional accounts directly from Supabase database (`profiles` table).
+ * Falls back to HOD-only defaults if offline.
  */
 export async function fetchSupabaseLiveSampleLogins(): Promise<{
   hods: SampleLoginAccount[];
@@ -176,7 +70,6 @@ export async function fetchSupabaseLiveSampleLogins(): Promise<{
   }
 
   try {
-    // Fast 1500ms timeout race so UI NEVER hangs on unresolvable DNS or network disconnects
     const fetchDb = async () => {
       const { data: profiles, error } = await client
         .from('profiles')
@@ -203,7 +96,6 @@ export async function fetchSupabaseLiveSampleLogins(): Promise<{
               : p.role === 'mentor' ? 'Faculty Mentor'
               : p.role === 'platform_super_admin' || p.role === 'super_admin' || p.role === 'admin' ? 'Institutional Administrator'
               : 'Student Intern',
-            password: 'password123',
           };
 
           if (p.role === 'hod') live.hods.push(item);
@@ -215,9 +107,9 @@ export async function fetchSupabaseLiveSampleLogins(): Promise<{
         if (live.hods.length > 0 || live.mentors.length > 0 || live.students.length > 0) {
           return {
             hods: live.hods.length > 0 ? live.hods : defaults.hods,
-            mentors: live.mentors.length > 0 ? live.mentors : defaults.mentors,
-            students: live.students.length > 0 ? live.students : defaults.students,
-            admins: live.admins.length > 0 ? live.admins : defaults.admins,
+            mentors: live.mentors,
+            students: live.students,
+            admins: live.admins,
           };
         }
       }
@@ -233,7 +125,7 @@ export async function fetchSupabaseLiveSampleLogins(): Promise<{
 
     return await Promise.race([fetchDb(), timeout]);
   } catch (err) {
-    console.warn('Live sample login fetch failed; using default SMVEC accounts:', err);
+    console.warn('Live sample login fetch failed; using default HOD accounts:', err);
     return defaults;
   }
 }

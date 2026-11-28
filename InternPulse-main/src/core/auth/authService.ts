@@ -1,6 +1,6 @@
 import { AuthUser, RegisterStudentParams, InternshipSetupParams, AuthResponse, UserRole } from './authUser';
 import { COLLEGE_NAME, isDemoAccountAccessPermitted } from './demoAccounts';
-import { DEFAULT_INSTITUTIONS, DEFAULT_HODS, DEFAULT_MENTORS, DEFAULT_STUDENTS } from '../../data/initialData';
+import { DEFAULT_INSTITUTIONS, DEFAULT_HODS } from '../../data/initialData';
 import { getSupabaseClient, isSupabaseConfigured, DbProfile } from '../../lib/supabase';
 import { internshipRepository } from '../repository/internshipRepository';
 import { SecureStorage } from '../security/secureStorage';
@@ -298,22 +298,7 @@ class ProductionSupabaseAuthService implements IAuthService {
   private getLocalDemoProfile(emailOrId: string): AuthUser | null {
     const q = emailOrId.trim().toLowerCase();
 
-    // Check Platform Admins
-    if (q === 'superadmin@smvec.ac.in' || q === 'admin@smvec.ac.in' || q === 'superadmin' || q === 'admin') {
-      return {
-        id: 'ADMIN_PLATFORM_01',
-        name: 'SMVEC Platform Administrator',
-        email: 'superadmin@smvec.ac.in',
-        role: 'platform_super_admin',
-        dept: 'Central Institutional Administration',
-        departmentCode: 'ADMIN',
-        college: COLLEGE_NAME,
-        isActive: true,
-        setupComplete: true,
-      };
-    }
-
-    // Check generic HOD shortcut
+    // Keep only HOD login for local/offline bootstrap so HOD can add teachers and students
     if (q === 'hod@smvec.ac.in' || q === 'hod') {
       return {
         id: 'HOD_SMVEC',
@@ -324,42 +309,6 @@ class ProductionSupabaseAuthService implements IAuthService {
         departmentCode: 'CSEBS',
         college: COLLEGE_NAME,
         phone: '+91 94432 11000',
-        isActive: true,
-        setupComplete: true,
-      };
-    }
-
-    // Check generic Mentor shortcut
-    if (q === 'mentor@smvec.ac.in' || q === 'mentor') {
-      return {
-        id: 'MENTOR_CSEBS_02',
-        mentorId: 'MENTOR_CSEBS_02',
-        name: 'Prof. V. Anand',
-        email: 'mentor@smvec.ac.in',
-        role: 'mentor',
-        dept: 'CSEBS Department',
-        departmentCode: 'CSEBS',
-        college: COLLEGE_NAME,
-        isActive: true,
-        setupComplete: true,
-      };
-    }
-
-    // Check generic Student shortcut
-    if (q === 'student@smvec.ac.in' || q === 'student') {
-      return {
-        id: '23CSEBS001',
-        studentId: '23CSEBS001',
-        mentorId: 'MENTOR_CSEBS_01',
-        name: 'Dhinesh Kumar R',
-        email: 'student@smvec.ac.in',
-        role: 'student',
-        dept: 'CSEBS Department',
-        departmentCode: 'CSEBS',
-        year: '3rd Year',
-        college: COLLEGE_NAME,
-        company: 'Zoho Corporation',
-        internshipRole: 'Software Engineer Intern',
         isActive: true,
         setupComplete: true,
       };
@@ -382,53 +331,6 @@ class ProductionSupabaseAuthService implements IAuthService {
         departmentCode: dept,
         college: COLLEGE_NAME,
         phone: hod.phone,
-        isActive: true,
-        setupComplete: true,
-      };
-    }
-
-    // Check Mentors
-    const mentor = DEFAULT_MENTORS.find(m =>
-      m.email.toLowerCase() === q ||
-      m.id.toLowerCase() === q
-    );
-    if (mentor) {
-      const dept = (mentor.departmentCode || 'CSEBS').toUpperCase();
-      return {
-        id: mentor.id,
-        mentorId: mentor.id,
-        name: mentor.name,
-        email: mentor.email,
-        role: 'mentor',
-        dept: `${dept} Department`,
-        departmentCode: dept,
-        college: COLLEGE_NAME,
-        isActive: true,
-        setupComplete: true,
-      };
-    }
-
-    // Check Students
-    const student = DEFAULT_STUDENTS.find(s =>
-      (s.email && s.email.toLowerCase() === q) ||
-      s.studentId.toLowerCase() === q ||
-      s.id.toLowerCase() === q
-    );
-    if (student) {
-      const dept = (student.departmentCode || 'CSEBS').toUpperCase();
-      return {
-        id: student.id || student.studentId,
-        studentId: student.studentId,
-        mentorId: student.mentorId,
-        name: student.studentName,
-        email: student.email || `${student.studentId.toLowerCase()}@college.edu`,
-        role: 'student',
-        dept: `${dept} Department`,
-        departmentCode: dept,
-        year: student.academicYear || '3rd Year',
-        college: COLLEGE_NAME,
-        company: student.company,
-        internshipRole: student.role,
         isActive: true,
         setupComplete: true,
       };

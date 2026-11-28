@@ -181,39 +181,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </p>
             </div>
 
-            {/* Subtle Demo Quick Fill */}
+            {/* HOD Quick Login */}
             <div className="pt-3 border-t border-slate-100">
               <p className="text-[11px] text-slate-400 text-center mb-2 font-medium">
-                Quick Demo Accounts:
+                HOD Login:
               </p>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="flex justify-center">
                 <button
                   type="button"
                   onClick={() => handleFillDemo('hod.csebs@smvec.ac.in', 'password123')}
-                  className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-slate-700 text-xs font-medium transition-all text-center"
+                  className="w-full py-2 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-slate-700 text-xs font-medium transition-all text-center"
                 >
-                  HOD
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleFillDemo('anitha.mentor@college.edu', 'password123')}
-                  className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 text-xs font-medium transition-all text-center"
-                >
-                  Mentor
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleFillDemo('23CSEBS001', 'password123')}
-                  className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-slate-700 text-xs font-medium transition-all text-center"
-                >
-                  Student
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleFillDemo('admin@smvec.ac.in', 'password123')}
-                  className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-purple-50 hover:border-purple-300 text-slate-700 text-xs font-medium transition-all text-center"
-                >
-                  Admin
+                  HOD (Dr. V. Gomathi - CSEBS)
                 </button>
               </div>
             </div>
