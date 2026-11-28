@@ -76,58 +76,7 @@ export class AttendanceService {
   }
 
   private seedDefaultSessions(): void {
-    // Representative historical sessions
-    this.sessions.push({
-      id: 'att-session-001',
-      assignmentId: 'asg-tcs-001',
-      studentId: '23CSEBS001',
-      studentName: 'Harish V',
-      departmentCode: 'CSEBS',
-      sessionDate: '2026-03-02',
-      checkInAt: '2026-03-02T03:30:00.000Z', // 09:00 IST
-      checkOutAt: '2026-03-02T12:30:00.000Z', // 18:00 IST
-      scheduledStartTime: '09:00:00',
-      scheduledEndTime: '18:00:00',
-      totalHours: 9.0,
-      requiredHours: 8.0,
-      status: 'present',
-      isVerified: true,
-      locationId: 'loc-tcs-001',
-      locationName: 'TCS Siruseri Innovation Hub',
-      geofenceStatus: 'verified',
-      checkInDistanceMeters: 6.8,
-      checkOutDistanceMeters: 12.4,
-      complianceRate: 100.0,
-      offlineQueued: false,
-      createdAt: '2026-03-02T03:30:00.000Z',
-      updatedAt: '2026-03-02T12:30:00.000Z',
-    });
-
-    this.sessions.push({
-      id: 'att-session-002',
-      assignmentId: 'asg-tcs-002',
-      studentId: '23CSEBS002',
-      studentName: 'Karthik R',
-      departmentCode: 'CSEBS',
-      sessionDate: '2026-03-02',
-      checkInAt: '2026-03-02T04:15:00.000Z', // 09:45 IST (Late)
-      checkOutAt: '2026-03-02T12:30:00.000Z', // 18:00 IST
-      scheduledStartTime: '09:00:00',
-      scheduledEndTime: '18:00:00',
-      totalHours: 8.25,
-      requiredHours: 8.0,
-      status: 'late',
-      isVerified: false,
-      locationId: 'loc-tcs-001',
-      locationName: 'TCS Siruseri Innovation Hub',
-      geofenceStatus: 'verified',
-      checkInDistanceMeters: 18.0,
-      complianceRate: 80.0,
-      offlineQueued: false,
-      exceptionReason: 'Checked in 45 minutes after shift start time.',
-      createdAt: '2026-03-02T04:15:00.000Z',
-      updatedAt: '2026-03-02T12:30:00.000Z',
-    });
+    // No pre-seeded dummy attendance sessions
   }
 
   // =========================================================================

@@ -16,33 +16,30 @@ class StudentInternshipDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Fallback default assignment record if none passed via state
-    final assignment = internship ?? InternshipModel(
-      id: 'asgn-smvec-001',
-      studentId: '23CSEBS001',
-      companyName: 'Tata Consultancy Services',
-      role: 'Software Engineer Intern',
-      description: 'Cloud native software development, API design, and telemetry pipeline integration.',
-      startDate: DateTime(2026, 1, 5),
-      endDate: DateTime(2026, 6, 30),
-      mentorId: 'MENTOR_CSEBS_01',
-      status: InternshipStatus.onTrack,
-      overallProgress: 68.0,
-      createdAt: DateTime(2026, 1, 2),
-      updatedAt: DateTime(2026, 1, 2),
-      locationId: 'c0000000-0000-0000-0000-000000000001',
-      locationName: 'TCS Siruseri Innovation Hub',
-      locationAddress: 'SIPCOT IT Park, Siruseri, Chennai, Tamil Nadu 603103',
-      geofenceRadiusMeters: 200.0,
-      latitude: 12.8284,
-      longitude: 80.2198,
-      monitoringStartTime: '09:00:00',
-      monitoringEndTime: '18:00:00',
-      requiredDailyHours: 8.0,
-      assignedAt: DateTime(2026, 1, 2, 10, 0),
-      assignedBy: 'Prof. Anitha Kumar (Faculty Mentor)',
-      assignmentStatus: 'active',
-    );
+    if (internship == null) {
+      return Scaffold(
+        backgroundColor: PulseColors.background,
+        appBar: AppBar(
+          title: const Text('Internship Placement Details'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => context.pop(),
+          ),
+        ),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'No internship placement assigned yet. Your HOD or mentor will assign your placement.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: PulseColors.onSurfaceVariant),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final assignment = internship!;
 
     return Scaffold(
       backgroundColor: PulseColors.background,
@@ -334,7 +331,7 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   _buildDetailTile(
                     title: 'Assigned Faculty Guide',
-                    value: assignment.assignedBy ?? 'Prof. Anitha Kumar (Faculty Mentor)',
+                    value: assignment.assignedBy ?? 'HOD / Faculty Mentor',
                     subtitle: 'Assigned on: ${assignment.assignedAt != null ? "${assignment.assignedAt!.day}/${assignment.assignedAt!.month}/${assignment.assignedAt!.year}" : "Semester Term"}',
                     icon: Icons.person_rounded,
                   ),

@@ -167,22 +167,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </form>
 
           {/* Clean Footer Actions */}
-          <div className="mt-6 pt-5 border-t border-slate-100 space-y-4">
-            <div className="text-center">
-              <p className="text-xs text-slate-500">
-                New Student?{' '}
-                <button
-                  type="button"
-                  onClick={onNavigateToRegister}
-                  className="font-medium text-blue-600 hover:text-blue-700 hover:underline"
-                >
-                  Register Account
-                </button>
-              </p>
-            </div>
-
-            {/* HOD Quick Login */}
-            <div className="pt-3 border-t border-slate-100">
+          <div className="mt-6 pt-5 border-t border-slate-100">
+            {/* HOD Login */}
+            <div>
               <p className="text-[11px] text-slate-400 text-center mb-2 font-medium">
                 HOD Login:
               </p>
@@ -192,7 +179,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   onClick={() => handleFillDemo('hod.csebs@smvec.ac.in', 'password123')}
                   className="w-full py-2 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-slate-700 text-xs font-medium transition-all text-center"
                 >
-                  HOD (Dr. V. Gomathi - CSEBS)
+                  HOD Login (hod.csebs@smvec.ac.in)
                 </button>
               </div>
             </div>

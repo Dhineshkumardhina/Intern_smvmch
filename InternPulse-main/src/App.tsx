@@ -186,9 +186,9 @@ export default function App() {
       dept: dept,
       departmentCode: dept,
       company: currentUser.company || 'Host Organization',
-      mentor: 'Faculty Mentor',
-      mentorId: 'MENTOR_CSEBS_01',
-      mentorEmail: 'anitha.mentor@college.edu',
+      mentor: 'Unassigned',
+      mentorId: '',
+      mentorEmail: '',
       role: currentUser.internshipRole || 'Intern',
       status: 'onTrack',
       progress: 0,
@@ -288,7 +288,6 @@ export default function App() {
         setCurrentUser(resp.user);
 
         const studentDept = resp.user.departmentCode || resp.user.dept || 'CSEBS';
-        const defaultMentor = { name: 'Prof. Anitha Kumar', id: 'MENTOR_CSEBS_01', email: 'anitha.mentor@college.edu' };
 
         // Add or update the student record in our repository
         const newRecord: StudentRecord = {
@@ -301,9 +300,9 @@ export default function App() {
           dept: studentDept,
           departmentCode: studentDept,
           company: details.companyName,
-          mentor: defaultMentor.name,
-          mentorId: defaultMentor.id,
-          mentorEmail: defaultMentor.email,
+          mentor: 'Unassigned',
+          mentorId: '',
+          mentorEmail: '',
           role: details.internshipRole,
           status: 'onTrack',
           progress: 10,

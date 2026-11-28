@@ -48,65 +48,7 @@ export class GeolocationVerificationRepository {
   }
 
   private seedDefaultRecords(): void {
-    // Historical verification record 1: WITHIN_GEOFENCE
-    this.inMemoryRecords.push({
-      id: 'ver-00000000-0000-0000-0000-000000000001',
-      studentId: '23CSEBS001',
-      assignmentId: 'asg-00000000-0000-0000-0000-000000000001',
-      latitude: 12.82845,
-      longitude: 80.21982,
-      accuracy: 8.5,
-      timestamp: '2026-03-02T09:05:00.000Z',
-      distanceFromAssignedLocation: 6.8,
-      geofenceRadius: 200.0,
-      verificationResult: 'WITHIN_GEOFENCE',
-      connectivityStatus: 'WIFI',
-      batteryOptimizationStatus: 'OPTIMIZED',
-      consentVerified: true,
-      withinMonitoringWindow: true,
-      remarks: 'Student device verified within assigned workplace geofence.',
-      createdAt: '2026-03-02T09:05:00.000Z',
-    });
-
-    // Historical verification record 2: OUTSIDE_GEOFENCE
-    this.inMemoryRecords.push({
-      id: 'ver-00000000-0000-0000-0000-000000000002',
-      studentId: '23CSEBS002',
-      assignmentId: 'asg-00000000-0000-0000-0000-000000000002',
-      latitude: 12.8390,
-      longitude: 80.2250,
-      accuracy: 12.0,
-      timestamp: '2026-03-02T09:15:00.000Z',
-      distanceFromAssignedLocation: 1312.4,
-      geofenceRadius: 200.0,
-      verificationResult: 'OUTSIDE_GEOFENCE',
-      connectivityStatus: 'CELLULAR',
-      batteryOptimizationStatus: 'OPTIMIZED',
-      consentVerified: true,
-      withinMonitoringWindow: true,
-      remarks: 'Student device confirmed outside assigned workplace geofence.',
-      createdAt: '2026-03-02T09:15:00.000Z',
-    });
-
-    // Historical record 3: GPS_DISABLED (Notice: NEVER OUTSIDE_GEOFENCE!)
-    this.inMemoryRecords.push({
-      id: 'ver-00000000-0000-0000-0000-000000000003',
-      studentId: '23CSEBS003',
-      assignmentId: 'asg-00000000-0000-0000-0000-000000000003',
-      latitude: null,
-      longitude: null,
-      accuracy: null,
-      timestamp: '2026-03-02T09:20:00.000Z',
-      distanceFromAssignedLocation: null,
-      geofenceRadius: 200.0,
-      verificationResult: 'GPS_DISABLED',
-      connectivityStatus: 'WIFI',
-      batteryOptimizationStatus: 'OPTIMIZED',
-      consentVerified: true,
-      withinMonitoringWindow: true,
-      remarks: 'Device location sensor / GPS service is disabled.',
-      createdAt: '2026-03-02T09:20:00.000Z',
-    });
+    // No pre-seeded dummy geolocation verification records
   }
 
   /**
