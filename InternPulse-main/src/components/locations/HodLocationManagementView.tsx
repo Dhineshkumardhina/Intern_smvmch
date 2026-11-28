@@ -276,14 +276,14 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
         </div>
       )}
 
-      {/* Header Banner */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Clean Header */}
+      <div className="bg-white rounded-xl p-5 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">
-            Host Organization Geofence Management
+          <h2 className="text-lg font-bold text-slate-900">
+            Internship Locations
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manage approved internship facilities, monitor check-in hours, and configure circular GPS boundaries.
+            Manage campus and internship check-in locations and GPS radius.
           </p>
         </div>
 
@@ -312,72 +312,64 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
         </div>
       </div>
 
-      {/* Permanent Institutional Geofence Hero Card (SMVMCH) */}
+      {/* Clean Campus Location Card (SMVMCH) */}
       {permanentLocation && (
-        <div className="bg-slate-900 text-white rounded-xl p-5 border border-slate-700 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="bg-white rounded-xl p-5 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center space-x-1">
-                <Lock className="w-3 h-3 text-emerald-400 inline" />
-                <span>PERMANENTLY LOCKED INSTITUTIONAL GEOFENCE</span>
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Active Campus
               </span>
-              <span className="text-[10px] text-emerald-200/80 font-mono">
-                PostGIS Ellipsoidal Boundary
+              <span className="text-[11px] text-slate-400">
+                Default Institutional Location
               </span>
             </div>
 
             <div>
-              <h3 className="text-lg font-bold text-white tracking-tight flex items-center space-x-2">
-                <span>{permanentLocation.locationName}</span>
+              <h3 className="text-base font-bold text-slate-900">
+                {permanentLocation.locationName}
               </h3>
-              <p className="text-xs text-emerald-200/80 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 {permanentLocation.address}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs pt-1">
-              <div className="flex items-center space-x-1.5 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
-                <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="font-mono text-slate-100 font-bold">
-                  {permanentLocation.latitude.toFixed(7)}, {permanentLocation.longitude.toFixed(7)}
+            <div className="flex flex-wrap items-center gap-3 text-xs pt-1 text-slate-600">
+              <span className="inline-flex items-center space-x-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+                <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <span className="font-mono text-slate-700">
+                  {permanentLocation.latitude.toFixed(6)}, {permanentLocation.longitude.toFixed(6)}
                 </span>
                 <a
                   href={permanentLocation.mapsUrl || 'https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ml-1 text-[11px] underline text-emerald-300 hover:text-white flex items-center space-x-0.5 font-semibold"
-                  title="Open canonical Google Maps pin in new tab"
+                  className="ml-1 text-blue-600 hover:underline font-medium inline-flex items-center space-x-0.5"
                 >
-                  <span>Google Maps</span>
-                  <ExternalLink className="w-3 h-3 inline" />
+                  <span>Maps</span>
+                  <ExternalLink className="w-3 h-3" />
                 </a>
-              </div>
+              </span>
 
-              <div className="flex items-center space-x-1.5 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="text-slate-200 font-semibold">Active Radius:</span>
-                <span className="font-mono font-bold text-white text-sm">
-                  {permanentLocation.geofenceRadiusMeters} meters
-                </span>
-              </div>
+              <span className="inline-flex items-center space-x-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Radius: <strong className="text-slate-900">{permanentLocation.geofenceRadiusMeters}m</strong></span>
+              </span>
 
-              <div className="flex items-center space-x-1.5 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
-                <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="text-slate-200 font-semibold">Hours:</span>
-                <span className="font-mono text-white">
-                  {permanentLocation.monitoringStartTime.slice(0, 5)} - {permanentLocation.monitoringEndTime.slice(0, 5)}
-                </span>
-              </div>
+              <span className="inline-flex items-center space-x-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+                <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <span>Hours: <strong className="text-slate-900">{permanentLocation.monitoringStartTime.slice(0, 5)} – {permanentLocation.monitoringEndTime.slice(0, 5)}</strong></span>
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap lg:flex-col items-start lg:items-end gap-2.5 shrink-0">
+          <div className="flex flex-wrap lg:flex-col items-start lg:items-end gap-2 shrink-0">
             <button
               onClick={() => openRadiusModal(permanentLocation)}
-              className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl transition-all shadow-md flex items-center space-x-1.5"
+              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg flex items-center space-x-1.5"
             >
-              <Sliders className="w-4 h-4" />
-              <span>Adjust Geofence Radius</span>
+              <Sliders className="w-3.5 h-3.5" />
+              <span>Change Radius</span>
             </button>
 
             <button
@@ -385,125 +377,79 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                 setSelectedLocation(permanentLocation);
                 setIsDetailsModalOpen(true);
               }}
-              className="px-3.5 py-1.5 bg-white/15 hover:bg-white/25 text-white font-semibold text-xs rounded-xl transition-all border border-white/20 flex items-center space-x-1.5"
+              className="px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 flex items-center space-x-1.5"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>Inspect Campus Map & Log</span>
+              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+              <span>View Map &amp; Logs</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* 4 Quick Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="text-xs font-medium text-slate-500">Total Sites</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{stats.total}</div>
-        </div>
+      {/* Search & Additional Locations (shown only when other locations exist) */}
+      {locations.filter(l => !l.isPermanentInstitutional).length > 0 && (
+        <div className="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="relative w-full sm:w-72">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              placeholder="Search additional locations..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:border-blue-500"
+            />
+          </div>
 
-        <div className="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 shadow-xs">
-          <div className="text-xs font-medium text-emerald-800">Active Sites</div>
-          <div className="text-2xl font-bold text-emerald-900 mt-1">{stats.active}</div>
-        </div>
-
-        <div className="bg-amber-50/70 p-4 rounded-xl border border-amber-200 shadow-xs">
-          <div className="text-xs font-medium text-amber-800">Pending Review</div>
-          <div className="text-2xl font-bold text-amber-900 mt-1">{stats.pending}</div>
-        </div>
-
-        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="text-xs font-medium text-slate-600">Locked Geofences</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{stats.locked}</div>
-        </div>
-      </div>
-
-      {/* Search and Filters */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
-        <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-[#757684] absolute left-3 top-2.5" />
-          <input
-            type="text"
-            placeholder="Search location, company, address..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#24389C]"
-          />
-        </div>
-
-        <div className="flex items-center space-x-2 w-full md:w-auto">
-          {/* Status Filter */}
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-medium"
-          >
-            <option value="All">All Statuses</option>
-            <option value="active">Active Only</option>
-            <option value="pending_approval">Pending Approval</option>
-            <option value="inactive">Inactive</option>
-          </select>
-
-          {/* Department Filter */}
-          <select
-            value={filterDept}
-            onChange={(e) => setFilterDept(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-medium"
-          >
-            <option value="All">All Departments</option>
-            <option value="ALL">Institution-Wide (ALL)</option>
-            <option value="CSEBS">CSEBS</option>
-            <option value="IT">IT</option>
-            <option value="ECE">ECE</option>
-            <option value="EEE">EEE</option>
-            <option value="MECH">MECH</option>
-            <option value="BME">BME</option>
-          </select>
-
-          {(searchQuery || filterStatus !== 'All' || filterDept !== 'All') && (
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setFilterStatus('All');
-                setFilterDept('All');
-              }}
-              className="text-xs font-semibold px-3 py-2 text-[#24389C] border border-slate-200 rounded-xl hover:bg-[#EFEDF6]"
+          <div className="flex items-center space-x-2 w-full sm:w-auto">
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700"
             >
-              Reset
-            </button>
-          )}
-        </div>
-      </div>
+              <option value="All">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="pending_approval">Pending</option>
+              <option value="inactive">Inactive</option>
+            </select>
 
-      {/* Locations Grid */}
+            {(searchQuery || filterStatus !== 'All' || filterDept !== 'All') && (
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setFilterStatus('All');
+                  setFilterDept('All');
+                }}
+                className="text-xs font-medium px-2.5 py-1.5 text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Additional Locations Grid (excludes permanent SMVMCH card already shown above) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {locations.length === 0 ? (
-          <div className="col-span-2 p-12 text-center bg-white rounded-2xl border border-dashed border-slate-200 shadow-xs">
-            <div className="w-12 h-12 rounded-full bg-indigo-50 text-[#24389C] mx-auto flex items-center justify-center mb-3">
-              <MapPin className="w-6 h-6" />
-            </div>
-            <h3 className="font-bold text-base text-[#1A1B22]">No Geofence Locations Configured</h3>
-            <p className="text-xs text-[#57657A] mt-1 max-w-md mx-auto">
-              Your directory is clean with all demo locations removed. Click below to add your first verified hospital, clinic, or corporate geofence perimeter.
+          <div className="col-span-2 p-10 text-center bg-white rounded-xl border border-dashed border-slate-200">
+            <MapPin className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+            <h3 className="font-semibold text-sm text-slate-900">No Locations Added Yet</h3>
+            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              Add your first campus or internship location to enable GPS attendance check-in.
             </p>
             <button
               onClick={() => {
                 setEditingLocation(null);
                 setIsFormModalOpen(true);
               }}
-              className="mt-4 px-4 py-2.5 bg-[#24389C] text-white text-xs font-bold rounded-xl hover:bg-[#1B2B7A] transition-all inline-flex items-center space-x-1.5 shadow-sm"
+              className="mt-4 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 inline-flex items-center space-x-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>Configure First Location</span>
+              <span>Add Location</span>
             </button>
           </div>
-        ) : filteredLocations.length === 0 ? (
-          <div className="col-span-2 p-12 text-center text-[#57657A] bg-white rounded-2xl border border-slate-200">
-            <MapPin className="w-8 h-8 text-[#757684] mx-auto mb-2 opacity-50" />
-            <p className="font-bold text-sm text-[#1A1B22]">No internship locations match your filter.</p>
-            <p className="text-xs text-[#57657A] mt-1">Try resetting the search filters or create a new location.</p>
-          </div>
         ) : (
-          filteredLocations.map((loc) => {
+          filteredLocations.filter(loc => !loc.isPermanentInstitutional).map((loc) => {
             const assigned = locationRepository.getAssignedStudents(loc, departmentStudents);
             const isPending = loc.status === 'pending_approval';
             const isActive = loc.status === 'active';
