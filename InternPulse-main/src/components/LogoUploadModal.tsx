@@ -81,10 +81,10 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
-      <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-lg border border-slate-200 animate-in fade-in zoom-in duration-200">
+      <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-lg border border-neutral-200 animate-in fade-in zoom-in duration-200">
         
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
           <div className="flex items-center space-x-2.5">
             <div className="w-9 h-9 rounded-xl bg-[#24389C] text-white flex items-center justify-center font-bold">
               <ImageIcon className="w-5 h-5" />
@@ -104,26 +104,26 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
 
         {/* Notifications */}
         {successMsg && (
-          <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 text-xs flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="mt-4 p-3 bg-neutral-50 border border-neutral-200 rounded-2xl text-neutral-900 text-xs flex items-center space-x-2">
+            <CheckCircle2 className="w-4 h-4 text-neutral-900 shrink-0" />
             <span className="font-medium">{successMsg}</span>
           </div>
         )}
 
         {errorMsg && (
-          <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-2xl text-rose-900 text-xs flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <div className="mt-4 p-3 bg-neutral-50 border border-neutral-200 rounded-2xl text-neutral-900 text-xs flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-neutral-900 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {/* Live Preview Box */}
-        <div className="mt-5 p-4 bg-[#F4F2FA] rounded-2xl border border-slate-200 text-center">
+        <div className="mt-5 p-4 bg-[#F4F2FA] rounded-2xl border border-neutral-200 text-center">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#57657A] mb-3">
             Live Preview in Header & Cards
           </p>
-          <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
-            <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center p-1">
+          <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl border border-neutral-200 shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-white border border-neutral-200 overflow-hidden flex items-center justify-center p-1">
               {previewUrl ? (
                 <img
                   src={previewUrl}
@@ -186,7 +186,7 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
                 placeholder="https://example.com/college-logo.png"
-                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-[#FBF8FF] focus:outline-none focus:border-[#24389C]"
+                className="flex-1 px-3 py-2 rounded-xl border border-neutral-200 text-xs bg-[#FBF8FF] focus:outline-none focus:border-[#24389C]"
               />
               <button
                 type="button"
@@ -198,18 +198,18 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
             </div>
           </div>
 
-          <div className="p-3 bg-blue-50/60 border border-blue-100 rounded-xl text-[11px] text-[#24389C] leading-relaxed">
+          <div className="p-3 bg-neutral-50/60 border border-neutral-100 rounded-xl text-[11px] text-[#24389C] leading-relaxed">
             💡 <strong>Permanent Deployment Tip:</strong> You can also place an image file directly at <code className="bg-white px-1 py-0.5 rounded font-mono text-[10px]">/public/logo.png</code> or <code className="bg-white px-1 py-0.5 rounded font-mono text-[10px]">/public/logo.svg</code> in the project files.
           </div>
 
         </div>
 
         {/* Modal Actions */}
-        <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between">
+        <div className="mt-6 pt-4 border-t border-neutral-200 flex items-center justify-between">
           <button
             type="button"
             onClick={handleResetToDefault}
-            className="flex items-center space-x-1.5 text-xs text-[#57657A] hover:text-rose-600 px-3 py-2 rounded-xl hover:bg-rose-50 transition-colors font-medium"
+            className="flex items-center space-x-1.5 text-xs text-[#57657A] hover:text-neutral-900 px-3 py-2 rounded-xl hover:bg-neutral-50 transition-colors font-medium"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset to Default</span>

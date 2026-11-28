@@ -135,12 +135,12 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
-      <div className="bg-white w-full max-w-xl rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col">
+      <div className="bg-white w-full max-w-xl rounded-xl shadow-lg border border-neutral-200 overflow-hidden flex flex-col">
         
         {/* Header */}
-        <div className="p-6 bg-white border-b border-slate-200 flex items-center justify-between">
+        <div className="p-6 bg-white border-b border-neutral-200 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 text-[#24389C] flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-neutral-50 border border-neutral-200 text-[#24389C] flex items-center justify-center font-bold">
               <UserPlus className="w-5 h-5" />
             </div>
             <div>
@@ -162,7 +162,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
         {/* Form Body */}
         {success ? (
           <div className="p-10 text-center space-y-3">
-            <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
+            <div className="w-14 h-14 rounded-full bg-neutral-50 text-neutral-900 flex items-center justify-center mx-auto border border-neutral-200">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="text-base font-bold text-[#1A1B22]">Student Successfully Onboarded!</h4>
@@ -173,8 +173,8 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
             {error && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold flex items-start space-x-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 text-neutral-800 font-semibold flex items-start space-x-2">
+                <AlertTriangle className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
@@ -183,7 +183,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
               {/* Register Number */}
               <div>
                 <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                  Register Number <span className="text-rose-500">*</span>
+                  Register Number <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -191,14 +191,14 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                   placeholder="e.g. 23CSEBS015"
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value.toUpperCase())}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 font-mono focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 font-mono focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
               {/* Student Name */}
               <div>
                 <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                  Student Full Name <span className="text-rose-500">*</span>
+                  Student Full Name <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -206,14 +206,14 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                   placeholder="e.g. Anandha Krishnan"
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
               {/* Email */}
               <div>
                 <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                  Email Address <span className="text-rose-500">*</span>
+                  Email Address <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="email"
@@ -221,14 +221,14 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                   placeholder="e.g. anand.23csebs@college.edu"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
               {/* Phone */}
               <div>
                 <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                  Phone Number <span className="text-rose-500">*</span>
+                  Phone Number <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="tel"
@@ -236,7 +236,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                   placeholder="+91 98401 23456"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
@@ -249,19 +249,19 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                   type="text"
                   disabled
                   value={`${mentorDept} (Locked to your authorized department)`}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-[#EFEDF6] text-[#57657A] font-medium"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 bg-[#EFEDF6] text-[#57657A] font-medium"
                 />
               </div>
 
               {/* Academic Year */}
               <div>
                 <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                  Academic Year <span className="text-rose-500">*</span>
+                  Academic Year <span className="text-neutral-700">*</span>
                 </label>
                 <select
                   value={academicYear}
                   onChange={(e) => setAcademicYear(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-medium focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 bg-white font-medium focus:outline-none focus:border-[#24389C]"
                 >
                   {ACADEMIC_YEARS.map(yr => (
                     <option key={yr} value={yr}>{yr}</option>
@@ -279,7 +279,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                   placeholder="e.g. Zoho Corporation"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
@@ -293,21 +293,21 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                   placeholder="e.g. Software Engineer Intern"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
             </div>
 
             {/* Scope Boundary Notice */}
-            <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center space-x-2 text-[11px] text-indigo-900">
-              <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+            <div className="p-3 bg-neutral-50 border border-neutral-100 rounded-xl flex items-center space-x-2 text-[11px] text-neutral-900">
+              <ShieldCheck className="w-4 h-4 text-neutral-900 shrink-0" />
               <span>
                 New student will be onboarded to <strong>{mentorDept}</strong> under faculty supervisor <strong>{currentUser.name}</strong>.
               </span>
             </div>
 
             {/* Modal Actions */}
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-end space-x-2">
+            <div className="pt-3 border-t border-neutral-200 flex items-center justify-end space-x-2">
               <button
                 type="button"
                 onClick={onClose}

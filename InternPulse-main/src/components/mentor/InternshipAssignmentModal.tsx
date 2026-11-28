@@ -123,10 +123,10 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
-      <div className="bg-white w-full max-w-lg rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col">
+      <div className="bg-white w-full max-w-lg rounded-xl shadow-lg border border-neutral-200 overflow-hidden flex flex-col">
         
         {/* Header */}
-        <div className="p-6 bg-white border-b border-slate-200 flex items-center justify-between">
+        <div className="p-6 bg-white border-b border-neutral-200 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl bg-[#DEE0FF] text-[#00105C] flex items-center justify-center font-bold">
               <Briefcase className="w-5 h-5" />
@@ -150,7 +150,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
         {/* Body */}
         {success ? (
           <div className="p-8 text-center space-y-3">
-            <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
+            <div className="w-14 h-14 rounded-full bg-neutral-50 text-neutral-900 flex items-center justify-center mx-auto border border-neutral-200">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="text-base font-bold text-[#1A1B22]">Internship Assigned Successfully!</h4>
@@ -161,8 +161,8 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
             {error && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold flex items-start space-x-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 text-neutral-800 font-semibold flex items-start space-x-2">
+                <AlertTriangle className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
@@ -170,12 +170,12 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
             {/* Approved Location Selector */}
             <div>
               <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                Approved Geofence Facility Location <span className="text-rose-500">*</span>
+                Approved Geofence Facility Location <span className="text-neutral-700">*</span>
               </label>
               <select
                 value={selectedLocationId}
                 onChange={(e) => handleLocationChange(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-medium focus:outline-none focus:border-[#24389C]"
+                className="w-full p-2.5 rounded-xl border border-neutral-200 bg-white font-medium focus:outline-none focus:border-[#24389C]"
               >
                 <option value="">-- Select from Approved Host Locations --</option>
                 {approvedLocations.map(loc => (
@@ -185,7 +185,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                 ))}
               </select>
               {selectedLocation && (
-                <div className="mt-1.5 p-2 bg-[#FBF8FF] rounded-lg border border-slate-200 flex items-center space-x-2 text-[11px] text-[#57657A]">
+                <div className="mt-1.5 p-2 bg-[#FBF8FF] rounded-lg border border-neutral-200 flex items-center space-x-2 text-[11px] text-[#57657A]">
                   <MapPin className="w-3.5 h-3.5 text-[#24389C] shrink-0" />
                   <span className="truncate">{selectedLocation.address}</span>
                   <span className="font-bold text-[#24389C] ml-auto shrink-0">Radius: {selectedLocation.geofenceRadiusMeters}m</span>
@@ -197,7 +197,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
               {/* Company Name */}
               <div>
                 <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                  Host Company <span className="text-rose-500">*</span>
+                  Host Company <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -205,14 +205,14 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   placeholder="e.g. Tata Consultancy Services"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
               {/* Role Title */}
               <div>
                 <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                  Internship Role / Title <span className="text-rose-500">*</span>
+                  Internship Role / Title <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -220,35 +220,35 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   placeholder="e.g. Software Engineer Intern"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
               {/* Start Date */}
               <div>
                 <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                  Start Date <span className="text-rose-500">*</span>
+                  Start Date <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="date"
                   required
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
               {/* End Date */}
               <div>
                 <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
-                  End Date <span className="text-rose-500">*</span>
+                  End Date <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="date"
                   required
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
@@ -263,7 +263,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                     step="1"
                     value={monitoringStartTime}
                     onChange={(e) => setMonitoringStartTime(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                    className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                   />
                 </div>
               </div>
@@ -279,7 +279,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                     step="1"
                     value={monitoringEndTime}
                     onChange={(e) => setMonitoringEndTime(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                    className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                   />
                 </div>
               </div>
@@ -296,7 +296,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   max="12"
                   value={dailyHours}
                   onChange={(e) => setDailyHours(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
 
@@ -309,21 +309,21 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                   type="text"
                   value={mentorName}
                   onChange={(e) => setMentorName(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
                 />
               </div>
             </div>
 
             {/* Notice */}
-            <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center space-x-2 text-[11px] text-indigo-900">
-              <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+            <div className="p-3 bg-neutral-50 border border-neutral-100 rounded-xl flex items-center space-x-2 text-[11px] text-neutral-900">
+              <ShieldCheck className="w-4 h-4 text-neutral-900 shrink-0" />
               <span>
                 Assigning this location enables student daily check-in verification against the facility geofence coordinates.
               </span>
             </div>
 
             {/* Actions */}
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-end space-x-2">
+            <div className="pt-3 border-t border-neutral-200 flex items-center justify-end space-x-2">
               <button
                 type="button"
                 onClick={onClose}

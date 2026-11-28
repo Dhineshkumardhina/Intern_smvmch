@@ -149,38 +149,38 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[1000] bg-black/60  flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-lg overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-2xl max-w-3xl w-full border border-neutral-200 shadow-lg overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div className="p-5 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
           <div className="flex items-center space-x-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-xs ${isLocked ? 'bg-amber-600' : 'bg-blue-600'}`}>
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-xs ${isLocked ? 'bg-neutral-900' : 'bg-neutral-900'}`}>
               {isLocked ? <Lock className="w-5 h-5" /> : <MapPin className="w-5 h-5" />}
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h3 className="font-bold text-lg text-slate-900">
+                <h3 className="font-bold text-lg text-neutral-900">
                   {isEditing ? (isPermanent ? 'SMVMCH Institutional Geofence' : (isLocked ? 'Edit Facility Details' : 'Edit Geofence Location')) : 'Configure New Geofence Location'}
                 </h3>
                 {isPermanent ? (
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center space-x-1">
-                    <Lock className="w-3 h-3 text-emerald-600 inline" />
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-300 flex items-center space-x-1">
+                    <Lock className="w-3 h-3 text-neutral-900 inline" />
                     <span>Permanent Institutional Geofence</span>
                   </span>
                 ) : isLocked ? (
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center space-x-1">
-                    <Lock className="w-3 h-3 text-amber-600 inline" />
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-300 flex items-center space-x-1">
+                    <Lock className="w-3 h-3 text-neutral-900 inline" />
                     <span>Geofence Area Locked</span>
                   </span>
                 ) : null}
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-neutral-500">
                 PostGIS Ellipsoidal Geofencing • {isPermanent ? 'Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)' : 'Sri Manakula Vinayagar Engineering College'}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 flex items-center justify-center transition-all"
+            className="w-8 h-8 rounded-lg border border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-100 flex items-center justify-center transition-all"
           >
             <X className="w-4 h-4" />
           </button>
@@ -189,17 +189,17 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
           {isPermanent ? (
-            <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-xl text-emerald-950 text-xs flex items-start space-x-2.5">
-              <Lock className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="p-4 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-950 text-xs flex items-start space-x-2.5">
+              <Lock className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="font-bold">Permanent Institutional Location: Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)</p>
-                <p className="text-[11px] text-emerald-800">
-                  Canonical Coordinates: <code className="bg-emerald-100 px-1 py-0.5 rounded font-mono font-bold text-emerald-900">11.9213856, 79.6282350</code>. These coordinates are permanently locked by institutional governance.
+                <p className="text-[11px] text-neutral-800">
+                  Canonical Coordinates: <code className="bg-neutral-100 px-1 py-0.5 rounded font-mono font-bold text-neutral-900">11.9213856, 79.6282350</code>. These coordinates are permanently locked by institutional governance.
                   <a
                     href="https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ml-2 font-bold underline inline-flex items-center space-x-1 text-emerald-700 hover:text-emerald-900"
+                    className="ml-2 font-bold underline inline-flex items-center space-x-1 text-neutral-800 hover:text-neutral-900"
                   >
                     <span>View on Google Maps</span>
                     <ExternalLink className="w-3 h-3" />
@@ -208,11 +208,11 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
               </div>
             </div>
           ) : isLocked ? (
-            <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl text-amber-950 text-xs flex items-start space-x-2.5">
-              <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="p-4 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-950 text-xs flex items-start space-x-2.5">
+              <Lock className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold">Geofence Area Permanently Locked</p>
-                <p className="text-[11px] text-amber-800 mt-0.5">
+                <p className="text-[11px] text-neutral-800 mt-0.5">
                   The circular perimeter coordinates and radius are locked permanently by {initialData?.lockedBy || 'HOD'}{initialData?.lockedAt ? ` on ${new Date(initialData.lockedAt).toLocaleDateString()}` : ''}.
                   All other workplace details (name, company, address, hours, dates, department) are fully editable below.
                 </p>
@@ -221,23 +221,23 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
           ) : null}
 
           {errorMessage && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center space-x-2">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div className="p-3.5 bg-neutral-50 border border-neutral-200 text-neutral-800 rounded-xl text-xs font-semibold flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4 text-neutral-900 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {/* Section 1: Basic Identifiers - ALWAYS EDITABLE */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center space-x-1.5 border-b border-slate-200 pb-1.5">
-              <Building2 className="w-4 h-4 text-blue-600" />
+            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-600 flex items-center space-x-1.5 border-b border-neutral-200 pb-1.5">
+              <Building2 className="w-4 h-4 text-neutral-900" />
               <span>1. Host Facility & Organization</span>
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1">
-                  Location / Workplace Name <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-neutral-800 mb-1">
+                  Location / Workplace Name <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -245,13 +245,13 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   placeholder="e.g. Puducherry Central Tech Hub"
                   value={locationName}
                   onChange={(e) => setLocationName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1">
-                  Company / Host Organization <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-neutral-800 mb-1">
+                  Company / Host Organization <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -259,14 +259,14 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   placeholder="e.g. Acme Technologies Ltd"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-800 mb-1">
-                Full Physical Workplace Address <span className="text-rose-500">*</span>
+              <label className="block text-xs font-semibold text-neutral-800 mb-1">
+                Full Physical Workplace Address <span className="text-neutral-700">*</span>
               </label>
               <textarea
                 required
@@ -274,27 +274,27 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 placeholder="Street address, Tech Park name, City, State, Postal Code"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-600"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
               />
             </div>
           </div>
 
           {/* Section 2: Interactive Geofence Map & Boundary Configuration */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center space-x-1.5">
-                <MapPin className="w-4 h-4 text-blue-600" />
+            <div className="flex items-center justify-between border-b border-neutral-200 pb-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-600 flex items-center space-x-1.5">
+                <MapPin className="w-4 h-4 text-neutral-900" />
                 <span>2. Geofence Perimeter & GPS Coordinates</span>
               </h4>
               {isLocked && (
-                <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full flex items-center space-x-1">
-                  <Lock className="w-3 h-3 text-amber-600" />
+                <span className="text-[10px] font-bold text-neutral-800 bg-neutral-100 border border-neutral-300 px-2 py-0.5 rounded-full flex items-center space-x-1">
+                  <Lock className="w-3 h-3 text-neutral-900" />
                   <span>Area Locked</span>
                 </span>
               )}
             </div>
 
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-neutral-500">
               {isLocked
                 ? 'This circular geofence boundary is permanently locked. The GPS centerpoint and perimeter radius cannot be altered.'
                 : 'Click anywhere on the map or drag the blue pin to position the geofence centerpoint. Use the radius controls below to define the allowed perimeter area.'}
@@ -320,11 +320,11 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
             />
 
             {/* Geofence Radius Slider & Presets */}
-            <div className={`p-3.5 rounded-xl border space-y-2.5 ${isLocked ? 'bg-amber-50/40 border-amber-200' : 'bg-slate-50 border-slate-200'}`}>
+            <div className={`p-3.5 rounded-xl border space-y-2.5 ${isLocked ? 'bg-neutral-50/40 border-neutral-200' : 'bg-neutral-50 border-neutral-200'}`}>
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                  {isLocked && <Lock className="w-3.5 h-3.5 text-amber-600" />}
-                  <span>Geofence Radius Perimeter: <span className="font-mono text-blue-600">{geofenceRadiusMeters} meters</span></span>
+                <label className="text-xs font-bold text-neutral-800 flex items-center space-x-1.5">
+                  {isLocked && <Lock className="w-3.5 h-3.5 text-neutral-900" />}
+                  <span>Geofence Radius Perimeter: <span className="font-mono text-neutral-900">{geofenceRadiusMeters} meters</span></span>
                 </label>
                 <div className="flex items-center space-x-1">
                   <input
@@ -335,9 +335,9 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                     disabled={isLocked}
                     value={geofenceRadiusMeters}
                     onChange={(e) => setGeofenceRadiusMeters(Math.max(20, Math.min(5000, Number(e.target.value))))}
-                    className="w-20 px-2 py-1 text-xs text-right font-mono font-bold rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-600 disabled:bg-slate-100 disabled:text-slate-500"
+                    className="w-20 px-2 py-1 text-xs text-right font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500"
                   />
-                  <span className="text-xs text-slate-500 font-semibold">m</span>
+                  <span className="text-xs text-neutral-500 font-semibold">m</span>
                 </div>
               </div>
 
@@ -350,12 +350,12 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 disabled={isLocked}
                 value={geofenceRadiusMeters}
                 onChange={(e) => setGeofenceRadiusMeters(Number(e.target.value))}
-                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                className="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-neutral-900 disabled:cursor-not-allowed"
               />
 
               {/* Presets */}
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[11px] text-slate-500 font-medium">Quick Presets:</span>
+                <span className="text-[11px] text-neutral-500 font-medium">Quick Presets:</span>
                 {RADIUS_PRESETS.map((preset) => (
                   <button
                     key={preset}
@@ -364,8 +364,8 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                     onClick={() => setGeofenceRadiusMeters(preset)}
                     className={`px-2 py-0.5 text-[11px] rounded font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       geofenceRadiusMeters === preset
-                        ? 'bg-blue-600 text-white border-blue-600 font-bold'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        ? 'bg-neutral-900 text-white border-neutral-900 font-bold'
+                        : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100'
                     }`}
                   >
                     {preset}m
@@ -377,8 +377,8 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
             {/* Manual Lat/Lng Inputs */}
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1 flex items-center space-x-1">
-                  {isLocked && <Lock className="w-3 h-3 text-amber-600" />}
+                <label className="block text-[11px] font-semibold text-neutral-600 mb-1 flex items-center space-x-1">
+                  {isLocked && <Lock className="w-3 h-3 text-neutral-900" />}
                   <span>Latitude (-90° to +90°)</span>
                 </label>
                 <input
@@ -388,13 +388,13 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   disabled={isLocked}
                   value={latitude}
                   onChange={(e) => setLatitude(Number(e.target.value))}
-                  className="w-full px-3 py-1.5 text-xs font-mono font-bold rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-600 disabled:bg-slate-100 disabled:text-slate-500"
+                  className="w-full px-3 py-1.5 text-xs font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1 flex items-center space-x-1">
-                  {isLocked && <Lock className="w-3 h-3 text-amber-600" />}
+                <label className="block text-[11px] font-semibold text-neutral-600 mb-1 flex items-center space-x-1">
+                  {isLocked && <Lock className="w-3 h-3 text-neutral-900" />}
                   <span>Longitude (-180° to +180°)</span>
                 </label>
                 <input
@@ -404,7 +404,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   disabled={isLocked}
                   value={longitude}
                   onChange={(e) => setLongitude(Number(e.target.value))}
-                  className="w-full px-3 py-1.5 text-xs font-mono font-bold rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-600 disabled:bg-slate-100 disabled:text-slate-500"
+                  className="w-full px-3 py-1.5 text-xs font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500"
                 />
               </div>
             </div>
@@ -412,15 +412,15 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
 
           {/* Section 3: Monitoring Hours & Internship Duration - ALWAYS EDITABLE */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center space-x-1.5 border-b border-slate-200 pb-1.5">
-              <Clock className="w-4 h-4 text-blue-600" />
+            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-600 flex items-center space-x-1.5 border-b border-neutral-200 pb-1.5">
+              <Clock className="w-4 h-4 text-neutral-900" />
               <span>3. Monitoring Schedule & Working Hours</span>
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1 flex items-center space-x-1">
-                  <Clock className="w-3.5 h-3.5 text-slate-500" />
+                <label className="block text-xs font-semibold text-neutral-800 mb-1 flex items-center space-x-1">
+                  <Clock className="w-3.5 h-3.5 text-neutral-500" />
                   <span>Monitoring Start Time (Daily)</span>
                 </label>
                 <input
@@ -428,13 +428,13 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   required
                   value={monitoringStartTime}
                   onChange={(e) => setMonitoringStartTime(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-mono font-semibold focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-mono font-semibold focus:outline-none focus:border-neutral-900"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1 flex items-center space-x-1">
-                  <Clock className="w-3.5 h-3.5 text-slate-500" />
+                <label className="block text-xs font-semibold text-neutral-800 mb-1 flex items-center space-x-1">
+                  <Clock className="w-3.5 h-3.5 text-neutral-500" />
                   <span>Monitoring End Time (Daily)</span>
                 </label>
                 <input
@@ -442,15 +442,15 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   required
                   value={monitoringEndTime}
                   onChange={(e) => setMonitoringEndTime(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-mono font-semibold focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-mono font-semibold focus:outline-none focus:border-neutral-900"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1 flex items-center space-x-1">
-                  <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <label className="block text-xs font-semibold text-neutral-800 mb-1 flex items-center space-x-1">
+                  <Calendar className="w-3.5 h-3.5 text-neutral-500" />
                   <span>Internship Term Start</span>
                 </label>
                 <input
@@ -458,13 +458,13 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   required
                   value={internshipStartDate}
                   onChange={(e) => setInternshipStartDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-medium focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-medium focus:outline-none focus:border-neutral-900"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1 flex items-center space-x-1">
-                  <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <label className="block text-xs font-semibold text-neutral-800 mb-1 flex items-center space-x-1">
+                  <Calendar className="w-3.5 h-3.5 text-neutral-500" />
                   <span>Internship Term Concludes</span>
                 </label>
                 <input
@@ -472,7 +472,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   required
                   value={internshipEndDate}
                   onChange={(e) => setInternshipEndDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-medium focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-medium focus:outline-none focus:border-neutral-900"
                 />
               </div>
             </div>
@@ -480,20 +480,20 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
 
           {/* Section 4: Department & Status Governance - ALWAYS EDITABLE */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center space-x-1.5 border-b border-slate-200 pb-1.5">
-              <ShieldCheck className="w-4 h-4 text-blue-600" />
+            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-600 flex items-center space-x-1.5 border-b border-neutral-200 pb-1.5">
+              <ShieldCheck className="w-4 h-4 text-neutral-900" />
               <span>4. Department Assignment & Status</span>
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                <label className="block text-xs font-semibold text-neutral-800 mb-1">
                   Department Allocation
                 </label>
                 <select
                   value={departmentCode}
                   onChange={(e) => setDepartmentCode(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-semibold focus:outline-none focus:border-neutral-900"
                 >
                   {DEPARTMENTS.map((dept) => (
                     <option key={dept} value={dept}>
@@ -504,13 +504,13 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                <label className="block text-xs font-semibold text-neutral-800 mb-1">
                   Location Operational Status
                 </label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-semibold focus:outline-none focus:border-neutral-900"
                 >
                   <option value="active">Active (Permits Check-Ins)</option>
                   <option value="pending_approval">Pending HOD Approval</option>
@@ -521,19 +521,19 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
           </div>
 
           {/* Modal Footer */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-end space-x-3">
+          <div className="pt-4 border-t border-neutral-200 flex items-center justify-end space-x-3">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition-all"
+              className="px-4 py-2 text-xs font-semibold rounded-xl border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 transition-all"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-bold rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-all flex items-center space-x-1.5 shadow-xs"
+              className="px-5 py-2 text-xs font-bold rounded-xl bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-50 transition-all flex items-center space-x-1.5 shadow-xs"
             >
               {isSubmitting ? (
                 <span>Saving Location...</span>

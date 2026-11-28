@@ -45,31 +45,31 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-900">
-          <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-slate-200 shadow-md text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+        <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-6 text-neutral-900">
+          <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-neutral-200 shadow-md text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-neutral-50 text-neutral-900 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900">Something went wrong</h2>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <h2 className="text-lg font-bold text-neutral-900">Something went wrong</h2>
+            <p className="text-xs text-neutral-500 leading-relaxed">
               An unexpected error occurred while rendering this view.
             </p>
             {this.state.error && (
-              <div className="p-3 bg-slate-50 rounded-xl text-left border border-slate-200 overflow-x-auto text-[11px] text-rose-700 font-mono">
+              <div className="p-3 bg-neutral-50 rounded-xl text-left border border-neutral-200 overflow-x-auto text-[11px] text-neutral-800 font-mono">
                 {this.state.error.message || String(this.state.error)}
               </div>
             )}
             <div className="pt-2 flex items-center justify-center space-x-3">
               <button
                 onClick={this.handleReload}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all"
+                className="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Reload Page</span>
               </button>
               <button
                 onClick={this.handleClearAndReset}
-                className="px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all"
+                className="px-4 py-2 border border-neutral-200 hover:bg-neutral-100 text-neutral-700 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Return to Login</span>

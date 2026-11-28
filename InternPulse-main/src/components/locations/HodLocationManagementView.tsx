@@ -247,14 +247,14 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
     <div className="space-y-6">
       {/* Action Notification Toast */}
       {actionSuccessMessage && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-xs animate-in fade-in duration-200">
+        <div className="p-4 bg-neutral-50 border border-neutral-200 text-neutral-900 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-xs animate-in fade-in duration-200">
           <div className="flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-neutral-900 shrink-0" />
             <span>{actionSuccessMessage}</span>
           </div>
           <button
             onClick={() => setActionSuccessMessage(null)}
-            className="text-emerald-700 hover:text-emerald-900 font-bold ml-2"
+            className="text-neutral-800 hover:text-neutral-900 font-bold ml-2"
           >
             ✕
           </button>
@@ -262,14 +262,14 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
       )}
 
       {actionErrorMessage && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-900 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-xs animate-in fade-in duration-200">
+        <div className="p-4 bg-neutral-50 border border-neutral-200 text-neutral-900 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-xs animate-in fade-in duration-200">
           <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-neutral-900 shrink-0" />
             <span>{actionErrorMessage}</span>
           </div>
           <button
             onClick={() => setActionErrorMessage(null)}
-            className="text-rose-700 hover:text-rose-900 font-bold ml-2"
+            className="text-neutral-800 hover:text-neutral-900 font-bold ml-2"
           >
             ✕
           </button>
@@ -277,12 +277,12 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
       )}
 
       {/* Clean Header */}
-      <div className="bg-white rounded-xl p-5 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl p-5 border border-neutral-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-neutral-900">
             Internship Locations
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-neutral-500 mt-0.5">
             Manage campus and internship check-in locations and GPS radius.
           </p>
         </div>
@@ -291,7 +291,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
           {hasDummyLocations && (
             <button
               onClick={handleRemoveDummyLocations}
-              className="px-3.5 py-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl hover:bg-rose-100 text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-xs"
+              className="px-3.5 py-2 bg-neutral-50 text-neutral-800 border border-neutral-200 rounded-xl hover:bg-neutral-100 text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-xs"
               title="Remove sample mock locations from view"
             >
               <Trash2 className="w-4 h-4" />
@@ -304,7 +304,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
               setEditingLocation(null);
               setIsFormModalOpen(true);
             }}
-            className="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 transition-all flex items-center space-x-1.5 shadow-xs"
+            className="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold rounded-xl hover:bg-neutral-800 transition-all flex items-center space-x-1.5 shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>Add Location</span>
@@ -314,51 +314,51 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
 
       {/* Clean Campus Location Card (SMVMCH) */}
       {permanentLocation && (
-        <div className="bg-white rounded-xl p-5 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="bg-white rounded-xl p-5 border border-neutral-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-50 text-neutral-800 border border-neutral-200">
                 Active Campus
               </span>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-neutral-400">
                 Default Institutional Location
               </span>
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-neutral-900">
                 {permanentLocation.locationName}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-neutral-500 mt-0.5">
                 {permanentLocation.address}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs pt-1 text-slate-600">
-              <span className="inline-flex items-center space-x-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
-                <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                <span className="font-mono text-slate-700">
+            <div className="flex flex-wrap items-center gap-3 text-xs pt-1 text-neutral-600">
+              <span className="inline-flex items-center space-x-1.5 bg-neutral-50 px-2.5 py-1 rounded-lg border border-neutral-200">
+                <MapPin className="w-3.5 h-3.5 text-neutral-900 shrink-0" />
+                <span className="font-mono text-neutral-700">
                   {permanentLocation.latitude.toFixed(6)}, {permanentLocation.longitude.toFixed(6)}
                 </span>
                 <a
                   href={permanentLocation.mapsUrl || 'https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ml-1 text-blue-600 hover:underline font-medium inline-flex items-center space-x-0.5"
+                  className="ml-1 text-neutral-900 hover:underline font-medium inline-flex items-center space-x-0.5"
                 >
                   <span>Maps</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </span>
 
-              <span className="inline-flex items-center space-x-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Radius: <strong className="text-slate-900">{permanentLocation.geofenceRadiusMeters}m</strong></span>
+              <span className="inline-flex items-center space-x-1.5 bg-neutral-50 px-2.5 py-1 rounded-lg border border-neutral-200">
+                <ShieldCheck className="w-3.5 h-3.5 text-neutral-900 shrink-0" />
+                <span>Radius: <strong className="text-neutral-900">{permanentLocation.geofenceRadiusMeters}m</strong></span>
               </span>
 
-              <span className="inline-flex items-center space-x-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
-                <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                <span>Hours: <strong className="text-slate-900">{permanentLocation.monitoringStartTime.slice(0, 5)} – {permanentLocation.monitoringEndTime.slice(0, 5)}</strong></span>
+              <span className="inline-flex items-center space-x-1.5 bg-neutral-50 px-2.5 py-1 rounded-lg border border-neutral-200">
+                <Clock className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+                <span>Hours: <strong className="text-neutral-900">{permanentLocation.monitoringStartTime.slice(0, 5)} – {permanentLocation.monitoringEndTime.slice(0, 5)}</strong></span>
               </span>
             </div>
           </div>
@@ -366,7 +366,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
           <div className="flex flex-wrap lg:flex-col items-start lg:items-end gap-2 shrink-0">
             <button
               onClick={() => openRadiusModal(permanentLocation)}
-              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg flex items-center space-x-1.5"
+              className="px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs rounded-lg flex items-center space-x-1.5"
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Change Radius</span>
@@ -377,9 +377,9 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                 setSelectedLocation(permanentLocation);
                 setIsDetailsModalOpen(true);
               }}
-              className="px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 flex items-center space-x-1.5"
+              className="px-3.5 py-1.5 bg-white hover:bg-neutral-50 text-neutral-700 font-medium text-xs rounded-lg border border-neutral-200 flex items-center space-x-1.5"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+              <ExternalLink className="w-3.5 h-3.5 text-neutral-400" />
               <span>View Map &amp; Logs</span>
             </button>
           </div>
@@ -388,15 +388,15 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
 
       {/* Search & Additional Locations (shown only when other locations exist) */}
       {locations.filter(l => !l.isPermanentInstitutional).length > 0 && (
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="bg-white p-3.5 rounded-xl border border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-2.5" />
             <input
               type="text"
               placeholder="Search additional locations..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:border-blue-500"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 focus:outline-none focus:border-neutral-700"
             />
           </div>
 
@@ -404,7 +404,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700"
+              className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700"
             >
               <option value="All">All Statuses</option>
               <option value="active">Active</option>
@@ -419,7 +419,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                   setFilterStatus('All');
                   setFilterDept('All');
                 }}
-                className="text-xs font-medium px-2.5 py-1.5 text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50"
+                className="text-xs font-medium px-2.5 py-1.5 text-neutral-600 border border-neutral-200 rounded-lg hover:bg-neutral-50"
               >
                 Reset
               </button>
@@ -431,10 +431,10 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
       {/* Additional Locations Grid (excludes permanent SMVMCH card already shown above) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {locations.length === 0 ? (
-          <div className="col-span-2 p-10 text-center bg-white rounded-xl border border-dashed border-slate-200">
-            <MapPin className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-            <h3 className="font-semibold text-sm text-slate-900">No Locations Added Yet</h3>
-            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+          <div className="col-span-2 p-10 text-center bg-white rounded-xl border border-dashed border-neutral-200">
+            <MapPin className="w-8 h-8 text-neutral-900 mx-auto mb-2" />
+            <h3 className="font-semibold text-sm text-neutral-900">No Locations Added Yet</h3>
+            <p className="text-xs text-neutral-500 mt-1 max-w-md mx-auto">
               Add your first campus or internship location to enable GPS attendance check-in.
             </p>
             <button
@@ -442,7 +442,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                 setEditingLocation(null);
                 setIsFormModalOpen(true);
               }}
-              className="mt-4 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 inline-flex items-center space-x-1.5"
+              className="mt-4 px-4 py-2 bg-neutral-900 text-white text-xs font-semibold rounded-lg hover:bg-neutral-800 inline-flex items-center space-x-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Add Location</span>
@@ -459,7 +459,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
               <div
                 key={loc.id}
                 className={`bg-white rounded-2xl border p-5 shadow-xs transition-all flex flex-col justify-between space-y-4 ${
-                  isLocked ? 'border-amber-200 bg-amber-50/10' : 'border-slate-200 hover:border-[#24389C] hover:shadow-md'
+                  isLocked ? 'border-neutral-200 bg-neutral-50/10' : 'border-neutral-200 hover:border-[#24389C] hover:shadow-md'
                 }`}
               >
                 {/* Top Section */}
@@ -469,7 +469,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                       <div className="flex items-center space-x-2">
                         <h4 className="font-bold text-base text-[#1A1B22] leading-tight">{loc.locationName}</h4>
                       </div>
-                      <span className="text-xs font-semibold text-indigo-900 bg-indigo-50/70 px-2 py-0.5 rounded border border-indigo-100 inline-block mt-1">
+                      <span className="text-xs font-semibold text-neutral-900 bg-neutral-50/70 px-2 py-0.5 rounded border border-neutral-100 inline-block mt-1">
                         🏢 {loc.companyName}
                       </span>
                     </div>
@@ -478,23 +478,23 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                       <span
                         className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border ${
                           loc.status === 'active'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            ? 'bg-neutral-50 text-neutral-800 border-neutral-200'
                             : loc.status === 'pending_approval'
-                            ? 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-slate-100 text-slate-700 border-slate-300'
+                            ? 'bg-neutral-50 text-neutral-800 border-neutral-200'
+                            : 'bg-neutral-100 text-neutral-700 border-neutral-300'
                         }`}
                       >
                         {loc.status.replace('_', ' ')}
                       </span>
 
                       {loc.isPermanentInstitutional ? (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-900 border-emerald-300 flex items-center space-x-1">
-                          <Lock className="w-3 h-3 text-emerald-700" />
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-neutral-100 text-neutral-900 border-neutral-300 flex items-center space-x-1">
+                          <Lock className="w-3 h-3 text-neutral-800" />
                           <span>PERMANENT GEOFENCE</span>
                         </span>
                       ) : isLocked ? (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-amber-100 text-amber-900 border-amber-300 flex items-center space-x-1">
-                          <Lock className="w-3 h-3 text-amber-700" />
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-neutral-100 text-neutral-900 border-neutral-300 flex items-center space-x-1">
+                          <Lock className="w-3 h-3 text-neutral-800" />
                           <span>LOCKED</span>
                         </span>
                       ) : null}
@@ -505,12 +505,12 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
 
                   {/* Geofence & Timing Metadata Badges */}
                   <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-                    <div className="bg-[#FBF8FF] p-2.5 rounded-xl border border-slate-200">
+                    <div className="bg-[#FBF8FF] p-2.5 rounded-xl border border-neutral-200">
                       <span className="text-[10px] text-[#57657A] block font-semibold">Geofence Radius</span>
                       <span className="font-mono font-bold text-[#24389C]">{loc.geofenceRadiusMeters} meters</span>
                     </div>
 
-                    <div className="bg-[#FBF8FF] p-2.5 rounded-xl border border-slate-200">
+                    <div className="bg-[#FBF8FF] p-2.5 rounded-xl border border-neutral-200">
                       <span className="text-[10px] text-[#57657A] block font-semibold">Monitoring Hours</span>
                       <span className="font-mono font-bold text-[#1A1B22]">
                         {loc.monitoringStartTime.slice(0, 5)} - {loc.monitoringEndTime.slice(0, 5)}
@@ -538,12 +538,12 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                 </div>
 
                 {/* Bottom Action Buttons */}
-                <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div className="pt-3 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center space-x-1.5">
                     {isPending && (
                       <button
                         onClick={() => handleApprove(loc.id)}
-                        className="text-xs font-bold text-white bg-emerald-700 px-3 py-1.5 rounded-lg hover:bg-emerald-800 transition-all flex items-center space-x-1 shadow-xs"
+                        className="text-xs font-bold text-white bg-neutral-800 px-3 py-1.5 rounded-lg hover:bg-neutral-800 transition-all flex items-center space-x-1 shadow-xs"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Approve</span>
@@ -554,8 +554,8 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                       onClick={() => handleToggleStatus(loc.id)}
                       className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-all flex items-center space-x-1 ${
                         isActive
-                          ? 'border-amber-200 text-amber-800 bg-amber-50 hover:bg-amber-100'
-                          : 'border-emerald-200 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
+                          ? 'border-neutral-200 text-neutral-800 bg-neutral-50 hover:bg-neutral-100'
+                          : 'border-neutral-200 text-neutral-800 bg-neutral-50 hover:bg-neutral-100'
                       }`}
                     >
                       <Power className="w-3.5 h-3.5" />
@@ -566,10 +566,10 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                   <div className="flex items-center space-x-1.5">
                     <button
                       onClick={() => openRadiusModal(loc)}
-                      className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-300 hover:bg-emerald-100 transition-all flex items-center space-x-1"
+                      className="text-xs font-bold text-neutral-800 bg-neutral-50 px-2.5 py-1.5 rounded-lg border border-neutral-300 hover:bg-neutral-100 transition-all flex items-center space-x-1"
                       title="Adjust geofence radius perimeter"
                     >
-                      <Sliders className="w-3.5 h-3.5 text-emerald-600" />
+                      <Sliders className="w-3.5 h-3.5 text-neutral-900" />
                       <span>Radius ({loc.geofenceRadiusMeters}m)</span>
                     </button>
 
@@ -578,7 +578,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                         setSelectedLocation(loc);
                         setIsDetailsModalOpen(true);
                       }}
-                      className="text-xs font-semibold text-[#57657A] px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-[#EFEDF6] transition-all"
+                      className="text-xs font-semibold text-[#57657A] px-2.5 py-1.5 rounded-lg border border-neutral-200 hover:bg-[#EFEDF6] transition-all"
                     >
                       Details & Map
                     </button>
@@ -600,16 +600,16 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                         <button
                           onClick={() => handleLockLocation(loc.id, loc.locationName)}
                           title="Permanently lock this geofence perimeter"
-                          className="text-xs font-semibold text-slate-700 px-2 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-200 transition-all flex items-center space-x-1"
+                          className="text-xs font-semibold text-neutral-700 px-2 py-1.5 rounded-lg border border-neutral-300 bg-neutral-50 hover:bg-neutral-200 transition-all flex items-center space-x-1"
                         >
-                          <Lock className="w-3.5 h-3.5 text-amber-600" />
+                          <Lock className="w-3.5 h-3.5 text-neutral-900" />
                           <span>Lock</span>
                         </button>
 
                         <button
                           onClick={() => handleDeleteLocation(loc.id, loc.locationName)}
                           title="Delete this location"
-                          className="text-xs font-semibold text-rose-600 px-2 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 transition-all flex items-center space-x-1"
+                          className="text-xs font-semibold text-neutral-900 px-2 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50 transition-all flex items-center space-x-1"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Delete</span>
@@ -660,34 +660,34 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
       {/* Dedicated Radius Adjustment Modal for HOD Administrators */}
       {radiusModalLocation && (
         <div className="fixed inset-0 z-[1000] bg-black/60  flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-lg overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-neutral-200 shadow-lg overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-5 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
               <div className="flex items-center space-x-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                <div className="w-9 h-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center shadow-xs">
                   <Sliders className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-slate-900">Adjust Geofence Radius</h3>
-                  <p className="text-[11px] text-slate-500">
+                  <h3 className="font-bold text-base text-neutral-900">Adjust Geofence Radius</h3>
+                  <p className="text-[11px] text-neutral-500">
                     HOD Governance Perimeter Control (50m - 1000m)
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setRadiusModalLocation(null)}
-                className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 flex items-center justify-center transition-all"
+                className="w-8 h-8 rounded-lg border border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-100 flex items-center justify-center transition-all"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleUpdateRadius} className="p-5 space-y-4 text-xs">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1">
-                <div className="font-bold text-emerald-950 flex items-center space-x-1.5">
-                  <Lock className="w-3.5 h-3.5 text-emerald-700" />
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xl space-y-1">
+                <div className="font-bold text-neutral-950 flex items-center space-x-1.5">
+                  <Lock className="w-3.5 h-3.5 text-neutral-800" />
                   <span>{radiusModalLocation.locationName}</span>
                 </div>
-                <div className="text-[11px] text-emerald-800">
+                <div className="text-[11px] text-neutral-800">
                   Canonical Coordinates: <span className="font-mono font-bold">{radiusModalLocation.latitude.toFixed(7)}, {radiusModalLocation.longitude.toFixed(7)}</span> (Permanently Locked)
                 </div>
               </div>
@@ -695,8 +695,8 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
               {/* Radius Control */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-800">
-                    Geofence Radius Perimeter: <span className="font-mono text-emerald-700 text-sm">{newRadiusInput}m</span>
+                  <label className="font-bold text-neutral-800">
+                    Geofence Radius Perimeter: <span className="font-mono text-neutral-800 text-sm">{newRadiusInput}m</span>
                   </label>
                   <div className="flex items-center space-x-1">
                     <input
@@ -706,9 +706,9 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                       step="10"
                       value={newRadiusInput}
                       onChange={(e) => setNewRadiusInput(Math.max(50, Math.min(1000, Number(e.target.value))))}
-                      className="w-20 px-2 py-1 text-xs text-right font-mono font-bold rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-emerald-600"
+                      className="w-20 px-2 py-1 text-xs text-right font-mono font-bold rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
                     />
-                    <span className="text-slate-500 font-semibold">m</span>
+                    <span className="text-neutral-500 font-semibold">m</span>
                   </div>
                 </div>
 
@@ -719,12 +719,12 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                   step="25"
                   value={newRadiusInput}
                   onChange={(e) => setNewRadiusInput(Number(e.target.value))}
-                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                  className="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-neutral-900"
                 />
 
                 {/* Quick Presets */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[11px] text-slate-500 font-medium">Presets:</span>
+                  <span className="text-[11px] text-neutral-500 font-medium">Presets:</span>
                   {[50, 100, 150, 200, 300, 500, 1000].map((preset) => (
                     <button
                       key={preset}
@@ -732,8 +732,8 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                       onClick={() => setNewRadiusInput(preset)}
                       className={`px-2.5 py-0.5 text-[11px] rounded-lg font-medium border transition-colors ${
                         newRadiusInput === preset
-                          ? 'bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-neutral-900 text-white border-neutral-900 font-bold shadow-xs'
+                          : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100'
                       }`}
                     >
                       {preset}m
@@ -744,9 +744,9 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
 
               {/* Mandatory Change Reason */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-800 flex items-center justify-between">
-                  <span>Reason for Radius Adjustment <span className="text-rose-600">*</span></span>
-                  <span className="text-[10px] text-slate-400 font-normal">Minimum 5 characters</span>
+                <label className="font-bold text-neutral-800 flex items-center justify-between">
+                  <span>Reason for Radius Adjustment <span className="text-neutral-900">*</span></span>
+                  <span className="text-[10px] text-neutral-400 font-normal">Minimum 5 characters</span>
                 </label>
                 <textarea
                   required
@@ -754,23 +754,23 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
                   placeholder="e.g., Expanded perimeter to cover newly inaugurated hospital wing or block."
                   value={radiusChangeReason}
                   onChange={(e) => setRadiusChangeReason(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-emerald-600"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
                 />
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-2 border-t border-slate-200 flex items-center justify-end space-x-2">
+              <div className="pt-2 border-t border-neutral-200 flex items-center justify-end space-x-2">
                 <button
                   type="button"
                   onClick={() => setRadiusModalLocation(null)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold"
+                  className="px-3 py-1.5 rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-100 font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isAdjustingRadius || radiusChangeReason.trim().length < 5}
-                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  className="px-4 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white font-bold rounded-lg shadow-xs disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   {isAdjustingRadius ? 'Saving...' : 'Save Radius & Log Audit'}
                 </button>

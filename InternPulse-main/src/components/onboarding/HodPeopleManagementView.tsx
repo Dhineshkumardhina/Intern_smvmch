@@ -204,18 +204,18 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   return (
     <div className="space-y-6">
       {/* Header & Sub-tab Switcher */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-            <UserPlus className="w-4 h-4 text-blue-600" />
+          <h2 className="text-base font-bold text-neutral-900 flex items-center space-x-2">
+            <UserPlus className="w-4 h-4 text-neutral-900" />
             <span>Add Mentors &amp; Students ({defaultDept})</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-neutral-500 mt-0.5">
             Onboard faculty mentors and student interns directly into your department.
           </p>
         </div>
 
-        <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold self-start sm:self-auto">
+        <div className="flex bg-neutral-100 p-1 rounded-xl text-xs font-semibold self-start sm:self-auto">
           <button
             type="button"
             onClick={() => {
@@ -224,8 +224,8 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
             }}
             className={`px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
               activeSubTab === 'mentor'
-                ? 'bg-white text-blue-700 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-neutral-800 shadow-2xs'
+                : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -239,8 +239,8 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
             }}
             className={`px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
               activeSubTab === 'student'
-                ? 'bg-white text-blue-700 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-neutral-800 shadow-2xs'
+                : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
             <GraduationCap className="w-3.5 h-3.5" />
@@ -254,14 +254,14 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         <div
           className={`p-3.5 rounded-xl border text-xs flex items-center space-x-2.5 ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
+              ? 'bg-neutral-50 border-neutral-200 text-neutral-800'
+              : 'bg-neutral-50 border-neutral-200 text-neutral-800'
           }`}
         >
           {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-neutral-900 shrink-0" />
           ) : (
-            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-neutral-900 shrink-0" />
           )}
           <span className="font-medium">{feedback.text}</span>
         </div>
@@ -270,63 +270,63 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
       {/* Main Content: Form + Live List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Form */}
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+        <div className="lg:col-span-6 bg-white rounded-2xl border border-neutral-200/80 p-6 shadow-xs">
           {activeSubTab === 'mentor' ? (
             <form onSubmit={handleAddMentor} className="space-y-4 text-xs">
-              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-3">
                 New Faculty Mentor Details
               </h3>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Full Name <span className="text-rose-500">*</span>
+                <label className="block font-semibold text-neutral-700 mb-1">
+                  Full Name <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="text"
                   value={mentorName}
                   onChange={e => setMentorName(e.target.value)}
                   placeholder="e.g. Prof. Anitha Kumar"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Institutional Email <span className="text-rose-500">*</span>
+                <label className="block font-semibold text-neutral-700 mb-1">
+                  Institutional Email <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
-                  <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                  <Mail className="w-3.5 h-3.5 text-neutral-400 absolute left-3.5 top-3" />
                   <input
                     type="email"
                     value={mentorEmail}
                     onChange={e => setMentorEmail(e.target.value)}
                     placeholder="e.g. anitha.mentor@smvec.ac.in"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Login Password <span className="text-rose-500">*</span>
+                <label className="block font-semibold text-neutral-700 mb-1">
+                  Login Password <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
-                  <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                  <Lock className="w-3.5 h-3.5 text-neutral-400 absolute left-3.5 top-3" />
                   <input
                     type={showMentorPassword ? 'text' : 'password'}
                     value={mentorPassword}
                     onChange={e => setMentorPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
                     minLength={6}
-                    className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                    className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowMentorPassword(!showMentorPassword)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3 top-2.5 text-neutral-400 hover:text-neutral-600"
                   >
                     {showMentorPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -335,29 +335,29 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-neutral-700 mb-1">
                     Mentor ID (optional)
                   </label>
                   <div className="relative">
-                    <Hash className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                    <Hash className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-3" />
                     <input
                       type="text"
                       value={mentorId}
                       onChange={e => setMentorId(e.target.value)}
                       placeholder={`MENTOR_${mentorDept}_01`}
-                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-neutral-700 mb-1">
                     Department
                   </label>
                   <select
                     value={mentorDept}
                     onChange={e => setMentorDept(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
                   >
                     {DEFAULT_DEPARTMENTS.map(d => (
                       <option key={d.code} value={d.code}>
@@ -370,7 +370,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-neutral-700 mb-1">
                     Designation
                   </label>
                   <input
@@ -378,12 +378,12 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     value={mentorDesignation}
                     onChange={e => setMentorDesignation(e.target.value)}
                     placeholder="Assistant Professor"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-neutral-700 mb-1">
                     Max Students
                   </label>
                   <input
@@ -392,7 +392,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     max={100}
                     value={mentorCapacity}
                     onChange={e => setMentorCapacity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                   />
                 </div>
               </div>
@@ -400,7 +400,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               <button
                 type="submit"
                 disabled={isSaving}
-                className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
+                className="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>{isSaving ? 'Saving Mentor...' : 'Add Mentor'}</span>
@@ -408,33 +408,33 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
             </form>
           ) : (
             <form onSubmit={handleAddStudent} className="space-y-4 text-xs">
-              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-3">
                 New Student Intern Details
               </h3>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Register Number <span className="text-rose-500">*</span>
+                  <label className="block font-semibold text-neutral-700 mb-1">
+                    Register Number <span className="text-neutral-700">*</span>
                   </label>
                   <input
                     type="text"
                     value={studentRegNo}
                     onChange={e => setStudentRegNo(e.target.value)}
                     placeholder="e.g. 23CSEBS001"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600 uppercase"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900 uppercase"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-neutral-700 mb-1">
                     Academic Year
                   </label>
                   <select
                     value={studentYear}
                     onChange={e => setStudentYear(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
                   >
                     <option value="1st Year">1st Year</option>
                     <option value="2nd Year">2nd Year</option>
@@ -445,53 +445,53 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Student Full Name <span className="text-rose-500">*</span>
+                <label className="block font-semibold text-neutral-700 mb-1">
+                  Student Full Name <span className="text-neutral-700">*</span>
                 </label>
                 <input
                   type="text"
                   value={studentName}
                   onChange={e => setStudentName(e.target.value)}
                   placeholder="e.g. Dhinesh Kumar R"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Email <span className="text-rose-500">*</span>
+                  <label className="block font-semibold text-neutral-700 mb-1">
+                    Email <span className="text-neutral-700">*</span>
                   </label>
                   <input
                     type="email"
                     value={studentEmail}
                     onChange={e => setStudentEmail(e.target.value)}
                     placeholder="student@smvec.ac.in"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Login Password <span className="text-rose-500">*</span>
+                  <label className="block font-semibold text-neutral-700 mb-1">
+                    Login Password <span className="text-neutral-700">*</span>
                   </label>
                   <div className="relative">
-                    <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                    <Lock className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-3" />
                     <input
                       type={showStudentPassword ? 'text' : 'password'}
                       value={studentPassword}
                       onChange={e => setStudentPassword(e.target.value)}
                       placeholder="Min 6 chars"
                       minLength={6}
-                      className="w-full pl-8 pr-8 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                      className="w-full pl-8 pr-8 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowStudentPassword(!showStudentPassword)}
-                      className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                      className="absolute right-2.5 top-2.5 text-neutral-400 hover:text-neutral-600"
                     >
                       {showStudentPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
@@ -500,30 +500,30 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-neutral-700 mb-1">
                   Phone
                 </label>
                 <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                  <Phone className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-3" />
                   <input
                     type="tel"
                     value={studentPhone}
                     onChange={e => setStudentPhone(e.target.value)}
                     placeholder="+91 98400 00000"
-                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-neutral-700 mb-1">
                     Department
                   </label>
                   <select
                     value={studentDept}
                     onChange={e => setStudentDept(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
                   >
                     {DEFAULT_DEPARTMENTS.map(d => (
                       <option key={d.code} value={d.code}>
@@ -534,13 +534,13 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-neutral-700 mb-1">
                     Assign Mentor
                   </label>
                   <select
                     value={assignedMentorId}
                     onChange={e => setAssignedMentorId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900"
                   >
                     <option value="">-- Unassigned --</option>
                     {departmentMentors.map(m => (
@@ -554,33 +554,33 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-neutral-700 mb-1">
                     Host Organization
                   </label>
                   <div className="relative">
-                    <Building2 className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                    <Building2 className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-3" />
                     <input
                       type="text"
                       value={studentCompany}
                       onChange={e => setStudentCompany(e.target.value)}
                       placeholder="SMVMCH"
-                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-neutral-700 mb-1">
                     Internship Role
                   </label>
                   <div className="relative">
-                    <Briefcase className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                    <Briefcase className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-3" />
                     <input
                       type="text"
                       value={studentRole}
                       onChange={e => setStudentRole(e.target.value)}
                       placeholder="Intern"
-                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600"
+                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-neutral-900"
                     />
                   </div>
                 </div>
@@ -589,7 +589,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               <button
                 type="submit"
                 disabled={isSaving}
-                className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
+                className="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
               >
                 <GraduationCap className="w-4 h-4" />
                 <span>{isSaving ? 'Saving Student...' : 'Add Student'}</span>
@@ -599,15 +599,15 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         </div>
 
         {/* Right: Current Added Mentors / Students List */}
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+        <div className="lg:col-span-6 bg-white rounded-2xl border border-neutral-200/80 p-6 shadow-xs">
           {activeSubTab === 'mentor' ? (
             <div>
-              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3 mb-4">
+              <h3 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-3 mb-4">
                 Department Mentors ({departmentMentors.length})
               </h3>
               {departmentMentors.length === 0 ? (
-                <div className="text-center py-12 text-xs text-slate-400">
-                  <Users className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                <div className="text-center py-12 text-xs text-neutral-400">
+                  <Users className="w-8 h-8 mx-auto mb-2 text-neutral-300" />
                   No mentors added yet. Use the form on the left to add your first mentor.
                 </div>
               ) : (
@@ -615,15 +615,15 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   {departmentMentors.map(m => (
                     <div
                       key={m.id}
-                      className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 flex items-center justify-between text-xs"
+                      className="p-3 rounded-xl border border-neutral-200/80 bg-neutral-50/50 flex items-center justify-between text-xs"
                     >
                       <div>
-                        <div className="font-semibold text-slate-900">{m.name}</div>
-                        <div className="text-slate-500">
+                        <div className="font-semibold text-neutral-900">{m.name}</div>
+                        <div className="text-neutral-500">
                           {m.email} • <span className="font-mono text-[11px]">{m.id}</span>
                         </div>
                       </div>
-                      <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold text-[11px]">
+                      <span className="px-2.5 py-1 rounded-lg bg-neutral-50 text-neutral-800 font-semibold text-[11px]">
                         {m.assignedStudentsCount}/{m.capacity} students
                       </span>
                     </div>
@@ -633,12 +633,12 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
             </div>
           ) : (
             <div>
-              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3 mb-4">
+              <h3 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-3 mb-4">
                 Department Students ({departmentStudents.length})
               </h3>
               {departmentStudents.length === 0 ? (
-                <div className="text-center py-12 text-xs text-slate-400">
-                  <GraduationCap className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                <div className="text-center py-12 text-xs text-neutral-400">
+                  <GraduationCap className="w-8 h-8 mx-auto mb-2 text-neutral-300" />
                   No students added yet. Use the form on the left to add your first student.
                 </div>
               ) : (
@@ -646,18 +646,18 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   {departmentStudents.map(s => (
                     <div
                       key={s.studentId}
-                      className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 flex items-center justify-between text-xs"
+                      className="p-3 rounded-xl border border-neutral-200/80 bg-neutral-50/50 flex items-center justify-between text-xs"
                     >
                       <div>
-                        <div className="font-semibold text-slate-900">
+                        <div className="font-semibold text-neutral-900">
                           {s.studentName}{' '}
-                          <span className="font-mono text-[11px] text-slate-500">({s.studentId})</span>
+                          <span className="font-mono text-[11px] text-neutral-500">({s.studentId})</span>
                         </div>
-                        <div className="text-slate-500">
+                        <div className="text-neutral-500">
                           {s.year || s.academicYear} • {s.company || 'SMVMCH'} • Mentor: {s.mentor || 'Unassigned'}
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                      <span className="px-2 py-0.5 rounded bg-neutral-50 text-neutral-800 font-semibold text-[11px]">
                         {s.departmentCode}
                       </span>
                     </div>

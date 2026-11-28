@@ -130,22 +130,22 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         </div>
 
         {/* Registration Card */}
-        <div className="bg-white rounded-xl p-8 border border-slate-200 shadow-md">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
+        <div className="bg-white rounded-xl p-8 border border-neutral-200 shadow-md">
+          <div className="flex items-center justify-between border-b border-neutral-200 pb-4 mb-6">
             <div>
               <h2 className="text-xl font-bold text-[#1A1B22]">Student Registration</h2>
               <p className="text-xs text-[#57657A] mt-0.5">
                 Create your student account to register your internship and log daily progress
               </p>
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-800 bg-neutral-50 px-3 py-1 rounded-full border border-neutral-200">
               Student Portal Only
             </span>
           </div>
 
           {error && (
-            <div className="mb-6 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center space-x-2.5">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div className="mb-6 p-3.5 rounded-2xl bg-neutral-50 border border-neutral-200 text-neutral-800 text-xs flex items-center space-x-2.5">
+              <AlertTriangle className="w-4 h-4 text-neutral-900 shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -155,7 +155,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  Full Name <span className="text-rose-500">*</span>
+                  Full Name <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
                   <User className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -164,7 +164,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Arunmozhi Varman"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -172,7 +172,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  Student ID / Roll Number <span className="text-rose-500">*</span>
+                  Student ID / Roll Number <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
                   <GraduationCap className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -181,7 +181,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={studentId}
                     onChange={(e) => setStudentId(e.target.value)}
                     placeholder="e.g. 23IT001"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs uppercase bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs uppercase bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -192,7 +192,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  Email Address <span className="text-rose-500">*</span>
+                  Email Address <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -201,7 +201,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="student@smvec.ac.in"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -209,7 +209,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  Phone Number <span className="text-rose-500">*</span>
+                  Phone Number <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -218,7 +218,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -229,12 +229,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  Academic Year <span className="text-rose-500">*</span>
+                  Academic Year <span className="text-neutral-700">*</span>
                 </label>
                 <select
                   value={academicYear}
                   onChange={(e) => setAcademicYear(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF] font-medium"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF] font-medium"
                   required
                 >
                   <option value="">Select Academic Year ▼</option>
@@ -248,12 +248,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  Department <span className="text-rose-500">*</span>
+                  Department <span className="text-neutral-700">*</span>
                 </label>
                 <select
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF] font-medium truncate"
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF] font-medium truncate"
                   required
                 >
                   <option value="">Select Department ▼</option>
@@ -278,7 +278,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   value={COLLEGE_NAME}
                   readOnly
                   disabled
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#EFEDF6] text-[#1A1B22] font-semibold text-xs cursor-not-allowed select-none"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 bg-[#EFEDF6] text-[#1A1B22] font-semibold text-xs cursor-not-allowed select-none"
                 />
               </div>
             </div>
@@ -287,7 +287,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  Password <span className="text-rose-500">*</span>
+                  Password <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -296,7 +296,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min 6 characters"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                   <button
@@ -311,7 +311,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  Confirm Password <span className="text-rose-500">*</span>
+                  Confirm Password <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -320,7 +320,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                   <button
@@ -335,8 +335,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             </div>
 
             {/* Note regarding Mentor / HOD / Admin */}
-            <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-xl text-indigo-900 flex items-start space-x-2 text-[11px]">
-              <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-neutral-50/70 border border-neutral-100 rounded-xl text-neutral-900 flex items-start space-x-2 text-[11px]">
+              <ShieldCheck className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />
               <p>
                 <strong>Faculty & Administrative Notice:</strong> Faculty Mentor, HOD, and Admin accounts are institutional accounts assigned directly by SMVEC Deanery and do not require public registration.
               </p>
@@ -362,7 +362,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           </form>
 
           {/* Return to Login */}
-          <div className="text-center mt-6 pt-4 border-t border-slate-200">
+          <div className="text-center mt-6 pt-4 border-t border-neutral-200">
             <p className="text-xs text-[#57657A]">
               Already have an account?{' '}
               <button

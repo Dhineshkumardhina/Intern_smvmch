@@ -403,7 +403,7 @@ export default function App() {
     return (
       <>
         {sessionExpiredNotice && (
-          <div className="bg-amber-500 text-white text-xs font-semibold px-4 py-2.5 text-center flex items-center justify-center space-x-2 shadow-sm">
+          <div className="bg-neutral-700 text-white text-xs font-semibold px-4 py-2.5 text-center flex items-center justify-center space-x-2 shadow-sm">
             <ShieldAlert className="w-4 h-4 shrink-0" />
             <span>{sessionExpiredNotice}</span>
           </div>
@@ -465,9 +465,9 @@ export default function App() {
   // AUTHENTICATED WORKSPACE (ROLE-PROTECTED LAYOUT)
   // ====================================================
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900 font-sans flex flex-col selection:bg-blue-100">
+    <div className="min-h-screen bg-neutral-50/70 text-neutral-900 font-sans flex flex-col selection:bg-neutral-100">
       {/* Top Institutional Header with Clean Controls */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
+      <header className="bg-white border-b border-neutral-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             
@@ -483,17 +483,17 @@ export default function App() {
 
               {/* Only Central Campus Admins can toggle between Department & Administration Views */}
               {currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin' || currentUser.role === 'platform_super_admin') && (
-                <nav className="hidden md:flex items-center bg-slate-100 p-1 rounded-xl space-x-1 ml-6 text-xs font-medium">
+                <nav className="hidden md:flex items-center bg-neutral-100 p-1 rounded-xl space-x-1 ml-6 text-xs font-medium">
                   <button
                     type="button"
                     onClick={() => navigateTo('/hod/dashboard')}
                     className={`px-3 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
                       currentRoute === '/hod/dashboard'
-                        ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white text-neutral-900 shadow-xs font-semibold'
+                        : 'text-neutral-600 hover:text-neutral-900'
                     }`}
                   >
-                    <LayoutDashboard className="w-3.5 h-3.5 text-blue-600" />
+                    <LayoutDashboard className="w-3.5 h-3.5 text-neutral-900" />
                     <span>Department Portal</span>
                   </button>
                   <button
@@ -501,11 +501,11 @@ export default function App() {
                     onClick={() => navigateTo('/admin/dashboard')}
                     className={`px-3 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
                       currentRoute === '/admin/dashboard'
-                        ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white text-neutral-900 shadow-xs font-semibold'
+                        : 'text-neutral-600 hover:text-neutral-900'
                     }`}
                   >
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600" />
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-neutral-900" />
                     <span>Campus Administration</span>
                   </button>
                 </nav>
@@ -515,18 +515,18 @@ export default function App() {
             {/* Right Header: Profile + Sign Out */}
             <div className="flex items-center space-x-3">
               {/* User Identity Chip */}
-              <div className="flex items-center space-x-2.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
-                <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+              <div className="flex items-center space-x-2.5 bg-neutral-50 px-3 py-1.5 rounded-xl border border-neutral-200 text-xs">
+                <div className="w-8 h-8 rounded-lg bg-neutral-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
                   {currentUser?.name?.slice(0, 1) || 'U'}
                 </div>
                 <div className="text-left hidden sm:block">
-                  <div className="font-semibold text-slate-900 leading-tight text-xs flex items-center space-x-1.5">
+                  <div className="font-semibold text-neutral-900 leading-tight text-xs flex items-center space-x-1.5">
                     <span className="truncate max-w-[140px]">{currentUser?.name}</span>
-                    <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded">
+                    <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 bg-neutral-50 text-neutral-800 border border-neutral-200 rounded">
                       {currentUser?.role === 'hod' ? 'HOD' : currentUser?.role === 'mentor' ? 'Mentor' : currentUser?.role === 'student' ? 'Student' : 'Admin'}
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-500 font-medium truncate mt-0.5">
+                  <div className="text-[10px] text-neutral-500 font-medium truncate mt-0.5">
                     {currentUser?.departmentCode || currentUser?.dept || 'SMVEC'}
                   </div>
                 </div>
@@ -536,7 +536,7 @@ export default function App() {
               <button
                 onClick={handleLogout}
                 title="Sign out of your account"
-                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 transition-all flex items-center space-x-1.5 text-xs font-semibold shadow-2xs"
+                className="px-3.5 py-2 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 hover:text-neutral-900 hover:border-neutral-200 text-neutral-600 transition-all flex items-center space-x-1.5 text-xs font-semibold shadow-2xs"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Sign Out</span>

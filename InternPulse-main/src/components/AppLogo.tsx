@@ -37,7 +37,7 @@ export const InternPulseMark: React.FC<{ className?: string; sizePx?: number }> 
            L 116 52 
            A 64 64 0 0 0 52 116 
            L 52 205" 
-        stroke="#1E3A8A" 
+        stroke="#171717" 
         strokeWidth="28" 
         strokeLinecap="round" 
         strokeLinejoin="round"
@@ -50,7 +50,7 @@ export const InternPulseMark: React.FC<{ className?: string; sizePx?: number }> 
            L 152 165 
            L 198 282 
            L 282 134" 
-        stroke="#1E3A8A" 
+        stroke="#171717" 
         strokeWidth="28" 
         strokeLinecap="round" 
         strokeLinejoin="round"
@@ -61,7 +61,7 @@ export const InternPulseMark: React.FC<{ className?: string; sizePx?: number }> 
         d="M 230 134 
            L 284 132 
            L 286 186" 
-        stroke="#1E3A8A" 
+        stroke="#171717" 
         strokeWidth="28" 
         strokeLinecap="round" 
         strokeLinejoin="round"

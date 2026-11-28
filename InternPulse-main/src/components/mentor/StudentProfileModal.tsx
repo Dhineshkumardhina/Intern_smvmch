@@ -28,12 +28,12 @@ interface StudentProfileModalProps {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; border: string; icon: any }> = {
-  onTrack: { label: 'On Track', bg: 'bg-emerald-50 text-emerald-800', border: 'border-emerald-200', icon: CheckCircle2 },
-  inProgress: { label: 'In Progress', bg: 'bg-indigo-50 text-indigo-800', border: 'border-indigo-200', icon: TrendingUp },
-  delayed: { label: 'Delayed', bg: 'bg-amber-50 text-amber-800', border: 'border-amber-200', icon: Clock },
-  blocked: { label: 'Blocked', bg: 'bg-rose-50 text-rose-800', border: 'border-rose-200', icon: AlertTriangle },
-  inactive: { label: 'Inactive', bg: 'bg-slate-100 text-slate-700', border: 'border-slate-300', icon: Clock },
-  completed: { label: 'Completed', bg: 'bg-teal-50 text-teal-800', border: 'border-teal-200', icon: CheckCircle2 },
+  onTrack: { label: 'On Track', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200', icon: CheckCircle2 },
+  inProgress: { label: 'In Progress', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200', icon: TrendingUp },
+  delayed: { label: 'Delayed', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200', icon: Clock },
+  blocked: { label: 'Blocked', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200', icon: AlertTriangle },
+  inactive: { label: 'Inactive', bg: 'bg-neutral-100 text-neutral-700', border: 'border-neutral-300', icon: Clock },
+  completed: { label: 'Completed', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200', icon: CheckCircle2 },
 };
 
 export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
@@ -52,7 +52,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
-      <div className="bg-white w-full max-w-2xl rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white w-full max-w-2xl rounded-xl shadow-lg border border-neutral-200 overflow-hidden flex flex-col max-h-[90vh]">
         
         {/* Header Banner */}
         <div className="p-6 bg-[#24389C] text-white flex items-start justify-between">
@@ -66,7 +66,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/20 text-white font-semibold">
                   {student.studentId}
                 </span>
-                <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isAccountActive ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-rose-500/20 text-rose-200 border border-rose-400/30'}`}>
+                <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isAccountActive ? 'bg-neutral-700/20 text-neutral-200 border border-neutral-500/30' : 'bg-neutral-700/20 text-neutral-200 border border-neutral-500/30'}`}>
                   {isAccountActive ? '● Active Account' : '○ Deactivated'}
                 </span>
               </div>
@@ -91,7 +91,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
           
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-3 gap-3">
-            <div className="p-3.5 rounded-2xl bg-[#FBF8FF] border border-slate-200">
+            <div className="p-3.5 rounded-2xl bg-[#FBF8FF] border border-neutral-200">
               <div className="text-[11px] text-[#57657A] font-medium">Internship Status</div>
               <div className="flex items-center space-x-1.5 mt-1 font-bold">
                 <StatusIcon className="w-4 h-4 text-[#24389C]" />
@@ -99,16 +99,16 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#FBF8FF] border border-slate-200">
+            <div className="p-3.5 rounded-2xl bg-[#FBF8FF] border border-neutral-200">
               <div className="text-[11px] text-[#57657A] font-medium">Progress Metric</div>
               <div className="text-sm font-bold mt-1 text-[#24389C]">
                 {student.progress}% Completed
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#FBF8FF] border border-slate-200">
+            <div className="p-3.5 rounded-2xl bg-[#FBF8FF] border border-neutral-200">
               <div className="text-[11px] text-[#57657A] font-medium">Hours Logged</div>
-              <div className="text-sm font-bold mt-1 text-emerald-700">
+              <div className="text-sm font-bold mt-1 text-neutral-800">
                 {student.hours} Hours
               </div>
             </div>
@@ -121,7 +121,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               <span>Contact & Student Profile</span>
             </h4>
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#FBF8FF] border border-slate-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#FBF8FF] border border-neutral-200">
               <div>
                 <span className="text-[#57657A] block text-[11px]">Email Address</span>
                 <div className="flex items-center space-x-1.5 mt-0.5 font-medium">
@@ -157,7 +157,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               <span>Internship Assignment & Work</span>
             </h4>
 
-            <div className="p-4 rounded-2xl bg-[#FBF8FF] border border-slate-200 space-y-3">
+            <div className="p-4 rounded-2xl bg-[#FBF8FF] border border-neutral-200 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <span className="text-[#57657A] block text-[11px]">Host Organization</span>
@@ -184,14 +184,14 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               </div>
 
               {/* Latest Logged Update */}
-              <div className="pt-2 border-t border-slate-200">
+              <div className="pt-2 border-t border-neutral-200">
                 <span className="text-[#57657A] font-medium block mb-1">Latest Logged Submission:</span>
-                <p className="p-3 bg-white rounded-xl border border-slate-200 text-xs">
+                <p className="p-3 bg-white rounded-xl border border-neutral-200 text-xs">
                   {student.work}
                 </p>
                 {student.blocker && (
-                  <div className="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold flex items-center space-x-2">
-                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <div className="mt-2 p-2.5 rounded-xl bg-neutral-50 border border-neutral-200 text-neutral-800 font-semibold flex items-center space-x-2">
+                    <AlertTriangle className="w-4 h-4 text-neutral-900 shrink-0" />
                     <span>Blocker Reported: {student.blocker}</span>
                   </div>
                 )}
@@ -200,23 +200,23 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
           </div>
 
           {/* Section 3: Mentor Governance Notice */}
-          <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-start space-x-2.5">
-            <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-            <div className="text-[11px] text-indigo-900 leading-relaxed">
+          <div className="p-3.5 rounded-2xl bg-neutral-50 border border-neutral-100 flex items-start space-x-2.5">
+            <ShieldCheck className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />
+            <div className="text-[11px] text-neutral-900 leading-relaxed">
               <strong>Authorized Faculty Oversight:</strong> You have authorization to manage this student because they are in your department (<strong>{student.dept}</strong>) or assigned to your mentorship cohort.
             </div>
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 bg-[#F4F2FA] border-t border-slate-200 flex items-center justify-between gap-3">
+        <div className="p-4 bg-[#F4F2FA] border-t border-neutral-200 flex items-center justify-between gap-3">
           {onToggleActivation && (
             <button
               onClick={() => onToggleActivation(student)}
               className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all border ${
                 isAccountActive
-                  ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  ? 'border-neutral-200 bg-neutral-50 text-neutral-800 hover:bg-neutral-100'
+                  : 'border-neutral-200 bg-neutral-50 text-neutral-800 hover:bg-neutral-100'
               }`}
             >
               <Power className="w-3.5 h-3.5" />

@@ -38,12 +38,12 @@ interface HodDashboardProps {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; border: string }> = {
-  onTrack: { label: 'On Track', bg: 'bg-emerald-50 text-emerald-700', border: 'border-emerald-200' },
-  inProgress: { label: 'In Progress', bg: 'bg-blue-50 text-blue-700', border: 'border-blue-200' },
-  delayed: { label: 'Delayed', bg: 'bg-amber-50 text-amber-700', border: 'border-amber-200' },
-  blocked: { label: 'Blocked', bg: 'bg-rose-50 text-rose-700', border: 'border-rose-200' },
-  inactive: { label: 'Inactive', bg: 'bg-slate-100 text-slate-700', border: 'border-slate-300' },
-  completed: { label: 'Completed', bg: 'bg-teal-50 text-teal-700', border: 'border-teal-200' },
+  onTrack: { label: 'On Track', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
+  inProgress: { label: 'In Progress', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
+  delayed: { label: 'Delayed', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
+  blocked: { label: 'Blocked', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
+  inactive: { label: 'Inactive', bg: 'bg-neutral-100 text-neutral-700', border: 'border-neutral-300' },
+  completed: { label: 'Completed', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
 };
 
 const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
@@ -161,12 +161,12 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
   return (
     <div className="space-y-6">
       {/* Clean Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-neutral-900">
             {departmentCode} Department
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-neutral-500 mt-0.5">
             {currentUser.name} • Head of Department
           </p>
         </div>
@@ -175,15 +175,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
           {departmentStudents.length > 0 && (
             <button
               onClick={() => setIsExportModalOpen(true)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center space-x-1.5"
+              className="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium flex items-center space-x-1.5"
             >
-              <Download className="w-3.5 h-3.5 text-slate-400" />
+              <Download className="w-3.5 h-3.5 text-neutral-400" />
               <span>Export</span>
             </button>
           )}
           <button
             onClick={() => setHodActiveTab('people')}
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center space-x-1.5"
+            className="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold flex items-center space-x-1.5"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>Add Mentor / Student</span>
@@ -205,15 +205,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('directory')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'directory'
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-neutral-900 text-white font-semibold'
+                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
                 <Users className="w-4 h-4 shrink-0" />
                 <span className="truncate">Directory</span>
               </div>
-              <span className={`text-[11px] ${hodActiveTab === 'directory' ? 'text-blue-100' : 'text-slate-400'}`}>
+              <span className={`text-[11px] ${hodActiveTab === 'directory' ? 'text-neutral-100' : 'text-neutral-400'}`}>
                 {departmentStudents.length}
               </span>
             </button>
@@ -224,15 +224,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('people')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'people'
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-neutral-900 text-white font-semibold'
+                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
                 <UserPlus className="w-4 h-4 shrink-0" />
                 <span className="truncate">Add Mentor / Student</span>
               </div>
-              <span className={`text-[11px] ${hodActiveTab === 'people' ? 'text-blue-100' : 'text-slate-400'}`}>
+              <span className={`text-[11px] ${hodActiveTab === 'people' ? 'text-neutral-100' : 'text-neutral-400'}`}>
                 {departmentMentors.length + departmentStudents.length}
               </span>
             </button>
@@ -243,15 +243,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('locations')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'locations'
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-neutral-900 text-white font-semibold'
+                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
                 <MapPin className="w-4 h-4 shrink-0" />
                 <span className="truncate">Locations</span>
               </div>
-              <span className={`text-[11px] ${hodActiveTab === 'locations' ? 'text-blue-100' : 'text-slate-400'}`}>
+              <span className={`text-[11px] ${hodActiveTab === 'locations' ? 'text-neutral-100' : 'text-neutral-400'}`}>
                 {locationCount}
               </span>
             </button>
@@ -262,15 +262,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('batches')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'batches'
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-neutral-900 text-white font-semibold'
+                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
                 <Layers className="w-4 h-4 shrink-0" />
                 <span className="truncate">Batches</span>
               </div>
-              <span className={`text-[11px] ${hodActiveTab === 'batches' ? 'text-blue-100' : 'text-slate-400'}`}>
+              <span className={`text-[11px] ${hodActiveTab === 'batches' ? 'text-neutral-100' : 'text-neutral-400'}`}>
                 {batches.length}
               </span>
             </button>
@@ -281,8 +281,8 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               onClick={() => setHodActiveTab('reports')}
               className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
                 hodActiveTab === 'reports'
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-neutral-900 text-white font-semibold'
+                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
@@ -317,76 +317,76 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
       {hodActiveTab === 'batches' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-              <span className="text-xs font-medium text-slate-500 block">Department Cohorts</span>
-              <div className="text-2xl font-bold text-slate-900 mt-1">{batches.length} Batches</div>
-              <p className="text-xs text-slate-400 mt-1">Academic Year 2025-2026</p>
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
+              <span className="text-xs font-medium text-neutral-500 block">Department Cohorts</span>
+              <div className="text-2xl font-bold text-neutral-900 mt-1">{batches.length} Batches</div>
+              <p className="text-xs text-neutral-400 mt-1">Academic Year 2025-2026</p>
             </div>
-            <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-              <span className="text-xs font-medium text-slate-500 block">Enrolled Interns</span>
-              <div className="text-2xl font-bold text-slate-900 mt-1">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
+              <span className="text-xs font-medium text-neutral-500 block">Enrolled Interns</span>
+              <div className="text-2xl font-bold text-neutral-900 mt-1">
                 {batches.reduce((sum, b) => sum + (b.enrolledStudentCount || 0), 0)} Students
               </div>
-              <p className="text-xs text-slate-400 mt-1">Active batch registrations</p>
+              <p className="text-xs text-neutral-400 mt-1">Active batch registrations</p>
             </div>
-            <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-              <span className="text-xs font-medium text-slate-500 block">Attendance Rate</span>
-              <div className="text-2xl font-bold text-emerald-700 mt-1">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
+              <span className="text-xs font-medium text-neutral-500 block">Attendance Rate</span>
+              <div className="text-2xl font-bold text-neutral-800 mt-1">
                 {departmentAnalytics ? `${departmentAnalytics.attendanceRate}%` : '100%'}
               </div>
-              <p className="text-xs text-slate-400 mt-1">Verified compliance</p>
+              <p className="text-xs text-neutral-400 mt-1">Verified compliance</p>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+          <div className="bg-white rounded-xl border border-neutral-200/80 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50/50">
               <div className="flex items-center space-x-2">
-                <Layers className="w-4 h-4 text-blue-600" />
-                <h3 className="font-bold text-sm text-slate-900">{departmentCode} Internship Cohorts</h3>
+                <Layers className="w-4 h-4 text-neutral-900" />
+                <h3 className="font-bold text-sm text-neutral-900">{departmentCode} Internship Cohorts</h3>
               </div>
-              <span className="text-xs text-slate-500 font-medium">
+              <span className="text-xs text-neutral-500 font-medium">
                 {batches.length} Registered Batches
               </span>
             </div>
 
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-neutral-100">
               {batches.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500">
+                <div className="p-8 text-center text-xs text-neutral-500">
                   No internship batches registered for this department.
                 </div>
               ) : (
                 batches.map((batch) => (
-                  <div key={batch.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors">
+                  <div key={batch.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-neutral-50/50 transition-colors">
                     <div className="space-y-1">
                       <div className="flex items-center space-x-2">
-                        <span className="font-bold text-sm text-slate-900">{batch.batchName}</span>
+                        <span className="font-bold text-sm text-neutral-900">{batch.batchName}</span>
                         <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border ${
                           batch.status === 'active'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-slate-100 text-slate-700 border-slate-300'
+                            ? 'bg-neutral-50 text-neutral-800 border-neutral-200'
+                            : 'bg-neutral-100 text-neutral-700 border-neutral-300'
                         }`}>
                           {batch.status}
                         </span>
-                        <span className="text-[10px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
+                        <span className="text-[10px] font-semibold bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded-md">
                           Term: {batch.termCode}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-neutral-500">
                         Academic Year: {batch.academicYear} • Semester {batch.semester}
                       </p>
-                      <div className="text-xs text-slate-400 flex items-center space-x-3 pt-0.5">
+                      <div className="text-xs text-neutral-400 flex items-center space-x-3 pt-0.5">
                         <span>Duration: {batch.startDate} to {batch.endDate}</span>
                       </div>
                     </div>
 
                     <div className="flex items-center space-x-4">
                       <div className="text-right">
-                        <div className="text-xs font-semibold text-slate-900">
+                        <div className="text-xs font-semibold text-neutral-900">
                           {batch.enrolledStudentCount} / {batch.maxCapacity || 60} Students
                         </div>
-                        <div className="w-28 bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1.5">
+                        <div className="w-28 bg-neutral-100 h-1.5 rounded-full overflow-hidden mt-1.5">
                           <div 
-                            className="h-full bg-blue-600 rounded-full" 
+                            className="h-full bg-neutral-900 rounded-full" 
                             style={{ width: `${Math.min(100, Math.round(((batch.enrolledStudentCount || 0) / (batch.maxCapacity || 60)) * 100))}%` }}
                           ></div>
                         </div>
@@ -403,21 +403,21 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
       {/* RENDER DEPARTMENT REPORTS & ANALYTICS VIEW WHEN ACTIVE */}
       {hodActiveTab === 'reports' && (
         <div className="space-y-6">
-          <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-100">
+          <div className="bg-white rounded-xl p-6 border border-neutral-200/80 shadow-xs space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-neutral-100">
               <div>
-                <h3 className="font-bold text-base text-slate-900 flex items-center space-x-2">
-                  <FileSpreadsheet className="w-5 h-5 text-blue-600" />
+                <h3 className="font-bold text-base text-neutral-900 flex items-center space-x-2">
+                  <FileSpreadsheet className="w-5 h-5 text-neutral-900" />
                   <span>{departmentCode} Department Performance & Compliance</span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-neutral-500 mt-0.5">
                   Analytical telemetry, mentor workload distribution, and attendance verification rate.
                 </p>
               </div>
 
               <button
                 onClick={() => setIsExportModalOpen(true)}
-                className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition shadow-xs flex items-center space-x-2 shrink-0"
+                className="px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition shadow-xs flex items-center space-x-2 shrink-0"
               >
                 <Download className="w-4 h-4" />
                 <span>Export Report (PDF • XLSX • CSV)</span>
@@ -426,60 +426,60 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
 
             {/* Department Summary Matrix */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-1">
-              <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50">
-                <span className="text-xs font-medium text-slate-500">Total Enrolled</span>
-                <p className="text-2xl font-bold text-slate-900 mt-1">{stats.totalStudents}</p>
-                <div className="text-[11px] text-emerald-700 mt-1">
+              <div className="p-4 rounded-xl border border-neutral-200/80 bg-neutral-50/50">
+                <span className="text-xs font-medium text-neutral-500">Total Enrolled</span>
+                <p className="text-2xl font-bold text-neutral-900 mt-1">{stats.totalStudents}</p>
+                <div className="text-[11px] text-neutral-800 mt-1">
                   {stats.active} Active • {stats.completed} Completed
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50">
-                <span className="text-xs font-medium text-slate-500">Faculty Mentors</span>
-                <p className="text-2xl font-bold text-slate-900 mt-1">{stats.totalMentors}</p>
-                <div className="text-[11px] text-slate-500 mt-1">
+              <div className="p-4 rounded-xl border border-neutral-200/80 bg-neutral-50/50">
+                <span className="text-xs font-medium text-neutral-500">Faculty Mentors</span>
+                <p className="text-2xl font-bold text-neutral-900 mt-1">{stats.totalMentors}</p>
+                <div className="text-[11px] text-neutral-500 mt-1">
                   Ratio: {stats.totalMentors > 0 ? (stats.totalStudents / stats.totalMentors).toFixed(1) : 0} students/guide
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50">
-                <span className="text-xs font-medium text-slate-500">Cohort Batches</span>
-                <p className="text-2xl font-bold text-slate-900 mt-1">{batches.length}</p>
-                <div className="text-[11px] text-blue-600 mt-1">Active terms</div>
+              <div className="p-4 rounded-xl border border-neutral-200/80 bg-neutral-50/50">
+                <span className="text-xs font-medium text-neutral-500">Cohort Batches</span>
+                <p className="text-2xl font-bold text-neutral-900 mt-1">{batches.length}</p>
+                <div className="text-[11px] text-neutral-900 mt-1">Active terms</div>
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50">
-                <span className="text-xs font-medium text-slate-500">At-Risk / Delayed</span>
-                <p className="text-2xl font-bold text-rose-700 mt-1">{stats.atRisk + stats.delayed}</p>
-                <div className="text-[11px] text-rose-600 mt-1">Follow-up needed</div>
+              <div className="p-4 rounded-xl border border-neutral-200/80 bg-neutral-50/50">
+                <span className="text-xs font-medium text-neutral-500">At-Risk / Delayed</span>
+                <p className="text-2xl font-bold text-neutral-800 mt-1">{stats.atRisk + stats.delayed}</p>
+                <div className="text-[11px] text-neutral-900 mt-1">Follow-up needed</div>
               </div>
             </div>
           </div>
 
           {/* Attendance & Compliance Overview */}
-          <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
+          <div className="bg-white rounded-xl p-5 border border-neutral-200/80 shadow-2xs space-y-3">
             <div>
-              <h4 className="font-semibold text-xs text-slate-800">
+              <h4 className="font-semibold text-xs text-neutral-800">
                 Attendance & Geofence Compliance
               </h4>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-lg">
-                <span className="text-xs text-slate-500">Geofence Compliance</span>
-                <p className="text-lg font-bold text-slate-900 mt-1">100%</p>
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200/80 rounded-lg">
+                <span className="text-xs text-neutral-500">Geofence Compliance</span>
+                <p className="text-lg font-bold text-neutral-900 mt-1">100%</p>
               </div>
-              <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-lg">
-                <span className="text-xs text-slate-500">Attendance Rate</span>
-                <p className="text-lg font-bold text-slate-900 mt-1">{departmentAnalytics ? `${departmentAnalytics.attendanceRate}%` : '100%'}</p>
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200/80 rounded-lg">
+                <span className="text-xs text-neutral-500">Attendance Rate</span>
+                <p className="text-lg font-bold text-neutral-900 mt-1">{departmentAnalytics ? `${departmentAnalytics.attendanceRate}%` : '100%'}</p>
               </div>
-              <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-lg">
-                <span className="text-xs text-slate-500">Verified Sessions</span>
-                <p className="text-lg font-bold text-slate-900 mt-1">{stats.totalStudents * 8}</p>
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200/80 rounded-lg">
+                <span className="text-xs text-neutral-500">Verified Sessions</span>
+                <p className="text-lg font-bold text-neutral-900 mt-1">{stats.totalStudents * 8}</p>
               </div>
-              <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-lg">
-                <span className="text-xs text-slate-500">Perimeter Breaches</span>
-                <p className="text-lg font-bold text-slate-900 mt-1">0</p>
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200/80 rounded-lg">
+                <span className="text-xs text-neutral-500">Perimeter Breaches</span>
+                <p className="text-lg font-bold text-neutral-900 mt-1">0</p>
               </div>
             </div>
           </div>
@@ -491,45 +491,45 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
         <>
           {/* Simple 4-Card Summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-white p-4 rounded-xl border border-slate-200">
-              <span className="text-xs text-slate-500 font-medium">Students</span>
-              <div className="text-2xl font-bold text-slate-900 mt-1">{stats.totalStudents}</div>
+            <div className="bg-white p-4 rounded-xl border border-neutral-200">
+              <span className="text-xs text-neutral-500 font-medium">Students</span>
+              <div className="text-2xl font-bold text-neutral-900 mt-1">{stats.totalStudents}</div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-slate-200">
-              <span className="text-xs text-slate-500 font-medium">Mentors</span>
-              <div className="text-2xl font-bold text-slate-900 mt-1">{stats.totalMentors}</div>
+            <div className="bg-white p-4 rounded-xl border border-neutral-200">
+              <span className="text-xs text-neutral-500 font-medium">Mentors</span>
+              <div className="text-2xl font-bold text-neutral-900 mt-1">{stats.totalMentors}</div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-slate-200">
-              <span className="text-xs text-slate-500 font-medium">Active Internships</span>
-              <div className="text-2xl font-bold text-emerald-600 mt-1">{stats.active}</div>
+            <div className="bg-white p-4 rounded-xl border border-neutral-200">
+              <span className="text-xs text-neutral-500 font-medium">Active Internships</span>
+              <div className="text-2xl font-bold text-neutral-900 mt-1">{stats.active}</div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-slate-200">
-              <span className="text-xs text-slate-500 font-medium">Avg Attendance</span>
-              <div className="text-2xl font-bold text-blue-600 mt-1">
+            <div className="bg-white p-4 rounded-xl border border-neutral-200">
+              <span className="text-xs text-neutral-500 font-medium">Avg Attendance</span>
+              <div className="text-2xl font-bold text-neutral-900 mt-1">
                 {stats.totalStudents === 0 ? '--' : `${attendanceMetrics.avgRate}%`}
               </div>
             </div>
           </div>
 
           {departmentStudents.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+            <div className="bg-white rounded-xl border border-neutral-200 p-10 text-center space-y-3">
+              <div className="w-12 h-12 rounded-full bg-neutral-50 text-neutral-900 flex items-center justify-center mx-auto">
                 <Users className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="text-base font-semibold text-neutral-900">
                 No students in {departmentCode} yet
               </h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
+              <p className="text-xs text-neutral-500 max-w-md mx-auto">
                 Start by adding your department&apos;s faculty mentors and student interns with their login credentials.
               </p>
               <div className="pt-2 flex items-center justify-center space-x-3">
                 <button
                   type="button"
                   onClick={() => setHodActiveTab('people')}
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center space-x-1.5"
+                  className="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center space-x-1.5"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>Add Mentor / Student</span>
@@ -537,9 +537,9 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsImportModalOpen(true)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center space-x-1.5"
+                  className="px-4 py-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium inline-flex items-center space-x-1.5"
                 >
-                  <Upload className="w-3.5 h-3.5 text-slate-400" />
+                  <Upload className="w-3.5 h-3.5 text-neutral-400" />
                   <span>Bulk Import CSV</span>
                 </button>
               </div>
@@ -547,15 +547,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
           ) : (
             <>
               {/* Clean Search & Filter Bar */}
-              <div className="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-white p-3.5 rounded-xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative flex-1 max-w-sm">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-2.5" />
                   <input
                     type="text"
                     placeholder="Search by name, register no., or organization..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:border-blue-500 text-slate-800"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 focus:outline-none focus:border-neutral-700 text-neutral-800"
                   />
                 </div>
 
@@ -563,7 +563,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                   <select
                     value={filterYear}
                     onChange={(e) => setFilterYear(e.target.value)}
-                    className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500"
+                    className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-neutral-700"
                   >
                     <option value="All Years">All Years</option>
                     {ACADEMIC_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
@@ -577,7 +577,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                       const found = departmentMentors.find(m => m.name === val || m.id === val);
                       setDrillDownMentor(found || null);
                     }}
-                    className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500"
+                    className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-neutral-700"
                   >
                     <option value="All Mentors">All Mentors</option>
                     {departmentMentors.map(m => (
@@ -597,7 +597,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                         setDrillDownMentor(null);
                         setSearchQuery('');
                       }}
-                      className="text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
+                      className="text-xs font-medium text-neutral-600 hover:text-neutral-900 px-2.5 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50"
                     >
                       Reset
                     </button>
@@ -606,10 +606,10 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               </div>
 
               {/* Clean Student Table */}
-              <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+              <div className="bg-white rounded-xl border border-neutral-200 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr className="bg-neutral-50 text-neutral-600 border-b border-neutral-200">
                       <th className="p-3.5 font-semibold">Register No.</th>
                       <th className="p-3.5 font-semibold">Student Name</th>
                       <th className="p-3.5 font-semibold">Year</th>
@@ -619,10 +619,10 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                       <th className="p-3.5 font-semibold">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-neutral-100">
                     {filteredStudents.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="p-8 text-center text-slate-500">
+                        <td colSpan={7} className="p-8 text-center text-neutral-500">
                           No students match your search.
                         </td>
                       </tr>
@@ -633,12 +633,12 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                         const attRate = attStats.attendanceRate;
 
                         return (
-                          <tr key={st.id} className="hover:bg-slate-50 transition-colors">
-                            <td className="p-3.5 font-semibold font-mono text-slate-900">{st.studentId}</td>
-                            <td className="p-3.5 font-medium text-slate-900">{st.studentName}</td>
-                            <td className="p-3.5 text-slate-600">{st.year}</td>
-                            <td className="p-3.5 text-slate-700">{st.mentor}</td>
-                            <td className="p-3.5 text-slate-600">{st.company}</td>
+                          <tr key={st.id} className="hover:bg-neutral-50 transition-colors">
+                            <td className="p-3.5 font-semibold font-mono text-neutral-900">{st.studentId}</td>
+                            <td className="p-3.5 font-medium text-neutral-900">{st.studentName}</td>
+                            <td className="p-3.5 text-neutral-600">{st.year}</td>
+                            <td className="p-3.5 text-neutral-700">{st.mentor}</td>
+                            <td className="p-3.5 text-neutral-600">{st.company}</td>
                             <td className="p-3.5">
                               <button
                                 type="button"
@@ -646,7 +646,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                                   setSelectedAttendanceStudent(st);
                                   setIsAttendanceModalOpen(true);
                                 }}
-                                className="px-2 py-0.5 rounded font-mono font-semibold text-xs border bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700"
+                                className="px-2 py-0.5 rounded font-mono font-semibold text-xs border bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-50 hover:border-neutral-200 hover:text-neutral-800"
                               >
                                 {attRate}%
                               </button>

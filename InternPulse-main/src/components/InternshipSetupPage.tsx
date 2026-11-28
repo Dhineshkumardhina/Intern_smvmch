@@ -93,7 +93,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
         {/* Step Indicator */}
         <div className="flex items-center justify-between mb-6 px-2">
           <div className="flex items-center space-x-2 text-xs font-semibold text-[#57657A]">
-            <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+            <span className="w-6 h-6 rounded-full bg-neutral-100 text-neutral-800 flex items-center justify-center font-bold">
               ✓
             </span>
             <span>Account Registered</span>
@@ -108,8 +108,8 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
         </div>
 
         {/* Main Card */}
-        <div className="bg-white rounded-xl p-8 border border-slate-200 shadow-md">
-          <div className="flex items-start justify-between border-b border-slate-200 pb-5 mb-6">
+        <div className="bg-white rounded-xl p-8 border border-neutral-200 shadow-md">
+          <div className="flex items-start justify-between border-b border-neutral-200 pb-5 mb-6">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#24389C] bg-[#DEE0FF] px-2.5 py-0.5 rounded-full">
                 Step 2 of 2
@@ -125,8 +125,8 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
           </div>
 
           {error && (
-            <div className="mb-6 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center space-x-2.5">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div className="mb-6 p-3.5 rounded-2xl bg-neutral-50 border border-neutral-200 text-neutral-800 text-xs flex items-center space-x-2.5">
+              <AlertTriangle className="w-4 h-4 text-neutral-900 shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -135,7 +135,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
             {/* Company Name (Manual Text Input - No predefined list) */}
             <div>
               <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                Host Company / Organization Name <span className="text-rose-500">*</span>
+                Host Company / Organization Name <span className="text-neutral-700">*</span>
               </label>
               <div className="relative">
                 <Building2 className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -144,7 +144,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="e.g. Amazon Web Services, Qualcomm, Zoho, L&T..."
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                   required
                 />
               </div>
@@ -156,7 +156,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
             {/* Internship Role (Manual Text Input - No predefined list) */}
             <div>
               <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                Internship Role / Designation <span className="text-rose-500">*</span>
+                Internship Role / Designation <span className="text-neutral-700">*</span>
               </label>
               <div className="relative">
                 <Briefcase className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -165,7 +165,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                   value={internshipRole}
                   onChange={(e) => setInternshipRole(e.target.value)}
                   placeholder="e.g. Full Stack Developer Intern, RF Design Trainee..."
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                   required
                 />
               </div>
@@ -175,7 +175,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  Start Date <span className="text-rose-500">*</span>
+                  Start Date <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
                   <Calendar className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -183,7 +183,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -191,7 +191,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
 
               <div>
                 <label className="block font-semibold text-[#1A1B22] mb-1.5">
-                  End Date <span className="text-rose-500">*</span>
+                  End Date <span className="text-neutral-700">*</span>
                 </label>
                 <div className="relative">
                   <Calendar className="w-4 h-4 text-[#757684] absolute left-3.5 top-3" />
@@ -199,7 +199,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
                 </div>
@@ -216,7 +216,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Briefly outline your primary project objectives, tools/tech stack, and mentor guidelines..."
                 rows={3}
-                className="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                className="w-full p-3 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
               />
             </div>
 

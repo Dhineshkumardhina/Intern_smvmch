@@ -31,12 +31,12 @@ interface StudentDashboardProps {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; border: string }> = {
-  onTrack: { label: 'On Track', bg: 'bg-emerald-50 text-emerald-700', border: 'border-emerald-200' },
-  inProgress: { label: 'In Progress', bg: 'bg-blue-50 text-blue-700', border: 'border-blue-200' },
-  delayed: { label: 'Delayed', bg: 'bg-amber-50 text-amber-700', border: 'border-amber-200' },
-  blocked: { label: 'Blocked', bg: 'bg-rose-50 text-rose-700', border: 'border-rose-200' },
-  inactive: { label: 'Inactive', bg: 'bg-slate-100 text-slate-700', border: 'border-slate-300' },
-  completed: { label: 'Completed', bg: 'bg-teal-50 text-teal-700', border: 'border-teal-200' },
+  onTrack: { label: 'On Track', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
+  inProgress: { label: 'In Progress', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
+  delayed: { label: 'Delayed', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
+  blocked: { label: 'Blocked', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
+  inactive: { label: 'Inactive', bg: 'bg-neutral-100 text-neutral-700', border: 'border-neutral-300' },
+  completed: { label: 'Completed', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
 };
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
@@ -75,14 +75,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Header & Navigation Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-3">
-        <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-neutral-200 gap-3">
+        <div className="flex items-center space-x-1.5 bg-neutral-100 p-1 rounded-xl">
           <button
             onClick={() => setActiveTab('overview')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               activeTab === 'overview'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-neutral-900 shadow-xs'
+                : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
             Overview
@@ -91,8 +91,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             onClick={() => setActiveTab('tasks')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               activeTab === 'tasks'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-neutral-900 shadow-xs'
+                : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
             Assigned Tasks (4)
@@ -101,11 +101,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             onClick={() => setActiveTab('log')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 ${
               activeTab === 'log'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-neutral-900 shadow-xs'
+                : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
-            <Plus className="w-3.5 h-3.5 text-blue-600" />
+            <Plus className="w-3.5 h-3.5 text-neutral-900" />
             <span>Submit Log</span>
           </button>
         </div>
@@ -113,25 +113,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <div className="flex items-center space-x-2.5">
           <button
             onClick={() => setIsExportModalOpen(true)}
-            className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-xs"
+            className="px-3.5 py-1.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-xs"
           >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <Download className="w-3.5 h-3.5 text-neutral-500" />
             <span>Export Report</span>
           </button>
-          <div className="text-xs text-slate-600 flex items-center space-x-1.5 bg-slate-100 px-3 py-1.5 rounded-xl">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <div className="text-xs text-neutral-600 flex items-center space-x-1.5 bg-neutral-100 px-3 py-1.5 rounded-xl">
+            <span className="w-2 h-2 rounded-full bg-neutral-700"></span>
             <span>Faculty Guide: <strong>{studentData.mentor}</strong></span>
           </div>
         </div>
       </div>
 
       {showSuccess && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 text-neutral-800 text-sm flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-neutral-900 shrink-0" />
             <span>Daily work log submitted successfully to your faculty mentor.</span>
           </div>
-          <button onClick={() => setShowSuccess(false)} className="text-emerald-700 font-semibold text-xs hover:underline">
+          <button onClick={() => setShowSuccess(false)} className="text-neutral-800 font-semibold text-xs hover:underline">
             Dismiss
           </button>
         </div>
@@ -141,34 +141,34 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       {activeTab === 'overview' && (
         <div className="space-y-6">
           {/* Welcome Profile Banner */}
-          <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="bg-white rounded-2xl p-6 border border-neutral-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div className="flex items-center space-x-4">
-              <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-xl border border-blue-100">
+              <div className="w-14 h-14 rounded-2xl bg-neutral-50 text-neutral-800 flex items-center justify-center font-bold text-xl border border-neutral-100">
                 {studentData.studentName.slice(0, 2).toUpperCase()}
               </div>
               <div>
                 <div className="flex items-center space-x-2.5">
-                  <h2 className="text-xl font-bold text-slate-900">
+                  <h2 className="text-xl font-bold text-neutral-900">
                     {studentData.studentName}
                   </h2>
-                  <span className="text-xs text-slate-500 font-mono">({studentData.studentId})</span>
+                  <span className="text-xs text-neutral-500 font-mono">({studentData.studentId})</span>
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusConfig.bg} border ${statusConfig.border}`}>
                     {statusConfig.label}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1 flex items-center space-x-2 flex-wrap">
+                <p className="text-xs text-neutral-500 mt-1 flex items-center space-x-2 flex-wrap">
                   <span>Department of {studentData.dept}</span>
                   <span>•</span>
                   <span>{studentData.year}</span>
                   <span>•</span>
-                  <span className="font-medium text-slate-700">Host Company: <strong>{studentData.company}</strong></span>
+                  <span className="font-medium text-neutral-700">Host Company: <strong>{studentData.company}</strong></span>
                 </p>
               </div>
             </div>
 
             <button
               onClick={() => setActiveTab('log')}
-              className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors shadow-xs"
+              className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors shadow-xs"
             >
               <Plus className="w-4 h-4 mr-1.5" />
               <span>Log Today's Work</span>
@@ -177,114 +177,114 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
           {/* 4 Clean Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
+              <div className="flex items-center justify-between text-neutral-500 mb-2">
                 <span className="text-xs font-medium">Internship Progress</span>
-                <TrendingUp className="w-4 h-4 text-blue-600" />
+                <TrendingUp className="w-4 h-4 text-neutral-900" />
               </div>
-              <div className="text-2xl font-bold text-slate-900">{studentData.progress}%</div>
-              <div className="w-full bg-slate-100 h-1.5 rounded-full mt-3 overflow-hidden">
-                <div className="bg-blue-600 h-full rounded-full transition-all duration-500" style={{ width: `${studentData.progress}%` }}></div>
+              <div className="text-2xl font-bold text-neutral-900">{studentData.progress}%</div>
+              <div className="w-full bg-neutral-100 h-1.5 rounded-full mt-3 overflow-hidden">
+                <div className="bg-neutral-900 h-full rounded-full transition-all duration-500" style={{ width: `${studentData.progress}%` }}></div>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
+              <div className="flex items-center justify-between text-neutral-500 mb-2">
                 <span className="text-xs font-medium">Daily Work Target</span>
-                <Clock className="w-4 h-4 text-amber-500" />
+                <Clock className="w-4 h-4 text-neutral-700" />
               </div>
-              <div className="text-2xl font-bold text-slate-900">{studentData.hours || 8} hrs/day</div>
-              <p className="text-xs text-slate-500 mt-1">Logged today: {studentData.hours || 8} hours</p>
+              <div className="text-2xl font-bold text-neutral-900">{studentData.hours || 8} hrs/day</div>
+              <p className="text-xs text-neutral-500 mt-1">Logged today: {studentData.hours || 8} hours</p>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
+              <div className="flex items-center justify-between text-neutral-500 mb-2">
                 <span className="text-xs font-medium">Milestones</span>
-                <FileText className="w-4 h-4 text-indigo-500" />
+                <FileText className="w-4 h-4 text-neutral-700" />
               </div>
-              <div className="text-2xl font-bold text-slate-900">4 Active</div>
-              <p className="text-xs text-slate-500 mt-1">Current term sprint</p>
+              <div className="text-2xl font-bold text-neutral-900">4 Active</div>
+              <p className="text-xs text-neutral-500 mt-1">Current term sprint</p>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
+              <div className="flex items-center justify-between text-neutral-500 mb-2">
                 <span className="text-xs font-medium">Faculty Mentor</span>
-                <Users className="w-4 h-4 text-emerald-500" />
+                <Users className="w-4 h-4 text-neutral-700" />
               </div>
-              <div className="text-sm font-bold text-slate-900 truncate">{studentData.mentor}</div>
-              <p className="text-xs text-slate-500 mt-1 truncate">{studentData.dept} Department</p>
+              <div className="text-sm font-bold text-neutral-900 truncate">{studentData.mentor}</div>
+              <p className="text-xs text-neutral-500 mt-1 truncate">{studentData.dept} Department</p>
             </div>
           </div>
 
           {/* Placement & Geofence Details */}
-          <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+          <div className="bg-white rounded-xl p-6 border border-neutral-200/80 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
               <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-lg bg-neutral-50 text-neutral-900 flex items-center justify-center font-bold">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-bold text-neutral-900">
                     {activeAssignment?.companyName || studentData.company}
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Designation: <span className="text-slate-800 font-medium">{activeAssignment?.roleTitle || studentData.role}</span>
+                  <p className="text-xs text-neutral-500">
+                    Designation: <span className="text-neutral-800 font-medium">{activeAssignment?.roleTitle || studentData.role}</span>
                   </p>
                 </div>
               </div>
-              <div className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center space-x-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <div className="px-3 py-1 rounded-full text-xs font-semibold bg-neutral-50 text-neutral-800 border border-neutral-200 flex items-center space-x-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-neutral-700"></span>
                 <span>Verified Placement</span>
               </div>
             </div>
 
             {/* Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-              <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-1.5">
-                <div className="flex items-center text-slate-500 space-x-1.5 font-medium">
-                  <MapPin className="w-4 h-4 text-blue-600" />
+              <div className="p-4 rounded-xl bg-neutral-50/70 border border-neutral-200/80 space-y-1.5">
+                <div className="flex items-center text-neutral-500 space-x-1.5 font-medium">
+                  <MapPin className="w-4 h-4 text-neutral-900" />
                   <span>Workplace Facility</span>
                 </div>
-                <div className="font-semibold text-slate-900 truncate">
+                <div className="font-semibold text-neutral-900 truncate">
                   {location?.locationName || activeAssignment?.locationName || 'Institutional Host Facility'}
                 </div>
-                <p className="text-slate-500 text-[11px] line-clamp-2">
+                <p className="text-neutral-500 text-[11px] line-clamp-2">
                   {location?.address || activeAssignment?.locationAddress || 'Campus Designated Hub'}
                 </p>
-                <div className="pt-1 text-[11px] text-blue-700 font-semibold">
+                <div className="pt-1 text-[11px] text-neutral-800 font-semibold">
                   Geofence: {location?.geofenceRadiusMeters || activeAssignment?.geofenceRadiusMeters || 200}m radius
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-1.5">
-                <div className="flex items-center text-slate-500 space-x-1.5 font-medium">
-                  <Clock className="w-4 h-4 text-amber-600" />
+              <div className="p-4 rounded-xl bg-neutral-50/70 border border-neutral-200/80 space-y-1.5">
+                <div className="flex items-center text-neutral-500 space-x-1.5 font-medium">
+                  <Clock className="w-4 h-4 text-neutral-900" />
                   <span>Work Schedule</span>
                 </div>
-                <div className="font-semibold text-slate-900">
+                <div className="font-semibold text-neutral-900">
                   {activeAssignment?.monitoringSchedule.startTime || location?.monitoringStartTime || '09:00:00'} – {activeAssignment?.monitoringSchedule.endTime || location?.monitoringEndTime || '17:00:00'}
                 </div>
-                <p className="text-slate-500 text-[11px]">
+                <p className="text-neutral-500 text-[11px]">
                   Required Daily: <strong>{activeAssignment?.monitoringSchedule.requiredDailyHours || 8.0} hours</strong>
                 </p>
-                <div className="pt-1 text-[11px] text-emerald-700 font-medium flex items-center space-x-1">
+                <div className="pt-1 text-[11px] text-neutral-800 font-medium flex items-center space-x-1">
                   <Check className="w-3.5 h-3.5" />
                   <span>Standard Shift Active</span>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-1.5">
-                <div className="flex items-center text-slate-500 space-x-1.5 font-medium">
-                  <Calendar className="w-4 h-4 text-emerald-600" />
+              <div className="p-4 rounded-xl bg-neutral-50/70 border border-neutral-200/80 space-y-1.5">
+                <div className="flex items-center text-neutral-500 space-x-1.5 font-medium">
+                  <Calendar className="w-4 h-4 text-neutral-900" />
                   <span>Duration</span>
                 </div>
-                <div className="font-semibold text-slate-900">
+                <div className="font-semibold text-neutral-900">
                   {activeAssignment?.startDate || studentData.internshipStartDate || '2026-01-05'} to {activeAssignment?.endDate || studentData.internshipEndDate || '2026-06-30'}
                 </div>
-                <p className="text-slate-500 text-[11px]">
+                <p className="text-neutral-500 text-[11px]">
                   Assigned Guide: <strong>{activeAssignment?.mentorName || studentData.mentor}</strong>
                 </p>
-                <div className="pt-1 text-[11px] text-slate-400 font-mono">
+                <div className="pt-1 text-[11px] text-neutral-400 font-mono">
                   ID: {activeAssignment?.id || 'INST-ASGN-01'}
                 </div>
               </div>
@@ -292,22 +292,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           {/* Activity Stream */}
-          <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs">
-            <h3 className="font-bold text-sm text-slate-900 mb-3">Latest Logged Activity</h3>
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div className="bg-white rounded-xl p-6 border border-neutral-200/80 shadow-xs">
+            <h3 className="font-bold text-sm text-neutral-900 mb-3">Latest Logged Activity</h3>
+            <div className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusConfig.bg} border ${statusConfig.border}`}>
                     {statusConfig.label}
                   </span>
-                  <span className="text-xs text-slate-400">• {studentData.time || 'Today'}</span>
+                  <span className="text-xs text-neutral-400">• {studentData.time || 'Today'}</span>
                 </div>
-                <span className="text-xs font-medium text-slate-600">{studentData.hours || 8} hrs logged</span>
+                <span className="text-xs font-medium text-neutral-600">{studentData.hours || 8} hrs logged</span>
               </div>
-              <p className="text-sm text-slate-800 leading-relaxed">{studentData.work}</p>
+              <p className="text-sm text-neutral-800 leading-relaxed">{studentData.work}</p>
               {studentData.blocker && (
-                <div className="p-2.5 rounded-lg bg-rose-50 text-rose-800 text-xs font-medium flex items-center space-x-2 border border-rose-100">
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                <div className="p-2.5 rounded-lg bg-neutral-50 text-neutral-800 text-xs font-medium flex items-center space-x-2 border border-neutral-100">
+                  <AlertTriangle className="w-3.5 h-3.5 text-neutral-900 shrink-0" />
                   <span>Blocker: {studentData.blocker}</span>
                 </div>
               )}
@@ -318,13 +318,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
       {/* VIEW 2: TASKS */}
       {activeTab === 'tasks' && (
-        <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div className="bg-white p-6 rounded-xl border border-neutral-200/80 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
             <div>
-              <h3 className="font-bold text-base text-slate-900">Internship Milestones & Tasks</h3>
-              <p className="text-xs text-slate-500">Host Organization: {studentData.company}</p>
+              <h3 className="font-bold text-base text-neutral-900">Internship Milestones & Tasks</h3>
+              <p className="text-xs text-neutral-500">Host Organization: {studentData.company}</p>
             </div>
-            <span className="text-xs text-slate-500 font-medium">4 Total Tasks</span>
+            <span className="text-xs text-neutral-500 font-medium">4 Total Tasks</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -334,21 +334,21 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               { title: 'Testing & Code Reviews', desc: 'Unit tests and guide feedback session', due: 'In 12 days', progress: 30, status: 'In Progress' },
               { title: 'Final Technical Report & Presentation', desc: 'Prepare final submission to SMVEC internal guide', due: 'Nov 28', progress: 0, status: 'Not Started' },
             ].map((t, idx) => (
-              <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-blue-200 transition-all space-y-2">
+              <div key={idx} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 hover:bg-white hover:border-neutral-200 transition-all space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-semibold text-sm text-slate-900">{t.title}</h4>
-                  <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${t.progress === 100 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}`}>
+                  <h4 className="font-semibold text-sm text-neutral-900">{t.title}</h4>
+                  <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${t.progress === 100 ? 'bg-neutral-50 text-neutral-800 border border-neutral-200' : 'bg-neutral-50 text-neutral-800 border border-neutral-200'}`}>
                     {t.status}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">{t.desc}</p>
+                <p className="text-xs text-neutral-500">{t.desc}</p>
                 <div className="pt-2">
-                  <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                  <div className="flex items-center justify-between text-xs text-neutral-500 mb-1">
                     <span>Progress: {t.progress}%</span>
                     <span>Due: {t.due}</span>
                   </div>
-                  <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-blue-600 h-full rounded-full transition-all duration-300" style={{ width: `${t.progress}%` }}></div>
+                  <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
+                    <div className="bg-neutral-900 h-full rounded-full transition-all duration-300" style={{ width: `${t.progress}%` }}></div>
                   </div>
                 </div>
               </div>
@@ -359,36 +359,36 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
       {/* VIEW 3: LOG DAILY WORK */}
       {activeTab === 'log' && (
-        <div className="bg-white p-7 rounded-xl border border-slate-200/80 shadow-xs max-w-2xl mx-auto space-y-5">
+        <div className="bg-white p-7 rounded-xl border border-neutral-200/80 shadow-xs max-w-2xl mx-auto space-y-5">
           <div>
-            <h3 className="font-bold text-lg text-slate-900">Submit Daily Work Log</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h3 className="font-bold text-lg text-neutral-900">Submit Daily Work Log</h3>
+            <p className="text-xs text-neutral-500 mt-0.5">
               Updates are sent directly to your faculty guide (<strong>{studentData.mentor}</strong>).
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Work Completed Today <span className="text-rose-500">*</span>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                Work Completed Today <span className="text-neutral-700">*</span>
               </label>
               <textarea
                 value={work}
                 onChange={(e) => setWork(e.target.value)}
                 placeholder="Describe milestones achieved, tickets resolved, modules tested, or meetings attended..."
                 rows={4}
-                className="w-full p-3 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-800 placeholder-slate-400"
+                className="w-full p-3 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 transition-all text-neutral-800 placeholder-neutral-400"
                 required
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Status</label>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">Status</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as any)}
-                  className="w-full p-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-800"
+                  className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 bg-white focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 transition-all text-neutral-800"
                 >
                   <option value="onTrack">On Track</option>
                   <option value="inProgress">In Progress</option>
@@ -399,7 +399,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Hours Logged</label>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">Hours Logged</label>
                 <input
                   type="number"
                   step="0.5"
@@ -407,13 +407,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   max="16"
                   value={hours}
                   onChange={(e) => setHours(e.target.value)}
-                  className="w-full p-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-800"
+                  className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 transition-all text-neutral-800"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
                 Blockers / Challenges (Optional)
               </label>
               <input
@@ -421,7 +421,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 value={blocker}
                 onChange={(e) => setBlocker(e.target.value)}
                 placeholder="e.g. Awaiting repository permissions, CAD license renewal, server access..."
-                className="w-full p-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-800 placeholder-slate-400"
+                className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-neutral-700 transition-all text-neutral-800 placeholder-neutral-400"
               />
             </div>
 
@@ -429,7 +429,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-all shadow-xs disabled:opacity-60 text-sm"
+                className="w-full py-3 bg-neutral-900 text-white font-semibold rounded-xl hover:bg-neutral-800 transition-all shadow-xs disabled:opacity-60 text-sm"
               >
                 {isSubmitting ? 'Submitting Log...' : 'Submit Progress Log'}
               </button>

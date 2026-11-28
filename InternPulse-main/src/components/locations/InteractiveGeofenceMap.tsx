@@ -164,7 +164,7 @@ export const InteractiveGeofenceMap: React.FC<InteractiveGeofenceMapProps> = ({
                   mapInstanceRef.current.setView([hub.lat, hub.lng], 15);
                 }
               }}
-              className="px-2.5 py-1 text-[11px] font-medium bg-[#EFEDF6] text-[#24389C] rounded-md hover:bg-[#DEE0FF] transition-all border border-slate-200"
+              className="px-2.5 py-1 text-[11px] font-medium bg-[#EFEDF6] text-[#24389C] rounded-md hover:bg-[#DEE0FF] transition-all border border-neutral-200"
             >
               {hub.name}
             </button>
@@ -173,23 +173,23 @@ export const InteractiveGeofenceMap: React.FC<InteractiveGeofenceMapProps> = ({
       )}
 
       {/* Map Container */}
-      <div className="relative rounded-xl overflow-hidden border border-slate-200 shadow-xs">
+      <div className="relative rounded-xl overflow-hidden border border-neutral-200 shadow-xs">
         <div ref={mapContainerRef} className="w-full h-80 z-0" />
 
         {/* Live Coordinates & Geofence Badge Overlay */}
-        <div className="absolute top-3 right-3 bg-white/95  p-2.5 rounded-lg border border-slate-200 shadow-md z-[500] text-xs space-y-1 min-w-[210px]">
-          <div className="flex items-center justify-between font-bold text-[#1A1B22] border-b border-slate-200 pb-1">
+        <div className="absolute top-3 right-3 bg-white/95  p-2.5 rounded-lg border border-neutral-200 shadow-md z-[500] text-xs space-y-1 min-w-[210px]">
+          <div className="flex items-center justify-between font-bold text-[#1A1B22] border-b border-neutral-200 pb-1">
             <span className="flex items-center space-x-1">
               <MapPin className="w-3.5 h-3.5 text-[#24389C]" />
               <span>Geofence Boundary</span>
             </span>
             {isValidConfig ? (
-              <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200 flex items-center space-x-0.5">
+              <span className="text-[10px] text-neutral-800 font-bold bg-neutral-50 px-1.5 py-0.2 rounded border border-neutral-200 flex items-center space-x-0.5">
                 <CheckCircle2 className="w-3 h-3" />
                 <span>Valid</span>
               </span>
             ) : (
-              <span className="text-[10px] text-rose-700 font-bold bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200 flex items-center space-x-0.5">
+              <span className="text-[10px] text-neutral-800 font-bold bg-neutral-50 px-1.5 py-0.2 rounded border border-neutral-200 flex items-center space-x-0.5">
                 <AlertCircle className="w-3 h-3" />
                 <span>Invalid</span>
               </span>
@@ -210,7 +210,7 @@ export const InteractiveGeofenceMap: React.FC<InteractiveGeofenceMapProps> = ({
           </div>
 
           {isInteractive && (
-            <div className="text-[10px] text-[#757684] pt-1 border-t border-slate-200 italic">
+            <div className="text-[10px] text-[#757684] pt-1 border-t border-neutral-200 italic">
               💡 Click map or drag marker to reposition
             </div>
           )}
@@ -218,8 +218,8 @@ export const InteractiveGeofenceMap: React.FC<InteractiveGeofenceMapProps> = ({
 
         {/* Validation Error Banner if Invalid */}
         {!isValidConfig && (
-          <div className="absolute bottom-3 left-3 right-3 bg-rose-50 border border-rose-200 text-rose-800 p-2.5 rounded-lg z-[500] text-xs flex items-center space-x-2 shadow-md">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <div className="absolute bottom-3 left-3 right-3 bg-neutral-50 border border-neutral-200 text-neutral-800 p-2.5 rounded-lg z-[500] text-xs flex items-center space-x-2 shadow-md">
+            <AlertCircle className="w-4 h-4 text-neutral-900 shrink-0" />
             <div>
               <strong>Invalid Configuration:</strong>{' '}
               {!isLatValid && 'Latitude must be between -90° and +90°. '}
@@ -232,7 +232,7 @@ export const InteractiveGeofenceMap: React.FC<InteractiveGeofenceMapProps> = ({
 
       {/* Interactive Radius Slider */}
       {isInteractive && onRadiusChange && (
-        <div className="bg-[#FBF8FF] p-3 rounded-xl border border-slate-200 space-y-2">
+        <div className="bg-[#FBF8FF] p-3 rounded-xl border border-neutral-200 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <label className="font-bold text-[#1A1B22] flex items-center space-x-1.5">
               <span>Geofence Radius (Meters)</span>
@@ -246,7 +246,7 @@ export const InteractiveGeofenceMap: React.FC<InteractiveGeofenceMapProps> = ({
                 step="10"
                 value={radiusMeters}
                 onChange={(e) => onRadiusChange(Number(e.target.value))}
-                className="w-20 px-2 py-1 text-xs font-mono font-bold text-right rounded border border-slate-200 bg-white focus:outline-none focus:border-[#24389C]"
+                className="w-20 px-2 py-1 text-xs font-mono font-bold text-right rounded border border-neutral-200 bg-white focus:outline-none focus:border-[#24389C]"
               />
               <span className="text-xs text-[#57657A] font-medium">m</span>
             </div>

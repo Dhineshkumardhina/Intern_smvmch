@@ -28,19 +28,19 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
         </div>
 
         {/* Access Denied Card */}
-        <div className="bg-white rounded-xl p-8 border border-slate-200 shadow-md relative overflow-hidden">
+        <div className="bg-white rounded-xl p-8 border border-neutral-200 shadow-md relative overflow-hidden">
           {/* Top Decorative Banner */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-rose-600" />
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-neutral-900" />
 
           {/* Icon Badge */}
-          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shadow-xs">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-neutral-50 border border-neutral-200 text-neutral-900 flex items-center justify-center shadow-xs">
             <ShieldAlert className="w-8 h-8" />
           </div>
 
           <h2 className="text-2xl font-bold text-[#1A1B22] mb-1">
             Access Denied
           </h2>
-          <p className="text-xs font-semibold text-rose-600 uppercase tracking-wider mb-4">
+          <p className="text-xs font-semibold text-neutral-900 uppercase tracking-wider mb-4">
             403 - Forbidden
           </p>
 
@@ -49,7 +49,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
           </p>
 
           {/* Identity & Scope Info */}
-          <div className="bg-[#F8F7FC] rounded-2xl p-3.5 border border-slate-200 text-left mb-6 space-y-1.5 text-xs">
+          <div className="bg-[#F8F7FC] rounded-2xl p-3.5 border border-neutral-200 text-left mb-6 space-y-1.5 text-xs">
             <div className="flex justify-between items-center">
               <span className="text-[#757684]">Logged In As:</span>
               <span className="font-semibold text-[#1A1B22] truncate max-w-[180px]">
@@ -63,9 +63,9 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
               </span>
             </div>
             {attemptedRoute && (
-              <div className="flex justify-between items-center pt-1 border-t border-slate-200">
+              <div className="flex justify-between items-center pt-1 border-t border-neutral-200">
                 <span className="text-[#757684]">Requested Path:</span>
-                <span className="font-mono text-[11px] text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded">
+                <span className="font-mono text-[11px] text-neutral-800 bg-neutral-50 px-1.5 py-0.5 rounded">
                   {attemptedRoute}
                 </span>
               </div>
@@ -86,7 +86,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
             <button
               type="button"
               onClick={onLogout}
-              className="w-full py-2.5 px-4 rounded-xl border border-slate-200 text-[#57657A] hover:text-rose-600 hover:bg-rose-50 font-semibold text-xs transition-all flex items-center justify-center space-x-2"
+              className="w-full py-2.5 px-4 rounded-xl border border-neutral-200 text-[#57657A] hover:text-neutral-900 hover:bg-neutral-50 font-semibold text-xs transition-all flex items-center justify-center space-x-2"
             >
               <LogOut className="w-4 h-4" />
               <span>Logout & Switch Account</span>

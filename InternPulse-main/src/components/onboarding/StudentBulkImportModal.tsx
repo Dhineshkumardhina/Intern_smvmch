@@ -181,9 +181,9 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[1000] bg-black/60  flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-lg overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-2xl max-w-4xl w-full border border-neutral-200 shadow-lg overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-[#FBF8FF]">
+        <div className="p-5 border-b border-neutral-200 flex items-center justify-between bg-[#FBF8FF]">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl bg-[#24389C] text-white flex items-center justify-center shadow-xs">
               <FileSpreadsheet className="w-5 h-5" />
@@ -191,7 +191,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="font-bold text-lg text-[#1A1B22]">Institutional Student Bulk Import & Provisioning</h3>
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-neutral-50 text-neutral-800 border border-neutral-200">
                   Phase 17D
                 </span>
               </div>
@@ -203,14 +203,14 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-[#57657A] hover:bg-[#EFEDF6] flex items-center justify-center transition-all"
+            className="w-8 h-8 rounded-lg border border-neutral-200 bg-white text-[#57657A] hover:bg-[#EFEDF6] flex items-center justify-center transition-all"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Workspace Tab Bar */}
-        <div className="px-6 pt-3 border-b border-slate-200 bg-white flex space-x-4 text-xs font-semibold">
+        <div className="px-6 pt-3 border-b border-neutral-200 bg-white flex space-x-4 text-xs font-semibold">
           <button
             onClick={() => setActiveTab('upload')}
             className={`pb-3 border-b-2 transition-all flex items-center space-x-1.5 ${
@@ -239,8 +239,8 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
         {/* Modal Body */}
         <div className="p-6 max-h-[75vh] overflow-y-auto space-y-6 text-xs">
           {errorMessage && (
-            <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start space-x-3">
-              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
+            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 text-neutral-800 flex items-start space-x-3">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-neutral-900" />
               <div>
                 <strong className="block font-bold">Import Processing Error</strong>
                 <p className="mt-0.5">{errorMessage}</p>
@@ -251,7 +251,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
           {activeTab === 'upload' && !executionResult && (
             <div className="space-y-6">
               {/* Configuration Controls */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-[#FBF8FF] border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-[#FBF8FF] border border-neutral-200">
                 <div>
                   <label className="block text-[11px] font-bold text-[#1A1B22] mb-1">Target Department Scope:</label>
                   <select
@@ -261,7 +261,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
                       if (fileContent && selectedFile) generatePreview(fileContent, fileFormat, selectedFile.name);
                     }}
                     disabled={currentUser.role === 'hod'}
-                    className="w-full text-xs p-2 rounded-lg border border-slate-200 bg-white font-medium focus:ring-2 focus:ring-[#24389C]"
+                    className="w-full text-xs p-2 rounded-lg border border-neutral-200 bg-white font-medium focus:ring-2 focus:ring-[#24389C]"
                   >
                     {currentUser.role === 'super_admin' || currentUser.role === 'admin' ? (
                       <option value="ALL">Auto-detect from file (All Departments)</option>
@@ -282,7 +282,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
                       setDuplicateStrategy(e.target.value as any);
                       if (fileContent && selectedFile) generatePreview(fileContent, fileFormat, selectedFile.name);
                     }}
-                    className="w-full text-xs p-2 rounded-lg border border-slate-200 bg-white font-medium focus:ring-2 focus:ring-[#24389C]"
+                    className="w-full text-xs p-2 rounded-lg border border-neutral-200 bg-white font-medium focus:ring-2 focus:ring-[#24389C]"
                   >
                     <option value="skip">Skip duplicates (Recommended)</option>
                     <option value="update">Update existing records</option>
@@ -298,7 +298,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
                       onChange={(e) => setIsDryRun(e.target.checked)}
                       className="rounded text-[#24389C] focus:ring-[#24389C]"
                     />
-                    <span className="text-xs font-bold text-indigo-900">Dry-Run Simulation Mode</span>
+                    <span className="text-xs font-bold text-neutral-900">Dry-Run Simulation Mode</span>
                   </label>
                   <span className="text-[10px] text-[#57657A]">
                     Simulate full pipeline without writing to database.
@@ -309,7 +309,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
               {/* Upload Drop Zone */}
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-slate-200 hover:border-[#24389C] bg-[#FBF8FF] hover:bg-white rounded-2xl p-8 text-center cursor-pointer transition-all space-y-3"
+                className="border-2 border-dashed border-neutral-200 hover:border-[#24389C] bg-[#FBF8FF] hover:bg-white rounded-2xl p-8 text-center cursor-pointer transition-all space-y-3"
               >
                 <input
                   ref={fileInputRef}
@@ -318,7 +318,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-[#24389C] flex items-center justify-center mx-auto shadow-xs">
+                <div className="w-12 h-12 rounded-2xl bg-neutral-50 text-[#24389C] flex items-center justify-center mx-auto shadow-xs">
                   <Upload className="w-6 h-6" />
                 </div>
                 <div>
@@ -339,36 +339,36 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
                 <div className="space-y-4 animate-in fade-in duration-150">
                   {/* Summary Metric Counters */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3 bg-white rounded-xl border border-slate-200">
+                    <div className="p-3 bg-white rounded-xl border border-neutral-200">
                       <span className="text-[10px] text-[#57657A] uppercase font-bold block">Total Rows</span>
                       <strong className="text-base text-[#1A1B22]">{previewResult.totalRows}</strong>
                     </div>
 
-                    <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
-                      <span className="text-[10px] text-emerald-800 uppercase font-bold block">Valid to Import</span>
-                      <strong className="text-base text-emerald-800">{previewResult.validRowsCount}</strong>
+                    <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200">
+                      <span className="text-[10px] text-neutral-800 uppercase font-bold block">Valid to Import</span>
+                      <strong className="text-base text-neutral-800">{previewResult.validRowsCount}</strong>
                     </div>
 
-                    <div className="p-3 bg-rose-50 rounded-xl border border-rose-200">
-                      <span className="text-[10px] text-rose-800 uppercase font-bold block">Validation Errors</span>
-                      <strong className="text-base text-rose-800">{previewResult.invalidRowsCount}</strong>
+                    <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200">
+                      <span className="text-[10px] text-neutral-800 uppercase font-bold block">Validation Errors</span>
+                      <strong className="text-base text-neutral-800">{previewResult.invalidRowsCount}</strong>
                     </div>
 
-                    <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
-                      <span className="text-[10px] text-amber-800 uppercase font-bold block">Duplicates Found</span>
-                      <strong className="text-base text-amber-800">{previewResult.duplicateRowsCount}</strong>
+                    <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200">
+                      <span className="text-[10px] text-neutral-800 uppercase font-bold block">Duplicates Found</span>
+                      <strong className="text-base text-neutral-800">{previewResult.duplicateRowsCount}</strong>
                     </div>
                   </div>
 
                   {/* Department Breakdown */}
                   {Object.keys(previewResult.departmentBreakdown).length > 0 && (
-                    <div className="p-3 bg-[#FBF8FF] rounded-xl border border-slate-200 flex flex-wrap items-center gap-2">
+                    <div className="p-3 bg-[#FBF8FF] rounded-xl border border-neutral-200 flex flex-wrap items-center gap-2">
                       <span className="font-bold text-xs text-[#1A1B22] flex items-center space-x-1">
                         <Building2 className="w-3.5 h-3.5 text-[#24389C]" />
                         <span>Department Distribution:</span>
                       </span>
                       {Object.entries(previewResult.departmentBreakdown).map(([dept, count]) => (
-                        <span key={dept} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-[#24389C]">
+                        <span key={dept} className="px-2 py-0.5 rounded-md bg-white border border-neutral-200 text-[11px] font-semibold text-[#24389C]">
                           {dept}: {count}
                         </span>
                       ))}
@@ -377,20 +377,20 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
 
                   {/* Validation Errors Box if any */}
                   {previewResult.validationErrors.length > 0 && (
-                    <div className="p-4 rounded-xl bg-rose-50/70 border border-rose-200 space-y-2">
-                      <div className="flex items-center space-x-2 text-rose-900 font-bold text-xs">
-                        <AlertTriangle className="w-4 h-4 text-rose-600" />
+                    <div className="p-4 rounded-xl bg-neutral-50/70 border border-neutral-200 space-y-2">
+                      <div className="flex items-center space-x-2 text-neutral-900 font-bold text-xs">
+                        <AlertTriangle className="w-4 h-4 text-neutral-900" />
                         <span>Validation Warnings & Errors ({previewResult.validationErrors.length}):</span>
                       </div>
-                      <div className="max-h-36 overflow-y-auto space-y-1.5 text-[11px] text-rose-800">
+                      <div className="max-h-36 overflow-y-auto space-y-1.5 text-[11px] text-neutral-800">
                         {previewResult.validationErrors.slice(0, 8).map((err, idx) => (
-                          <div key={idx} className="flex items-start space-x-2 bg-white/60 p-1.5 rounded border border-rose-100">
-                            <span className="font-mono font-bold text-rose-900">Row {err.rowNumber}:</span>
+                          <div key={idx} className="flex items-start space-x-2 bg-white/60 p-1.5 rounded border border-neutral-100">
+                            <span className="font-mono font-bold text-neutral-900">Row {err.rowNumber}:</span>
                             <span>{err.errorMessage}</span>
                           </div>
                         ))}
                         {previewResult.validationErrors.length > 8 && (
-                          <div className="text-[10px] text-rose-700 italic pt-1">
+                          <div className="text-[10px] text-neutral-800 italic pt-1">
                             ... and {previewResult.validationErrors.length - 8} additional errors in file.
                           </div>
                         )}
@@ -400,8 +400,8 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
 
                   {/* Sample Valid Rows Table */}
                   {previewResult.validSampleRows.length > 0 && (
-                    <div className="border border-slate-200 rounded-xl overflow-hidden">
-                      <div className="p-2.5 bg-[#FBF8FF] border-b border-slate-200 font-bold text-xs text-[#1A1B22]">
+                    <div className="border border-neutral-200 rounded-xl overflow-hidden">
+                      <div className="p-2.5 bg-[#FBF8FF] border-b border-neutral-200 font-bold text-xs text-[#1A1B22]">
                         Preview of Verified Rows (First {previewResult.validSampleRows.length} shown):
                       </div>
                       <table className="w-full text-left text-[11px]">
@@ -435,8 +435,8 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
 
           {/* Execution Results View */}
           {executionResult && (
-            <div className="p-6 rounded-2xl bg-[#FBF8FF] border border-slate-200 text-center space-y-4 animate-in fade-in zoom-in-95 duration-200">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto shadow-xs">
+            <div className="p-6 rounded-2xl bg-[#FBF8FF] border border-neutral-200 text-center space-y-4 animate-in fade-in zoom-in-95 duration-200">
+              <div className="w-12 h-12 rounded-2xl bg-neutral-100 text-neutral-800 flex items-center justify-center mx-auto shadow-xs">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
@@ -449,31 +449,31 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto text-left">
-                <div className="p-3 bg-white rounded-xl border border-slate-200">
+                <div className="p-3 bg-white rounded-xl border border-neutral-200">
                   <span className="text-[10px] text-[#57657A] font-bold block">Total Rows</span>
                   <strong className="text-sm text-[#1A1B22]">{executionResult.totalRows}</strong>
                 </div>
-                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
-                  <span className="text-[10px] text-emerald-800 font-bold block">Provisioned</span>
-                  <strong className="text-sm text-emerald-800">{executionResult.importedCount}</strong>
+                <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200">
+                  <span className="text-[10px] text-neutral-800 font-bold block">Provisioned</span>
+                  <strong className="text-sm text-neutral-800">{executionResult.importedCount}</strong>
                 </div>
-                <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
-                  <span className="text-[10px] text-amber-800 font-bold block">Skipped</span>
-                  <strong className="text-sm text-amber-800">{executionResult.skippedCount}</strong>
+                <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200">
+                  <span className="text-[10px] text-neutral-800 font-bold block">Skipped</span>
+                  <strong className="text-sm text-neutral-800">{executionResult.skippedCount}</strong>
                 </div>
-                <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200">
-                  <span className="text-[10px] text-indigo-900 font-bold block">Activation Tokens</span>
-                  <strong className="text-sm text-indigo-900">{executionResult.generatedTokensCount}</strong>
+                <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200">
+                  <span className="text-[10px] text-neutral-900 font-bold block">Activation Tokens</span>
+                  <strong className="text-sm text-neutral-900">{executionResult.generatedTokensCount}</strong>
                 </div>
               </div>
 
-              <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl text-left space-y-2 max-w-xl mx-auto">
-                <div className="flex items-center space-x-2 text-indigo-900 font-bold text-xs">
-                  <ShieldCheck className="w-4 h-4 text-indigo-700" />
+              <div className="p-4 bg-neutral-50 border border-neutral-100 rounded-xl text-left space-y-2 max-w-xl mx-auto">
+                <div className="flex items-center space-x-2 text-neutral-900 font-bold text-xs">
+                  <ShieldCheck className="w-4 h-4 text-neutral-800" />
                   <span>Zero-Password Security Protection</span>
                 </div>
-                <p className="text-[11px] text-indigo-800 leading-relaxed">
-                  Accounts have been provisioned in <code className="bg-indigo-100 px-1 py-0.5 rounded">pending_verification</code> status. Cryptographic one-time onboarding tokens (valid for 7 days) were generated and queued. No plaintext passwords exist in the system or logs.
+                <p className="text-[11px] text-neutral-800 leading-relaxed">
+                  Accounts have been provisioned in <code className="bg-neutral-100 px-1 py-0.5 rounded">pending_verification</code> status. Cryptographic one-time onboarding tokens (valid for 7 days) were generated and queued. No plaintext passwords exist in the system or logs.
                 </p>
               </div>
 
@@ -502,11 +502,11 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
               </div>
 
               {importHistory.length === 0 ? (
-                <div className="p-10 text-center text-[#57657A] bg-[#FBF8FF] rounded-2xl border border-dashed border-slate-200">
+                <div className="p-10 text-center text-[#57657A] bg-[#FBF8FF] rounded-2xl border border-dashed border-neutral-200">
                   No bulk student import transactions recorded yet.
                 </div>
               ) : (
-                <div className="divide-y divide-[#E3E1EA] border border-slate-200 rounded-xl overflow-hidden bg-white">
+                <div className="divide-y divide-[#E3E1EA] border border-neutral-200 rounded-xl overflow-hidden bg-white">
                   {importHistory.map((batch) => (
                     <div key={batch.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FBF8FF]">
                       <div className="space-y-1">
@@ -514,10 +514,10 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
                           <span className="font-bold text-xs text-[#1A1B22]">{batch.fileName}</span>
                           <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
                             batch.status === 'completed'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              ? 'bg-neutral-50 text-neutral-800 border-neutral-200'
                               : batch.status === 'rolled_back'
-                              ? 'bg-rose-50 text-rose-800 border-rose-200'
-                              : 'bg-slate-100 text-slate-700 border-slate-300'
+                              ? 'bg-neutral-50 text-neutral-800 border-neutral-200'
+                              : 'bg-neutral-100 text-neutral-700 border-neutral-300'
                           }`}>
                             {batch.status.replace('_', ' ')}
                           </span>
@@ -529,7 +529,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
                           Imported by <strong>{batch.uploadedByName}</strong> on {new Date(batch.createdAt).toLocaleString()}
                         </div>
                         <div className="text-[11px] text-[#57657A]">
-                          Rows: {batch.totalRows} • Success: <strong className="text-emerald-700">{batch.importedCount}</strong> • Skipped: {batch.skippedCount} • Failed: {batch.failedCount}
+                          Rows: {batch.totalRows} • Success: <strong className="text-neutral-800">{batch.importedCount}</strong> • Skipped: {batch.skippedCount} • Failed: {batch.failedCount}
                         </div>
                       </div>
 
@@ -537,7 +537,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
                         <button
                           onClick={() => handleRollback(batch.id)}
                           disabled={isProcessing}
-                          className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 text-xs font-semibold flex items-center space-x-1 shrink-0 self-start sm:self-center"
+                          className="px-3 py-1.5 rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-800 hover:bg-neutral-100 text-xs font-semibold flex items-center space-x-1 shrink-0 self-start sm:self-center"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>Rollback Batch</span>
@@ -552,7 +552,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-200 flex items-center justify-between bg-[#FBF8FF]">
+        <div className="p-4 border-t border-neutral-200 flex items-center justify-between bg-[#FBF8FF]">
           <span className="text-[11px] text-[#57657A]">
             {isDryRun ? '⚠️ Dry-run simulation enabled: No student records will be committed.' : 'Transaction-safe execution with automated duplicate detection.'}
           </span>
@@ -560,7 +560,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
           <div className="flex items-center space-x-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-200 text-[#57657A] hover:bg-[#EFEDF6]"
+              className="px-4 py-2 text-xs font-semibold rounded-xl bg-white border border-neutral-200 text-[#57657A] hover:bg-[#EFEDF6]"
             >
               Cancel
             </button>

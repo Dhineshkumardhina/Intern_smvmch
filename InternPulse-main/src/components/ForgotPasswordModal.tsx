@@ -40,8 +40,8 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
-      <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-lg border border-slate-200 animate-in fade-in zoom-in duration-200">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+      <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-lg border border-neutral-200 animate-in fade-in zoom-in duration-200">
+        <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
           <div className="flex items-center space-x-2">
             <div className="w-8 h-8 rounded-xl bg-[#24389C] text-white flex items-center justify-center font-bold">
               <Mail className="w-4 h-4" />
@@ -63,8 +63,8 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
             </p>
 
             {error && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center space-x-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-800 flex items-center space-x-2">
+                <AlertTriangle className="w-4 h-4 text-neutral-900 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -78,7 +78,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="your.email@college.edu"
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                   required
                 />
               </div>
@@ -103,15 +103,15 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
           </form>
         ) : (
           <div className="space-y-4 mt-4 text-xs">
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 space-y-2">
-              <div className="flex items-center space-x-2 font-bold text-emerald-900">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-2xl text-neutral-900 space-y-2">
+              <div className="flex items-center space-x-2 font-bold text-neutral-900">
+                <CheckCircle2 className="w-4 h-4 text-neutral-900" />
                 <span>Supabase Password Reset Link Sent</span>
               </div>
-              <p className="text-[11px] text-emerald-800 leading-relaxed">
+              <p className="text-[11px] text-neutral-800 leading-relaxed">
                 {successMessage || `A reset email has been dispatched via Supabase Auth.`}
               </p>
-              <div className="pt-2 border-t border-emerald-200/60 font-mono text-[11px]">
+              <div className="pt-2 border-t border-neutral-200/60 font-mono text-[11px]">
                 Target: {email}
               </div>
             </div>
