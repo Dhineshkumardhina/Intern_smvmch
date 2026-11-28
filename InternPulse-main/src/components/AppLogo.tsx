@@ -149,9 +149,9 @@ export const AppLogo: React.FC<AppLogoProps> = ({
       >
         {!imgError ? (
           <img
-            src={customLogoUrl || '/logo.jpg'}
+            src={customLogoUrl || '/logo.png'}
             alt="InternPulse Logo"
-            className="w-full h-full object-contain rounded-lg"
+            className="w-full h-full object-contain"
             onError={() => setImgError(true)}
           />
         ) : (
@@ -162,12 +162,9 @@ export const AppLogo: React.FC<AppLogoProps> = ({
       {/* Brand Typography */}
       {showText && (
         <div className={isVertical ? 'text-center' : 'text-left'}>
-          <div className="flex items-center space-x-2">
+          <div className={`flex items-center ${isVertical ? 'justify-center' : 'justify-start'}`}>
             <span className={`font-extrabold ${sizeClasses.title} tracking-tight leading-none text-neutral-900`}>
               InternPulse
-            </span>
-            <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-200 leading-none">
-              SMVEC
             </span>
           </div>
 

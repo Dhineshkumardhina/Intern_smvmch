@@ -80,14 +80,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 children: [
                   // InternPulse Main Logo
                   Center(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.asset(
-                        'assets/images/app_logo.jpg',
-                        width: 72,
-                        height: 72,
-                        fit: BoxFit.cover,
-                      ),
+                    child: Image.asset(
+                      'assets/images/app_logo.png',
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.contain,
                     ),
                   ),
                   const SizedBox(height: 16),

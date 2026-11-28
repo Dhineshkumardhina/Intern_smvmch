@@ -72,9 +72,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               onClick={() => setIsLogoModalOpen(true)}
               className="mx-auto"
             />
-            <p className="text-xs text-neutral-500 font-medium mt-2">
-              Sri Manakula Vinayagar Engineering College
-            </p>
           </div>
         </div>
 
