@@ -40,7 +40,7 @@ dependencies:
   # Push Notifications & Background Scheduling (Phase 20C)
   firebase_core: ^3.0.0
   firebase_messaging: ^15.0.0
-  workmanager: ^0.5.2
+  workmanager: ^0.6.0
 
 dev_dependencies:
   flutter_test:
