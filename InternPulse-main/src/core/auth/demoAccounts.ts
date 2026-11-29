@@ -104,12 +104,12 @@ export async function fetchSupabaseLiveSampleLogins(): Promise<{
           else if (p.role === 'platform_super_admin' || p.role === 'super_admin' || p.role === 'admin') live.admins.push(item);
         });
 
-        if (live.hods.length > 0 || live.mentors.length > 0 || live.students.length > 0) {
+        if (live.hods.length > 0) {
           return {
-            hods: live.hods.length > 0 ? live.hods : defaults.hods,
-            mentors: live.mentors,
-            students: live.students,
-            admins: live.admins,
+            hods: live.hods,
+            mentors: [],
+            students: [],
+            admins: [],
           };
         }
       }

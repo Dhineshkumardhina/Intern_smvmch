@@ -223,20 +223,14 @@ export const MentorStudentManagementView: React.FC<MentorStudentManagementViewPr
         </div>
       )}
 
-      {/* Top Action Bar & Scoped Context */}
-      <div className="bg-white rounded-2xl p-5 border border-neutral-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Top Action Bar */}
+      <div className="bg-white rounded-xl p-4 sm:p-5 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-50 text-neutral-800 border border-neutral-200">
-              Department Cohort & Roster
-            </span>
-            <span className="text-xs text-[#57657A] font-semibold">Scope: <strong>{mentorDept} Department</strong></span>
-          </div>
-          <h3 className="text-lg font-bold text-[#1A1B22] mt-1">
-            Student Lifecycle & Internship Management
+          <h3 className="text-base font-bold text-neutral-900">
+            Students ({mentorDept})
           </h3>
-          <p className="text-xs text-[#57657A]">
-            Onboard, inspect profiles, configure internship assignments, and monitor mentee progress.
+          <p className="text-xs text-neutral-500 mt-0.5">
+            Add, search, and manage students in your department.
           </p>
         </div>
 
@@ -244,111 +238,75 @@ export const MentorStudentManagementView: React.FC<MentorStudentManagementViewPr
         <div className="flex items-center space-x-2 flex-wrap gap-y-2">
           <button
             onClick={() => setIsOnboardingOpen(true)}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#24389C] text-white hover:bg-[#1E2E80] flex items-center space-x-1.5 shadow-xs"
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#3A4482] text-white hover:bg-[#2D3566] flex items-center space-x-1.5"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>Onboard Student</span>
+            <span>Add Student</span>
           </button>
 
           <button
             onClick={() => setIsBulkImportOpen(true)}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold border border-neutral-200 bg-[#FBF8FF] text-[#1A1B22] hover:border-[#24389C] flex items-center space-x-1.5 shadow-xs"
+            className="px-3 py-2 rounded-xl text-xs font-medium border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 flex items-center space-x-1.5"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#24389C]" />
-            <span>Bulk CSV Import</span>
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#3A4482]" />
+            <span>Import CSV</span>
           </button>
 
           <button
             onClick={handleExportCsv}
-            className="p-2 rounded-xl text-xs font-semibold border border-neutral-200 text-[#57657A] hover:bg-[#EFEDF6]"
-            title="Export filtered student roster as CSV"
+            className="p-2 rounded-xl text-xs font-medium border border-neutral-200 text-neutral-600 hover:bg-neutral-50"
+            title="Download CSV"
           >
             <Download className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* 5 High-Level Scoped Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div 
+      {/* Simple 3-Card Summary */}
+      <div className="grid grid-cols-3 gap-3">
+        <div
           onClick={() => { setFilterYear('All Years'); setFilterStatus('All Status'); setFilterAccountStatus('All'); setSearchQuery(''); }}
-          className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm cursor-pointer hover:border-[#24389C] transition-all"
+          className="bg-white p-3.5 rounded-xl border border-neutral-200 cursor-pointer hover:border-[#3A4482] transition-all"
         >
-          <div className="text-[11px] font-semibold text-[#57657A]">Total in Scope</div>
-          <div className="text-2xl font-bold text-[#1A1B22] mt-1">{stats.total}</div>
-          <div className="text-[10px] text-[#57657A] mt-1">{mentorDept} Students</div>
+          <div className="text-xs font-medium text-neutral-500">All Students</div>
+          <div className="text-xl font-bold text-neutral-900 mt-0.5">{stats.total}</div>
         </div>
 
-        <div 
-          onClick={() => setFilterAccountStatus('active')}
-          className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm cursor-pointer hover:border-neutral-700 transition-all"
+        <div
+          onClick={() => { setFilterAccountStatus('active'); setFilterStatus('All Status'); }}
+          className="bg-white p-3.5 rounded-xl border border-neutral-200 cursor-pointer hover:border-[#3A4482] transition-all"
         >
-          <div className="text-[11px] font-semibold text-neutral-800">Active Accounts</div>
-          <div className="text-2xl font-bold text-neutral-800 mt-1">{stats.active}</div>
-          <div className="text-[10px] text-neutral-900 mt-1">Authorized logins</div>
+          <div className="text-xs font-medium text-neutral-500">Active</div>
+          <div className="text-xl font-bold text-neutral-900 mt-0.5">{stats.active}</div>
         </div>
 
-        <div 
-          onClick={() => setFilterStatus('On Track')}
-          className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm cursor-pointer hover:border-neutral-700 transition-all"
+        <div
+          onClick={() => { setFilterAccountStatus('All'); setFilterStatus('Blocked'); }}
+          className="bg-white p-3.5 rounded-xl border border-neutral-200 cursor-pointer hover:border-[#3A4482] transition-all"
         >
-          <div className="text-[11px] font-semibold text-neutral-800">Internship Active</div>
-          <div className="text-2xl font-bold text-neutral-800 mt-1">{scopedStudents.filter(s => s.status === 'onTrack' || s.status === 'inProgress').length}</div>
-          <div className="text-[10px] text-neutral-900 mt-1">Placement confirmed</div>
-        </div>
-
-        <div 
-          onClick={() => setFilterAccountStatus('inactive')}
-          className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm cursor-pointer hover:border-neutral-500 transition-all"
-        >
-          <div className="text-[11px] font-semibold text-neutral-600">Deactivated</div>
-          <div className="text-2xl font-bold text-neutral-800 mt-1">{stats.deactivated}</div>
-          <div className="text-[10px] text-neutral-500 mt-1">Access suspended</div>
-        </div>
-
-        <div 
-          onClick={() => setFilterStatus('Blocked')}
-          className="bg-neutral-50 p-4 rounded-xl border border-neutral-200 shadow-sm cursor-pointer hover:border-neutral-700 transition-all"
-        >
-          <div className="text-[11px] font-semibold text-neutral-800">At-Risk / Blocked</div>
-          <div className="text-2xl font-bold text-neutral-900 mt-1">{stats.atRisk}</div>
-          <div className="text-[10px] text-neutral-800 font-bold mt-1">Needs guide support</div>
+          <div className="text-xs font-medium text-neutral-500">Needs Attention</div>
+          <div className="text-xl font-bold text-neutral-900 mt-0.5">{stats.atRisk + stats.deactivated}</div>
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-neutral-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+      {/* Simple Search & Filter Bar */}
+      <div className="bg-white p-3.5 rounded-xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center space-x-2 flex-1 flex-wrap gap-y-2">
-          {/* Search */}
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-[#757684] absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Search by student name, register number, company, email..."
+              placeholder="Search by name or register number..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-[#FBF8FF] w-full focus:outline-none focus:border-[#24389C]"
+              className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 w-full focus:outline-none focus:border-[#3A4482]"
             />
           </div>
 
-          {/* Department Filter (Restricted to Authorized Mentor Department) */}
-          <div className="flex items-center space-x-1.5">
-            <span className="text-[11px] text-[#57657A] font-semibold">Dept:</span>
-            <select
-              disabled
-              value={mentorDept}
-              className="p-1.5 text-xs rounded-xl border border-neutral-200 bg-[#EFEDF6] text-[#57657A] font-bold cursor-not-allowed"
-              title="Mentors can only manage their authorized department"
-            >
-              <option value={mentorDept}>{mentorDept} (Authorized Scope)</option>
-            </select>
-          </div>
-
-          {/* Academic Year Filter */}
           <select
             value={filterYear}
             onChange={(e) => setFilterYear(e.target.value)}
-            className="p-1.5 text-xs rounded-xl border border-neutral-200 bg-[#FBF8FF] font-medium"
+            className="px-2.5 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white font-medium text-neutral-700"
           >
             <option value="All Years">All Years</option>
             {ACADEMIC_YEARS.map(yr => (
@@ -356,11 +314,10 @@ export const MentorStudentManagementView: React.FC<MentorStudentManagementViewPr
             ))}
           </select>
 
-          {/* Progress Status Filter */}
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="p-1.5 text-xs rounded-xl border border-neutral-200 bg-[#FBF8FF] font-medium"
+            className="px-2.5 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white font-medium text-neutral-700"
           >
             <option value="All Status">All Statuses</option>
             <option value="On Track">On Track</option>
@@ -369,17 +326,6 @@ export const MentorStudentManagementView: React.FC<MentorStudentManagementViewPr
             <option value="Blocked">Blocked</option>
             <option value="Inactive">Inactive</option>
             <option value="Completed">Completed</option>
-          </select>
-
-          {/* Account Status Filter */}
-          <select
-            value={filterAccountStatus}
-            onChange={(e) => setFilterAccountStatus(e.target.value)}
-            className="p-1.5 text-xs rounded-xl border border-neutral-200 bg-[#FBF8FF] font-medium"
-          >
-            <option value="All">All Accounts</option>
-            <option value="active">Active Only</option>
-            <option value="inactive">Deactivated Only</option>
           </select>
         </div>
 

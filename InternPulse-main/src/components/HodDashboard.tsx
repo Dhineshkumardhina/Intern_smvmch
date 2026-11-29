@@ -31,6 +31,8 @@ import { StudentBulkImportModal } from './onboarding/StudentBulkImportModal';
 import { HodPeopleManagementView } from './onboarding/HodPeopleManagementView';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
 import { StudentAttendanceModal } from './analytics/StudentAttendanceModal';
+import { SupervisorFiveCheckPanel } from './attendance/SupervisorFiveCheckPanel';
+import { ProfileSettingsView } from './profile/ProfileSettingsView';
 
 interface HodDashboardProps {
   currentUser: AuthUser;
@@ -59,7 +61,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
   const [selectedMentorFilter, setSelectedMentorFilter] = useState<string>('All Mentors');
   const [drillDownMentor, setDrillDownMentor] = useState<MentorRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [hodActiveTab, setHodActiveTab] = useState<'directory' | 'people' | 'locations' | 'batches' | 'reports'>('directory');
+  const [hodActiveTab, setHodActiveTab] = useState<'directory' | 'people' | 'locations' | 'batches' | 'reports' | 'profile'>('directory');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [selectedAttendanceStudent, setSelectedAttendanceStudent] = useState<StudentRecord | null>(null);
@@ -82,6 +84,11 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
   const missingPermissionAlerts = useMemo(() => {
     void permissionVersion;
     return studentPermissionStatusService.getStudentsWithMissingPermissions(departmentStudents);
+  }, [departmentStudents, permissionVersion]);
+
+  const notConnectedStudents = useMemo(() => {
+    void permissionVersion;
+    return departmentStudents.filter((s) => !studentPermissionStatusService.getReport(s.studentId));
   }, [departmentStudents, permissionVersion]);
 
   const departmentCode = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'IT';
@@ -202,19 +209,22 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
         </div>
       </div>
 
-      {/* 2-Column Responsive Dashboard Layout: Left Vertical Navigation Sidebar + Right Main Workspace */}
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
-        {/* Left Column: Vertical Navigation Bar */}
-        <aside 
+      {/* 2-Column Responsive Dashboard Layout: Horizontal Pill Bar on Mobile, Vertical Sidebar on Desktop */}
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-start">
+        {/* Left Column: Navigation Bar */}
+        <aside
           className="w-full lg:w-56 shrink-0 lg:sticky lg:top-24"
           aria-label="Department Navigation"
         >
-          <nav className="space-y-1" aria-label="Department Views Navigation">
+          <nav
+            className="flex flex-col gap-1 bg-white lg:bg-transparent p-2 lg:p-0 rounded-xl border border-neutral-200 lg:border-0"
+            aria-label="Department Views Navigation"
+          >
             {/* 1. Student & Mentor Directory */}
             <button
               type="button"
               onClick={() => setHodActiveTab('directory')}
-              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
+              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium ${
                 hodActiveTab === 'directory'
                   ? 'bg-[#3A4482] text-white font-semibold'
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
@@ -233,13 +243,13 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <button
               type="button"
               onClick={() => setHodActiveTab('people')}
-              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
+              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
                 hodActiveTab === 'people'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
-              <div className="flex items-center space-x-2.5 truncate">
+              <div className="flex items-center space-x-2 truncate">
                 <UserPlus className="w-4 h-4 shrink-0" />
                 <span className="truncate">Add Mentor / Student</span>
               </div>
@@ -252,13 +262,13 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <button
               type="button"
               onClick={() => setHodActiveTab('locations')}
-              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
+              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
                 hodActiveTab === 'locations'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
-              <div className="flex items-center space-x-2.5 truncate">
+              <div className="flex items-center space-x-2 truncate">
                 <MapPin className="w-4 h-4 shrink-0" />
                 <span className="truncate">Locations</span>
               </div>
@@ -271,13 +281,13 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <button
               type="button"
               onClick={() => setHodActiveTab('batches')}
-              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
+              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
                 hodActiveTab === 'batches'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
-              <div className="flex items-center space-x-2.5 truncate">
+              <div className="flex items-center space-x-2 truncate">
                 <Layers className="w-4 h-4 shrink-0" />
                 <span className="truncate">Batches</span>
               </div>
@@ -290,10 +300,10 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <button
               type="button"
               onClick={() => setHodActiveTab('reports')}
-              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between text-left font-medium ${
+              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
                 hodActiveTab === 'reports'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
               <div className="flex items-center space-x-2.5 truncate">
@@ -301,11 +311,31 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                 <span className="truncate">Analytics</span>
               </div>
             </button>
+
+            {/* 5. Profile & Settings */}
+            <button
+              type="button"
+              onClick={() => setHodActiveTab('profile')}
+              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
+                hodActiveTab === 'profile'
+                  ? 'bg-[#3A4482] text-white font-semibold'
+                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+              }`}
+            >
+              <div className="flex items-center space-x-2 truncate">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span className="truncate">Profile &amp; Settings</span>
+              </div>
+            </button>
           </nav>
         </aside>
 
         {/* Right Column: Tab View Contents */}
-        <main className="flex-1 min-w-0 space-y-6">
+        <main className="w-full flex-1 min-w-0 space-y-6">
+
+      {hodActiveTab === 'profile' && (
+        <ProfileSettingsView currentUser={currentUser} />
+      )}
 
       {/* RENDER ADD MENTOR / STUDENT VIEW WHEN ACTIVE */}
       {hodActiveTab === 'people' && (
@@ -500,6 +530,13 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
       {/* RENDER DIRECTORY VIEW WHEN ACTIVE */}
       {hodActiveTab === 'directory' && (
         <>
+          <div className="mb-5">
+            <SupervisorFiveCheckPanel
+              currentUser={currentUser}
+              students={departmentStudents}
+              title={`Daily Attendance & Checks (${departmentCode})`}
+            />
+          </div>
           {/* Simple 4-Card Summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div className="bg-white p-4 rounded-xl border border-neutral-200">
@@ -525,12 +562,14 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             </div>
           </div>
 
-          {/* Student Permission Alerts (shown when any student has denied Location / GPS / Notifications) */}
-          {missingPermissionAlerts.length > 0 && (
+          {/* Student Permission & Connection Alerts */}
+          {(missingPermissionAlerts.length > 0 || notConnectedStudents.length > 0) && (
             <div className="bg-white rounded-xl border border-[#DBA328] p-4 space-y-2.5">
               <div className="flex items-center space-x-2 text-xs font-bold text-neutral-900">
                 <AlertTriangle className="w-4 h-4 text-[#DBA328] shrink-0" />
-                <span>Student Permission Alerts ({missingPermissionAlerts.length})</span>
+                <span>
+                  Student Connection &amp; Permission Alerts ({missingPermissionAlerts.length + notConnectedStudents.length})
+                </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {missingPermissionAlerts.map(({ student, missing }) => (
@@ -548,6 +587,24 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                     </div>
                     <span className="px-2 py-0.5 rounded bg-[#FCF6E8] text-[#7A5910] border border-[#DBA328]/40 text-[10px] font-semibold">
                       Action Needed
+                    </span>
+                  </div>
+                ))}
+                {notConnectedStudents.map((student) => (
+                  <div
+                    key={`nc-${student.studentId}`}
+                    className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-neutral-900">
+                        {student.studentName} <span className="font-mono text-neutral-500">({student.studentId})</span>
+                      </div>
+                      <div className="text-[11px] text-neutral-600 mt-0.5">
+                        No active student session or location permission reported yet
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 border border-neutral-300 text-[10px] font-semibold shrink-0">
+                      Not Connected
                     </span>
                   </div>
                 ))}
@@ -646,8 +703,72 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                 </div>
               </div>
 
-              {/* Clean Student Table */}
-              <div className="bg-white rounded-xl border border-neutral-200 overflow-x-auto">
+              {/* Mobile Vertical Student Cards */}
+              <div className="md:hidden space-y-2.5">
+                {filteredStudents.length === 0 ? (
+                  <div className="bg-white rounded-xl border border-neutral-200 p-6 text-center text-xs text-neutral-500">
+                    No students match your search.
+                  </div>
+                ) : (
+                  filteredStudents.map((st) => {
+                    const config = STATUS_CONFIG[st.status] || STATUS_CONFIG.onTrack;
+                    const attStats = internshipRepository.getStudentAttendanceStats(st.studentId);
+                    const attRate = attStats.attendanceRate;
+                    const isNotConnected = !studentPermissionStatusService.getReport(st.studentId);
+
+                    return (
+                      <div key={`m-${st.id}`} className="bg-white rounded-xl border border-neutral-200 p-4 space-y-2.5 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-neutral-900 text-sm break-words">{st.studentName}</div>
+                            <div className="font-mono text-[11px] text-neutral-500 mt-0.5">{st.studentId}</div>
+                          </div>
+                          {isNotConnected ? (
+                            <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-300">
+                              Not Connected
+                            </span>
+                          ) : (
+                            <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium ${config.bg} border ${config.border}`}>
+                              {config.label}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-neutral-100 text-[11px]">
+                          <div>
+                            <span className="text-neutral-400 block">Year</span>
+                            <span className="font-medium text-neutral-800">{st.year}</span>
+                          </div>
+                          <div>
+                            <span className="text-neutral-400 block">Mentor</span>
+                            <span className="font-medium text-neutral-800">{st.mentor}</span>
+                          </div>
+                          <div>
+                            <span className="text-neutral-400 block">Organization</span>
+                            <span className="font-medium text-neutral-800">{st.company}</span>
+                          </div>
+                          <div>
+                            <span className="text-neutral-400 block">Attendance</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAttendanceStudent(st);
+                                setIsAttendanceModalOpen(true);
+                              }}
+                              className="mt-0.5 px-2 py-0.5 rounded font-mono font-semibold text-xs border bg-neutral-50 text-neutral-700 border-neutral-200"
+                            >
+                              {attRate}%
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Desktop & Tablet Student Table */}
+              <div className="hidden md:block bg-white rounded-xl border border-neutral-200 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="bg-neutral-50 text-neutral-600 border-b border-neutral-200">
@@ -693,9 +814,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                               </button>
                             </td>
                             <td className="p-3.5">
-                              <span className={`px-2 py-0.5 rounded-full font-medium ${config.bg} border ${config.border}`}>
-                                {config.label}
-                              </span>
+                              {!studentPermissionStatusService.getReport(st.studentId) ? (
+                                <span className="px-2 py-0.5 rounded-full font-medium bg-neutral-100 text-neutral-600 border border-neutral-300">
+                                  Not Connected
+                                </span>
+                              ) : (
+                                <span className={`px-2 py-0.5 rounded-full font-medium ${config.bg} border ${config.border}`}>
+                                  {config.label}
+                                </span>
+                              )}
                             </td>
                           </tr>
                         );

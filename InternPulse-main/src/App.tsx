@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { 
   Zap, 
   LogOut, 
@@ -15,16 +15,17 @@ import { StudentRecord } from './data/initialData';
 import { LoginPage } from './components/LoginPage';
 import { RegisterPage } from './components/RegisterPage';
 import { InternshipSetupPage } from './components/InternshipSetupPage';
-import { ForgotPasswordModal } from './components/ForgotPasswordModal';
 import { AccessDeniedPage } from './components/AccessDeniedPage';
-import { StudentDashboard } from './components/StudentDashboard';
-import { MentorDashboard } from './components/MentorDashboard';
-import { HodDashboard } from './components/HodDashboard';
-import { AdminDashboard } from './components/AdminDashboard';
+import { ForgotPasswordModal } from './components/ForgotPasswordModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppLogo } from './components/AppLogo';
-import { LogoUploadModal } from './components/LogoUploadModal';
 import { UpdateBanner } from './components/UpdateBanner';
+
+const StudentDashboard = lazy(() => import('./components/StudentDashboard').then(m => ({ default: m.StudentDashboard })));
+const MentorDashboard = lazy(() => import('./components/MentorDashboard').then(m => ({ default: m.MentorDashboard })));
+const HodDashboard = lazy(() => import('./components/HodDashboard').then(m => ({ default: m.HodDashboard })));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
+const LogoUploadModal = lazy(() => import('./components/LogoUploadModal').then(m => ({ default: m.LogoUploadModal })));
 import { authService } from './core/auth/authService';
 import { AuthUser, RegisterStudentParams, InternshipSetupParams, UserRole } from './core/auth/authUser';
 import { internshipRepository } from './core/repository/internshipRepository';
@@ -43,6 +44,7 @@ export type AppRoute =
 export default function App() {
   // 1. Session State
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => authService.getCurrentUser());
+  const [authInitializing, setAuthInitializing] = useState<boolean>(() => !authService.getCurrentUser());
   const [authLoading, setAuthLoading] = useState(false);
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
@@ -72,12 +74,70 @@ export default function App() {
     }
   };
 
-  // 2. Navigation Routing with Initial State Check
+  // Helper: Parse valid route from browser URL
+  const getRouteFromUrl = (): AppRoute => {
+    if (typeof window === 'undefined') return '/login';
+    const p = window.location.pathname as AppRoute;
+    const valid: AppRoute[] = [
+      '/login',
+      '/register',
+      '/access-denied',
+      '/setup-internship',
+      '/student/dashboard',
+      '/mentor/dashboard',
+      '/hod/dashboard',
+      '/admin/dashboard',
+    ];
+    return valid.includes(p) ? p : '/login';
+  };
+
+  // 2. Navigation Routing with Initial URL Check
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(() => {
+    const urlRoute = getRouteFromUrl();
     const user = authService.getCurrentUser();
-    if (!user) return '/login';
+    if (!user) {
+      if (urlRoute !== '/login' && urlRoute !== '/register') {
+        return urlRoute;
+      }
+      return '/login';
+    }
+    if (urlRoute !== '/login' && urlRoute !== '/register') {
+      const check = AuthorizationPolicy.canAccessRoute(user, urlRoute);
+      return check.allowed ? urlRoute : '/access-denied';
+    }
     return getDefaultDashboardForRole(user.role, user.setupComplete);
   });
+
+  // Sync route changes to browser URL & handle browser Back/Forward
+  useEffect(() => {
+    if (typeof window === 'undefined' || authInitializing) return;
+    if (window.location.pathname !== currentRoute) {
+      window.history.pushState({}, '', currentRoute);
+    }
+  }, [currentRoute, authInitializing]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const target = getRouteFromUrl();
+      if (!currentUserRef.current && target !== '/login' && target !== '/register') {
+        setRedirectAfterLogin(target);
+        setCurrentRoute('/login');
+        return;
+      }
+      if (currentUserRef.current && target !== '/login' && target !== '/register') {
+        const check = AuthorizationPolicy.canAccessRoute(currentUserRef.current, target);
+        if (!check.allowed) {
+          setAttemptedUnauthorizedRoute(target);
+          setCurrentRoute('/access-denied');
+          return;
+        }
+      }
+      setCurrentRoute(target);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Subscribe to Supabase Auth State changes & Session Expiration
   const currentUserRef = useRef<AuthUser | null>(currentUser);
@@ -99,17 +159,36 @@ export default function App() {
 
   // Initial Session Restoration on App Mount
   useEffect(() => {
+    let mounted = true;
     authService.restoreSession().then((restored) => {
+      if (!mounted) return;
       if (restored) {
         setCurrentUser(restored);
-        setCurrentRoute((prev) => {
-          if (prev === '/login') {
-            return getDefaultDashboardForRole(restored.role, restored.setupComplete);
+        const urlRoute = getRouteFromUrl();
+        if (urlRoute !== '/login' && urlRoute !== '/register' && urlRoute !== '/access-denied') {
+          const check = AuthorizationPolicy.canAccessRoute(restored, urlRoute);
+          if (check.allowed) {
+            setCurrentRoute(urlRoute);
+          } else {
+            setAttemptedUnauthorizedRoute(urlRoute);
+            setCurrentRoute('/access-denied');
           }
-          return prev;
-        });
+        } else {
+          setCurrentRoute(getDefaultDashboardForRole(restored.role, restored.setupComplete));
+        }
+      } else {
+        const urlRoute = getRouteFromUrl();
+        if (urlRoute !== '/login' && urlRoute !== '/register') {
+          setRedirectAfterLogin(urlRoute);
+          setCurrentRoute('/login');
+        }
       }
+    }).finally(() => {
+      if (mounted) setAuthInitializing(false);
     });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // Protected Route & Navigation Guard
@@ -144,9 +223,25 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Read institutional students list
+  // Re-sync repository with Supabase whenever an authenticated user logs in or restores session
+  useEffect(() => {
+    if (currentUser?.id) {
+      internshipRepository.syncWithSupabase();
+    }
+  }, [currentUser?.id]);
+
+  // Read institutional students list (only for HOD/Admin governance roles)
   const totalStudents = useMemo(() => {
-    return internshipRepository.getAllStudentsForAdmin(currentUser || undefined);
+    if (
+      !currentUser ||
+      (currentUser.role !== 'hod' &&
+        currentUser.role !== 'admin' &&
+        currentUser.role !== 'super_admin' &&
+        currentUser.role !== 'platform_super_admin')
+    ) {
+      return [];
+    }
+    return internshipRepository.getAllStudentsForAdmin(currentUser);
   }, [dataVersion, currentUser]);
 
   // Scoped Data for active Student
@@ -202,7 +297,7 @@ export default function App() {
   // Scoped Data for active Mentor: Assigned mentees
   const mentorAssignedStudents = useMemo(() => {
     if (!currentUser || (currentUser.role !== 'mentor' && currentUser.role !== 'hod' && currentUser.role !== 'admin')) return [];
-    return internshipRepository.getStudentsForMentor(currentUser.id, currentUser);
+    return internshipRepository.getStudentsForMentor(currentUser.mentorId || currentUser.id, currentUser);
   }, [currentUser, dataVersion]);
 
   // Scoped Data for active Mentor: Department cohort scope
@@ -335,11 +430,14 @@ export default function App() {
   const handleLogout = async () => {
     currentUserRef.current = null;
     setSessionExpiredNotice(null);
-    await authService.logout();
     setCurrentUser(null);
     setRedirectAfterLogin(null);
     setAttemptedUnauthorizedRoute(null);
     setCurrentRoute('/login');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, '', '/login');
+    }
+    await authService.logout();
   };
 
   // Submit Daily Log with server-side / repository authorization check
@@ -378,6 +476,19 @@ export default function App() {
   };
 
   // ==========================================
+  // ROUTE -1: ASYNC SESSION INITIALIZATION
+  // ==========================================
+  if (authInitializing) {
+    return (
+      <div className="min-h-screen bg-neutral-50 flex flex-col items-center justify-center p-6">
+        <div className="text-xs font-medium text-neutral-600">
+          Restoring authenticated session...
+        </div>
+      </div>
+    );
+  }
+
+  // ==========================================
   // ROUTE 0: ACCESS DENIED (403 FORBIDDEN)
   // ==========================================
   if (currentRoute === '/access-denied') {
@@ -410,7 +521,6 @@ export default function App() {
             <span>{sessionExpiredNotice}</span>
           </div>
         )}
-        <UpdateBanner />
         <LoginPage
           onLogin={handleLogin}
           onNavigateToRegister={() => setCurrentRoute('/register')}
@@ -540,19 +650,49 @@ export default function App() {
               <button
                 onClick={handleLogout}
                 title="Sign out of your account"
-                className="px-3.5 py-2 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 hover:text-neutral-900 hover:border-neutral-200 text-neutral-600 transition-all flex items-center space-x-1.5 text-xs font-semibold shadow-2xs"
+                className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 hover:text-neutral-900 hover:border-neutral-200 text-neutral-600 transition-all flex items-center space-x-1.5 text-xs font-semibold shadow-2xs"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Sign Out</span>
               </button>
             </div>
           </div>
+          {/* Mobile & Tablet Portal Switcher for Admins */}
+          {currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin' || currentUser.role === 'platform_super_admin') && (
+            <nav className="md:hidden flex items-center bg-neutral-100 p-1 rounded-xl space-x-1 mb-2.5 text-xs font-medium overflow-x-auto no-scrollbar">
+              <button
+                type="button"
+                onClick={() => navigateTo('/hod/dashboard')}
+                className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-lg flex items-center justify-center space-x-1.5 whitespace-nowrap transition-all ${
+                  currentRoute === '/hod/dashboard'
+                    ? 'bg-white text-neutral-900 shadow-xs font-semibold'
+                    : 'text-neutral-600'
+                }`}
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>Department Portal</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('/admin/dashboard')}
+                className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-lg flex items-center justify-center space-x-1.5 whitespace-nowrap transition-all ${
+                  currentRoute === '/admin/dashboard'
+                    ? 'bg-white text-neutral-900 shadow-xs font-semibold'
+                    : 'text-neutral-600'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Campus Admin</span>
+              </button>
+            </nav>
+          )}
         </div>
       </header>
 
       {/* Main Workspace Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
         <ErrorBoundary>
+        <Suspense fallback={<div className="py-12 text-center text-xs text-neutral-500">Loading workspace...</div>}>
         {/* ==================================================== */}
         {/* ROLE 1: STUDENT DASHBOARD (STRICT STUDENT ROLE ONLY) */}
         {/* ==================================================== */}
@@ -638,14 +778,17 @@ export default function App() {
           )
         )}
 
+        </Suspense>
         </ErrorBoundary>
       </main>
 
       {/* App Logo Customization Modal */}
-      <LogoUploadModal
-        isOpen={isLogoModalOpen}
-        onClose={() => setIsLogoModalOpen(false)}
-      />
+      <Suspense fallback={null}>
+        <LogoUploadModal
+          isOpen={isLogoModalOpen}
+          onClose={() => setIsLogoModalOpen(false)}
+        />
+      </Suspense>
     </div>
   );
 }

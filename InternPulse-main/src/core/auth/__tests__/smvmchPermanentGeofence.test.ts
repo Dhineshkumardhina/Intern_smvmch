@@ -414,12 +414,12 @@ describe('SMVMCH Permanent Immutable Institutional Geofence Tests', () => {
       };
 
       const otherHod: AuthUser = {
-        id: 'user-hod-smvec',
-        name: 'SMVEC HOD',
-        email: 'hod@smvec.ac.in',
+        id: 'user-hod-pec',
+        name: 'PEC HOD',
+        email: 'hod@pec.edu',
         role: 'hod',
-        college: 'SMVEC',
-        institutionId: 'a0000000-0000-0000-0000-000000000001',
+        college: 'PEC',
+        institutionId: 'a0000000-0000-0000-0000-000000000003',
         isActive: true,
       };
 

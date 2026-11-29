@@ -52,7 +52,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
   // State
   const [activeTab, setActiveTab] = useState<'generate' | 'logs'>('generate');
   const [reportType, setReportType] = useState<AnalyticsExportOptions['reportType']>(
-    defaultReportType || (isStudent ? 'student_dossier' : isSuperAdmin ? 'institution_summary' : 'department_performance')
+    defaultReportType || (isStudent ? 'student_dossier' : isSuperAdmin ? 'institution_summary' : isHod ? 'department_performance' : 'attendance_master')
   );
   const [format, setFormat] = useState<'csv' | 'xlsx' | 'pdf'>('xlsx');
   const [departmentCode, setDepartmentCode] = useState<string>(
@@ -91,7 +91,22 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
 
       const result = await institutionalAnalyticsService.exportAnalyticsReport(options, currentUser);
 
-      // Trigger browser download
+      if (format === 'pdf') {
+        const textBody = String(result.content || '');
+        const printWin = typeof window !== 'undefined' ? window.open('', '_blank', 'width=960,height=720') : null;
+        if (printWin) {
+          const escaped = textBody
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+          printWin.document.write(`<!doctype html><html><head><title>${result.fileName}</title><style>body{font-family:'IBM Plex Sans',Arial,sans-serif;padding:32px;color:#111827}h1{font-size:18px;margin:0 0 4px;color:#3A4482}p{font-size:12px;color:#6b7280;margin:0 0 16px}pre{font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.5;white-space:pre-wrap;background:#f9fafb;border:1px solid #e5e7eb;padding:16px;border-radius:8px}@media print{body{padding:12px}}</style></head><body><h1>Sri Manakula Vinayagar Engineering College — InternPulse</h1><p>Report: ${reportType.replace(/_/g, ' ')} • Records: ${result.recordCount}</p><pre>${escaped}</pre><script>window.onload=function(){window.print();}</script></body></html>`);
+          printWin.document.close();
+          setExportSuccess(`Opened printable PDF view for ${result.fileName} (${result.recordCount} records)`);
+          return;
+        }
+      }
+
+      // Trigger browser download for XLSX / CSV (or fallback if popup blocked)
       let blob: Blob;
       if (format === 'xlsx') {
         blob = new Blob([result.content as any], {
@@ -106,7 +121,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = result.fileName;
+      link.download = format === 'pdf' ? result.fileName.replace(/\.pdf$/i, '.txt') : result.fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -127,19 +142,19 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-neutral-200">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-[#24389C] text-white flex items-center justify-center font-bold shadow-sm">
-              <Download className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-[#3A4482] text-white flex items-center justify-center font-bold">
+              <Download className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#1A1B22]">Institutional Analytics & Report Exporter</h2>
-              <p className="text-xs text-[#57657A]">
-                Sri Manakula Vinayagar Engineering College • Verified Governance Reports
+              <h2 className="text-base font-bold text-neutral-900">Export Report</h2>
+              <p className="text-xs text-neutral-500">
+                Download attendance, location check, or mentor reports ({userDept})
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-[#57657A] hover:text-[#1A1B22] rounded-lg hover:bg-[#F3F2F8] transition"
+            className="p-2 text-neutral-500 hover:text-neutral-900 rounded-lg hover:bg-neutral-100 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -151,21 +166,21 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
             onClick={() => setActiveTab('generate')}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
               activeTab === 'generate'
-                ? 'bg-[#24389C] text-white shadow-xs'
-                : 'text-[#57657A] hover:bg-[#F3F2F8]'
+                ? 'bg-[#3A4482] text-white'
+                : 'text-neutral-600 hover:bg-neutral-100'
             }`}
           >
-            ⚡ Configure & Export
+            Export
           </button>
           <button
             onClick={() => setActiveTab('logs')}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
               activeTab === 'logs'
-                ? 'bg-[#24389C] text-white shadow-xs'
-                : 'text-[#57657A] hover:bg-[#F3F2F8]'
+                ? 'bg-[#3A4482] text-white'
+                : 'text-neutral-600 hover:bg-neutral-100'
             }`}
           >
-            📋 Export History ({exportLogs.length})
+            History ({exportLogs.length})
           </button>
         </div>
 
@@ -175,7 +190,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
             <>
               {/* Report Type Selector */}
               <div>
-                <label className="block text-xs font-bold text-[#1A1B22] mb-1.5">Select Report Type</label>
+                <label className="block text-xs font-semibold text-neutral-800 mb-1.5">Report Type</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   {isSuperAdmin && (
                     <button
@@ -183,12 +198,12 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       onClick={() => setReportType('institution_summary')}
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'institution_summary'
-                          ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-neutral-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          ? 'border-[#3A4482] bg-[#3A4482]/5 text-neutral-900 font-semibold'
+                          : 'border-neutral-200 hover:bg-neutral-50 text-neutral-800'
                       }`}
                     >
-                      🏛️ Institution Summary
-                      <p className="text-[10px] text-[#57657A] font-normal mt-0.5">Cross-department metrics & AICTE summary</p>
+                      College Summary
+                      <p className="text-[11px] text-neutral-500 font-normal mt-0.5">All departments overview</p>
                     </button>
                   )}
 
@@ -198,12 +213,12 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       onClick={() => setReportType('department_performance')}
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'department_performance'
-                          ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-neutral-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          ? 'border-[#3A4482] bg-[#3A4482]/5 text-neutral-900 font-semibold'
+                          : 'border-neutral-200 hover:bg-neutral-50 text-neutral-800'
                       }`}
                     >
-                      📊 Department Performance
-                      <p className="text-[10px] text-[#57657A] font-normal mt-0.5">Cohort batches & completion rates</p>
+                      Department Summary
+                      <p className="text-[11px] text-neutral-500 font-normal mt-0.5">Batches & completion</p>
                     </button>
                   )}
 
@@ -213,12 +228,12 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       onClick={() => setReportType('attendance_master')}
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'attendance_master'
-                          ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-neutral-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          ? 'border-[#3A4482] bg-[#3A4482]/5 text-neutral-900 font-semibold'
+                          : 'border-neutral-200 hover:bg-neutral-50 text-neutral-800'
                       }`}
                     >
-                      🕒 Attendance Master Ledger
-                      <p className="text-[10px] text-[#57657A] font-normal mt-0.5">Daily check-in/out & geofence flags</p>
+                      Attendance Report
+                      <p className="text-[11px] text-neutral-500 font-normal mt-0.5">Daily attendance & status</p>
                     </button>
                   )}
 
@@ -228,12 +243,12 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       onClick={() => setReportType('verification_audit')}
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'verification_audit'
-                          ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-neutral-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          ? 'border-[#3A4482] bg-[#3A4482]/5 text-neutral-900 font-semibold'
+                          : 'border-neutral-200 hover:bg-neutral-50 text-neutral-800'
                       }`}
                     >
-                      🛡️ Geolocation Verification Audit
-                      <p className="text-[10px] text-[#57657A] font-normal mt-0.5">Canonical outcome states & GPS accuracy</p>
+                      Location Checks
+                      <p className="text-[11px] text-neutral-500 font-normal mt-0.5">GPS verification results</p>
                     </button>
                   )}
 
@@ -243,12 +258,12 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                       onClick={() => setReportType('mentor_workload')}
                       className={`p-3 rounded-xl border text-left transition ${
                         reportType === 'mentor_workload'
-                          ? 'border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold'
-                          : 'border-neutral-200 hover:bg-[#FBF8FF] text-[#1A1B22]'
+                          ? 'border-[#3A4482] bg-[#3A4482]/5 text-neutral-900 font-semibold'
+                          : 'border-neutral-200 hover:bg-neutral-50 text-neutral-800'
                       }`}
                     >
-                      👨‍🏫 Mentor Workload & Allocation
-                      <p className="text-[10px] text-[#57657A] font-normal mt-0.5">Faculty guide mentee distribution</p>
+                      Mentor Summary
+                      <p className="text-[11px] text-neutral-500 font-normal mt-0.5">Students per mentor</p>
                     </button>
                   )}
 
@@ -256,10 +271,10 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
                     <button
                       type="button"
                       onClick={() => setReportType('student_dossier')}
-                      className="p-3 rounded-xl border border-[#24389C] bg-[#DEE0FF]/30 text-[#00105C] font-bold text-left"
+                      className="p-3 rounded-xl border border-[#3A4482] bg-[#3A4482]/5 text-neutral-900 font-semibold text-left"
                     >
-                      🎓 Student Internship Dossier
-                      <p className="text-[10px] text-[#57657A] font-normal mt-0.5">Personal attendance & verification ledger</p>
+                      My Attendance Report
+                      <p className="text-[11px] text-neutral-500 font-normal mt-0.5">Attendance & location checks</p>
                     </button>
                   )}
                 </div>
@@ -267,109 +282,91 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
 
               {/* Format Selector */}
               <div>
-                <label className="block text-xs font-bold text-[#1A1B22] mb-1.5">Output Format</label>
+                <label className="block text-xs font-semibold text-neutral-800 mb-1.5">Format</label>
                 <div className="grid grid-cols-3 gap-2 text-xs">
                   <button
                     type="button"
                     onClick={() => setFormat('xlsx')}
-                    className={`p-2.5 rounded-xl border flex items-center justify-center space-x-1.5 font-bold transition ${
+                    className={`p-2.5 rounded-xl border flex items-center justify-center space-x-1.5 font-semibold transition ${
                       format === 'xlsx'
-                        ? 'border-neutral-900 bg-neutral-50 text-neutral-800'
-                        : 'border-neutral-200 text-[#57657A] hover:bg-[#FBF8FF]'
+                        ? 'border-[#3A4482] bg-[#3A4482]/5 text-neutral-900'
+                        : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
                     }`}
                   >
-                    <FileSpreadsheet className="w-4 h-4 text-neutral-900" />
+                    <FileSpreadsheet className="w-4 h-4" />
                     <span>Excel (.xlsx)</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setFormat('csv')}
-                    className={`p-2.5 rounded-xl border flex items-center justify-center space-x-1.5 font-bold transition ${
+                    className={`p-2.5 rounded-xl border flex items-center justify-center space-x-1.5 font-semibold transition ${
                       format === 'csv'
-                        ? 'border-neutral-900 bg-neutral-50 text-neutral-800'
-                        : 'border-neutral-200 text-[#57657A] hover:bg-[#FBF8FF]'
+                        ? 'border-[#3A4482] bg-[#3A4482]/5 text-neutral-900'
+                        : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
                     }`}
                   >
-                    <FileText className="w-4 h-4 text-neutral-900" />
-                    <span>CSV (RFC 4180)</span>
+                    <FileText className="w-4 h-4" />
+                    <span>CSV</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setFormat('pdf')}
-                    className={`p-2.5 rounded-xl border flex items-center justify-center space-x-1.5 font-bold transition ${
+                    className={`p-2.5 rounded-xl border flex items-center justify-center space-x-1.5 font-semibold transition ${
                       format === 'pdf'
-                        ? 'border-neutral-900 bg-neutral-50 text-neutral-800'
-                        : 'border-neutral-200 text-[#57657A] hover:bg-[#FBF8FF]'
+                        ? 'border-[#3A4482] bg-[#3A4482]/5 text-neutral-900'
+                        : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
                     }`}
                   >
-                    <FileText className="w-4 h-4 text-neutral-900" />
-                    <span>Printable PDF</span>
+                    <FileText className="w-4 h-4" />
+                    <span>PDF</span>
                   </button>
                 </div>
               </div>
 
-              {/* Filter Parameters */}
-              <div className="p-3.5 bg-[#FBF8FF] rounded-xl border border-neutral-200 space-y-3">
-                <div className="flex items-center space-x-1.5 text-xs font-bold text-[#1A1B22]">
-                  <Filter className="w-3.5 h-3.5 text-[#24389C]" />
-                  <span>Report Filter Parameters</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  {/* Department Filter */}
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#57657A] mb-1">Department</label>
-                    {isSuperAdmin ? (
+              {/* Date Range */}
+              <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 space-y-2.5">
+                <div className={`grid grid-cols-1 ${isSuperAdmin ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3 text-xs`}>
+                  {isSuperAdmin && (
+                    <div>
+                      <label className="block text-[11px] font-medium text-neutral-600 mb-1">Department</label>
                       <select
                         value={departmentCode}
                         onChange={(e) => setDepartmentCode(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white font-medium focus:ring-1 focus:ring-[#24389C]"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white font-medium focus:outline-none focus:border-[#3A4482]"
                       >
-                        <option value="ALL">🏛️ All Departments (Consolidated)</option>
+                        <option value="ALL">All Departments</option>
                         {departments.map((d) => (
                           <option key={d.code} value={d.code}>
                             {d.code} — {d.name}
                           </option>
                         ))}
                       </select>
-                    ) : (
-                      <div className="px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-neutral-100 font-bold text-[#1A1B22]">
-                        {userDept} Department (Locked)
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
 
                   {/* Start Date */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#57657A] mb-1">Start Date</label>
+                    <label className="block text-[11px] font-medium text-neutral-600 mb-1">From</label>
                     <input
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white font-mono focus:ring-1 focus:ring-[#24389C]"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white font-mono focus:outline-none focus:border-[#3A4482]"
                     />
                   </div>
 
                   {/* End Date */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#57657A] mb-1">End Date</label>
+                    <label className="block text-[11px] font-medium text-neutral-600 mb-1">To</label>
                     <input
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white font-mono focus:ring-1 focus:ring-[#24389C]"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white font-mono focus:outline-none focus:border-[#3A4482]"
                     />
                   </div>
-                </div>
-              </div>
-
-              {/* Formula Injection Security Badge */}
-              <div className="p-3 bg-neutral-50/70 border border-neutral-200 rounded-xl flex items-start space-x-2.5 text-xs text-neutral-900">
-                <ShieldCheck className="w-4 h-4 text-neutral-800 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold">Enterprise Security Guard Active:</span> All CSV and Excel cells are sanitized against CWE-1236 formula injection attacks. Leading symbols (=, +, -, @, \t) are escaped safely.
                 </div>
               </div>
 

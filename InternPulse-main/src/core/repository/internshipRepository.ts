@@ -421,14 +421,16 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
   private normalizeStudentRecords(records: any[]): StudentRecord[] {
     return records.map((s, index) => {
       const deptCode = (s.department_code || s.departmentCode || s.dept || 'CSEBS').toUpperCase();
-      const mentorName = s.mentor_name || s.mentor || 'Faculty Mentor';
-      const mentorId = s.mentor_id || s.mentorId || 'MENTOR_001';
+      const rawMentorId = (s.mentor_id ?? s.mentorId ?? '').toString().trim();
+      const rawMentorName = (s.mentor_name ?? s.mentor ?? '').toString().trim();
+      const mentorId = rawMentorId;
+      const mentorName = rawMentorName || (mentorId ? 'Assigned Mentor' : 'Unassigned');
       const instId = canonicalizeInstitutionId(s.institution_id || s.institutionId);
       const instCode = s.institution_code || s.institutionCode || 'SMVEC';
 
       return {
-        id: s.id || s.student_id || s.studentId || `ST_${index + 1}`,
-        studentId: s.student_id || s.studentId || s.id || `STUDENT_${index + 1}`,
+        id: s.id || s.student_id || s.register_number || s.studentId || `ST_${index + 1}`,
+        studentId: s.student_id || s.register_number || s.studentId || s.id || `STUDENT_${index + 1}`,
         studentName: s.student_name || s.studentName || s.name || 'Student Intern',
         institutionId: instId,
         institutionCode: instCode,
@@ -494,37 +496,116 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.isSyncing = true;
     this.syncError = null;
     try {
-      // 1. Fetch Students from Supabase
+      // 1. Fetch Students from Supabase ('students' table + 'profiles' with role='student')
       const { data: dbStudents, error: sErr } = await client
         .from('students')
         .select('*')
         .order('created_at', { ascending: false });
 
+      const { data: dbStudentProfiles, error: spErr } = await client
+        .from('profiles')
+        .select('*')
+        .eq('role', 'student');
+
       if (sErr) {
         console.warn('Supabase students query note:', sErr.message);
-      } else if (Array.isArray(dbStudents)) {
-        this.students = this.normalizeStudentRecords(dbStudents);
+      }
+      if (spErr) {
+        console.warn('Supabase student profiles query note:', spErr.message);
       }
 
-      // 2. Fetch Mentors from Supabase
+      const mergedMap = new Map<string, StudentRecord>();
+      // Preserve locally cached students first so an empty/partial remote table never wipes them
+      for (const localStu of this.students) {
+        mergedMap.set(localStu.studentId.trim().toLowerCase(), localStu);
+      }
+      if (Array.isArray(dbStudentProfiles) && dbStudentProfiles.length > 0) {
+        for (const p of dbStudentProfiles) {
+          const sid = (p.student_id || p.register_number || p.id || '').toString().trim();
+          if (!sid) continue;
+          const existing = mergedMap.get(sid.toLowerCase());
+          const normalized = this.normalizeStudentRecords([{
+            ...(existing || {}),
+            id: p.id,
+            student_id: sid,
+            student_name: p.full_name || existing?.studentName || 'Student Intern',
+            email: p.email || existing?.email,
+            institution_id: p.institution_id || existing?.institutionId,
+            department_code: p.department_code || existing?.departmentCode || 'CSEBS',
+            academic_year: p.academic_year || existing?.academicYear || '3rd Year',
+            phone: p.phone || existing?.phone,
+            account_status: p.account_status || (p.is_active === false ? 'inactive' : 'active'),
+            mentor_id: p.mentor_id ?? existing?.mentorId ?? '',
+            mentor_name: p.mentor_name ?? existing?.mentor ?? '',
+            company: p.company || existing?.company || 'SMVMCH',
+            role: p.internship_role || existing?.role || 'Intern',
+          }])[0];
+          mergedMap.set(sid.toLowerCase(), normalized);
+        }
+      }
+      if (Array.isArray(dbStudents) && dbStudents.length > 0) {
+        for (const normalized of this.normalizeStudentRecords(dbStudents)) {
+          const key = normalized.studentId.trim().toLowerCase();
+          const existing = mergedMap.get(key);
+          mergedMap.set(key, existing ? { ...existing, ...normalized } : normalized);
+        }
+      }
+      this.students = Array.from(mergedMap.values());
+
+      // 2. Fetch Mentors from Supabase ('mentors' table + 'profiles' with role='mentor')
       const { data: dbMentors, error: mErr } = await client
         .from('mentors')
         .select('*');
 
+      const { data: dbMentorProfiles } = await client
+        .from('profiles')
+        .select('*')
+        .eq('role', 'mentor');
+
       if (mErr) {
         console.warn('Supabase mentors query note:', mErr.message);
-      } else if (Array.isArray(dbMentors)) {
-        this.mentors = dbMentors.map((m: DbMentor) => ({
-          id: m.mentor_id || m.id || 'MENTOR_001',
-          name: m.name,
-          email: m.email,
-          departmentCode: (m.department_code || 'CSEBS').toUpperCase(),
-          departmentCodes: [(m.department_code || 'CSEBS').toUpperCase()],
-          assignedStudentsCount: 0,
-          capacity: m.capacity || 10,
-          designation: m.designation || 'Assistant Professor',
-          studentIds: [],
-        }));
+      } else {
+        const mentorMap = new Map<string, MentorRecord>();
+        for (const lm of this.mentors) {
+          mentorMap.set(lm.id.trim().toLowerCase(), lm);
+        }
+        if (Array.isArray(dbMentorProfiles)) {
+          for (const mp of dbMentorProfiles) {
+            const mid = (mp.mentor_id || mp.id || '').toString().trim();
+            if (!mid) continue;
+            const dept = (mp.department_code || 'CSEBS').toUpperCase();
+            mentorMap.set(mid.toLowerCase(), {
+              id: mid,
+              name: mp.full_name || 'Faculty Mentor',
+              email: mp.email || '',
+              institutionId: mp.institution_id,
+              departmentCode: dept,
+              departmentCodes: [dept],
+              assignedStudentsCount: 0,
+              capacity: 15,
+              designation: 'Faculty Mentor',
+              studentIds: [],
+            });
+          }
+        }
+        if (Array.isArray(dbMentors)) {
+          for (const m of dbMentors as DbMentor[]) {
+            const mid = (m.mentor_id || m.id || 'MENTOR_001').toString().trim();
+            const dept = (m.department_code || 'CSEBS').toUpperCase();
+            mentorMap.set(mid.toLowerCase(), {
+              id: mid,
+              name: m.name,
+              email: m.email,
+              departmentCode: dept,
+              departmentCodes: [dept],
+              assignedStudentsCount: 0,
+              capacity: m.capacity || 10,
+              designation: m.designation || 'Assistant Professor',
+              studentIds: [],
+            });
+          }
+        }
+        this.mentors = Array.from(mentorMap.values());
       }
 
       // 3. Fetch HODs from Supabase
@@ -723,10 +804,11 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
       }
     }
     if (!departmentCode) return [];
-    const dept = departmentCode.trim().toUpperCase();
+    const norm = (v: string) => v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    const dept = norm(departmentCode);
     let list = this.students.filter(s => 
-      s.departmentCode.toUpperCase() === dept || 
-      s.dept.toUpperCase() === dept
+      norm(s.departmentCode || '') === dept || 
+      norm(s.dept || '') === dept
     );
     if (caller && caller.role !== 'platform_super_admin') {
       const callerInst = canonicalizeInstitutionId(caller.institutionId || caller.college);
@@ -2257,24 +2339,30 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     const client = getSupabaseClient();
     if (client) {
       try {
-        await client
+        const { error: upsertErr } = await client
           .from('students')
           .upsert({
             student_id: student.studentId,
             student_name: student.studentName,
-            email: student.email || `${student.studentId.toLowerCase()}@college.edu`,
+            email: student.email || `${student.studentId.toLowerCase()}@smvec.ac.in`,
+            institution_id: student.institutionId || 'inst-smvec-001',
             department_code: student.departmentCode,
             academic_year: student.academicYear,
+            phone: student.phone || null,
+            account_status: student.accountStatus || 'active',
             company: student.company,
             role: student.role,
-            mentor_id: student.mentorId,
-            mentor_name: student.mentor,
+            mentor_id: student.mentorId || null,
+            mentor_name: student.mentor || 'Unassigned',
             status: student.status,
             progress: student.progress,
             hours: student.hours,
             work: student.work,
             blocker: student.blocker || null,
           }, { onConflict: 'student_id' });
+        if (upsertErr) {
+          console.warn('Supabase save student error:', upsertErr.message);
+        }
       } catch (err) {
         console.warn('Supabase save student error:', err);
       }

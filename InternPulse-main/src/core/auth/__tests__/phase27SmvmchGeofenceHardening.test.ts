@@ -45,10 +45,10 @@ describe('Phase 27: Permanent SMVMCH Geofence Security, Persistence & Consistenc
   const otherInstitutionHod: AuthUser = {
     id: 'hod-other-01',
     name: 'Other Inst HOD',
-    email: 'hod@other.ac.in',
+    email: 'hod@pec.edu',
     role: 'hod',
-    college: 'SMVEC',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
+    college: 'PEC',
+    institutionId: 'a0000000-0000-0000-0000-000000000003',
     isActive: true,
   };
 

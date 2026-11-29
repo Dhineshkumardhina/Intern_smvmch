@@ -68,6 +68,23 @@ export function setCustomSupabaseClient(client: SupabaseClient | null): void {
   supabaseInstance = client;
 }
 
+/**
+ * Ephemeral non-persisting Supabase client for HOD/Admin user provisioning.
+ * Prevents auth.signUp() from overwriting the active HOD session in localStorage.
+ */
+export function createEphemeralSupabaseClient(): SupabaseClient | null {
+  if (!isSupabaseConfigured) {
+    return null;
+  }
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
 export const supabase = isSupabaseConfigured ? getSupabaseClient() : null;
 
 // ==========================================

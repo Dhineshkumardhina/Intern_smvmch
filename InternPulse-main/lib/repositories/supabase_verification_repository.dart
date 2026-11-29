@@ -110,6 +110,80 @@ class SupabaseVerificationRepository implements VerificationRepository {
     }, operationName: 'recordVerification');
   }
 
+  /// Phase 42: Fetch authoritative SMVMCH permanent geofence configuration from backend
+  Future<Map<String, dynamic>> getCanonicalGeofence() async {
+    return NetworkRetry.execute(() async {
+      final client = _ensureClient;
+      final res = await client.rpc('get_canonical_geofence');
+      return Map<String, dynamic>.from(res as Map);
+    }, operationName: 'getCanonicalGeofence');
+  }
+
+  /// Phase 42: Idempotently ensure 5 randomized checks are scheduled by the backend
+  Future<Map<String, dynamic>> ensureFiveCheckSchedule({
+    required String studentId,
+    String? assignmentId,
+    String? targetDate,
+  }) async {
+    return NetworkRetry.execute(() async {
+      final client = _ensureClient;
+      final dateStr = targetDate ?? DateTime.now().toIso8601String().substring(0, 10);
+      final res = await client.rpc('generate_daily_verification_schedule', params: {
+        'p_student_id': studentId,
+        'p_assignment_id': assignmentId,
+        'p_target_date': dateStr,
+      });
+      return Map<String, dynamic>.from(res as Map);
+    }, operationName: 'ensureFiveCheckSchedule');
+  }
+
+  /// Phase 42: Retrieve 5-check progress (future check times are masked by backend for students)
+  Future<Map<String, dynamic>> getFiveCheckProgress({
+    required String studentId,
+    String? targetDate,
+  }) async {
+    return NetworkRetry.execute(() async {
+      final client = _ensureClient;
+      final dateStr = targetDate ?? DateTime.now().toIso8601String().substring(0, 10);
+      final res = await client.rpc('get_student_attendance_session_progress', params: {
+        'p_student_id': studentId,
+        'p_target_date': dateStr,
+      });
+      return Map<String, dynamic>.from(res as Map);
+    }, operationName: 'getFiveCheckProgress');
+  }
+
+  /// Phase 42: Submit fresh GPS telemetry to authoritative backend 5-check engine
+  Future<Map<String, dynamic>> submitFiveCheckVerification({
+    required String scheduleId,
+    required double? latitude,
+    required double? longitude,
+    double? accuracyMeters,
+    DateTime? timestamp,
+    bool gpsAvailable = true,
+    bool permissionGranted = true,
+    bool isMockLocation = false,
+    String connectivityStatus = 'WIFI',
+    String? failureReason,
+  }) async {
+    return NetworkRetry.execute(() async {
+      final client = _ensureClient;
+      final res = await client.rpc('submit_geofence_check_result', params: {
+        'p_schedule_id': scheduleId,
+        'p_captured_latitude': latitude,
+        'p_captured_longitude': longitude,
+        'p_accuracy_meters': accuracyMeters,
+        'p_timestamp': (timestamp ?? DateTime.now().toUtc()).toIso8601String(),
+        'p_gps_available': gpsAvailable,
+        'p_permission_granted': permissionGranted,
+        'p_is_mock_location': isMockLocation,
+        'p_connectivity_status': connectivityStatus,
+        'p_failure_reason': failureReason,
+      });
+      return Map<String, dynamic>.from(res as Map);
+    }, operationName: 'submitFiveCheckVerification');
+  }
+
   @override
   Stream<List<LocationVerificationModel>> watchVerifications(String studentId) {
     try {

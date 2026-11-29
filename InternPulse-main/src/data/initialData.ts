@@ -561,8 +561,8 @@ export const DEFAULT_HODS: HodRecord[] = [
     hodId: 'HOD_CSEBS',
     name: 'Dr. V. Gomathi',
     email: 'hod.csebs@smvec.ac.in',
-    institutionId: 'a0000000-0000-0000-0000-000000000002',
-    institutionCode: 'SMVMCH',
+    institutionId: 'a0000000-0000-0000-0000-000000000001',
+    institutionCode: 'SMVEC',
     departmentCode: 'CSEBS',
     phone: '+91 94432 11001',
     officeLocation: 'Main Block, Floor 2, Room 204',
@@ -572,8 +572,8 @@ export const DEFAULT_HODS: HodRecord[] = [
     hodId: 'HOD_IT',
     name: 'Dr. M. Auxilia',
     email: 'hod.it@smvec.ac.in',
-    institutionId: 'a0000000-0000-0000-0000-000000000002',
-    institutionCode: 'SMVMCH',
+    institutionId: 'a0000000-0000-0000-0000-000000000001',
+    institutionCode: 'SMVEC',
     departmentCode: 'IT',
     phone: '+91 94432 11002',
     officeLocation: 'Tech Tower, Floor 1, Room 102',
@@ -729,11 +729,20 @@ export const INITIAL_PLATFORM_AUDIT_LOGS: PlatformAuditLogRecord[] = [
 export function canonicalizeInstitutionId(id?: string): string {
   if (!id) return 'a0000000-0000-0000-0000-000000000001';
   const clean = id.trim().toLowerCase();
-  if (clean === 'inst-smvec-001' || clean === 'smvec' || clean === 'a0000000-0000-0000-0000-000000000001') {
+  if (
+    clean === 'inst-smvec-001' ||
+    clean === 'smvec' ||
+    clean === 'a0000000-0000-0000-0000-000000000001' ||
+    clean === 'a0000000-0000-0000-0000-000000000002' ||
+    clean === 'inst-smvmch-001' ||
+    clean === 'inst-smvmch-002' ||
+    clean === 'smvmch' ||
+    clean === 'sri manakula vinayagar engineering college' ||
+    clean === 'sri manakula vinayagar engineering college (smvec)' ||
+    clean === 'sri manakula vinayagar medical college and hospital' ||
+    clean === 'sri manakula vinayagar medical college and hospital (smvmch)'
+  ) {
     return 'a0000000-0000-0000-0000-000000000001';
-  }
-  if (clean === 'inst-smvmch-001' || clean === 'inst-smvmch-002' || clean === 'smvmch' || clean === 'a0000000-0000-0000-0000-000000000002') {
-    return 'a0000000-0000-0000-0000-000000000002';
   }
   return clean;
 }

@@ -35,7 +35,7 @@ import { AssignedGeofenceTarget, DeviceLocationMeasurement, StudentConsent } fro
 describe('Phase 18D: Cross-Institution Data Isolation & Authorization Security', () => {
   // Test Tenants
   const SMVEC_ID = 'a0000000-0000-0000-0000-000000000001';
-  const PEC_ID = 'a0000000-0000-0000-0000-000000000002'; // Corresponds to secondary tenant in test environment
+  const PEC_ID = 'a0000000-0000-0000-0000-000000000003'; // Corresponds to unrelated secondary tenant (PEC) in test environment
 
   // Platform Super Admin
   const platformAdmin: AuthUser = {

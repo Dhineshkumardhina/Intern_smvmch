@@ -84,7 +84,28 @@ class MobileWorkmanagerService {
     }
   }
 
-  /// Schedules 5 randomized verification checks strictly within the allocated shift hours.
+  /// Registers best-effort background sync with the authoritative backend schedule.
+  /// Note: On Android (WorkManager 15m minimum + Doze) and iOS (BGTaskScheduler opportunistic
+  /// execution), exact-second background wakeups are not guaranteed by the OS; foreground
+  /// verification and push prompts remain the primary reliable trigger.
+  Future<void> syncWithBackendSchedule() async {
+    try {
+      await Workmanager().registerPeriodicTask(
+        'geofence_window_sync_task',
+        kWindowSyncTask,
+        frequency: const Duration(minutes: 15),
+        constraints: Constraints(
+          networkType: NetworkType.connected,
+        ),
+        existingWorkPolicy: ExistingWorkPolicy.keep,
+      );
+      debugPrint('[MobileWorkmanagerService] Registered best-effort backend window sync task.');
+    } catch (e) {
+      debugPrint('[MobileWorkmanagerService] Sync task note: $e');
+    }
+  }
+
+  /// Legacy helper retained for backward compatibility in existing unit tests.
   Future<List<DateTime>> scheduleFiveRandomChecks({
     required DateTime shiftStart,
     required DateTime shiftEnd,

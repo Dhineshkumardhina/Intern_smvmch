@@ -70,12 +70,6 @@
 		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
-	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array>
-		<string>in.ac.smvec.internpulse.geofence_check</string>
-		<string>in.ac.smvec.internpulse.window_sync</string>
-	</array>
-
 	<!-- iOS 13+ BGTaskScheduler Permitted Identifiers (Workmanager) -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
@@ -86,6 +80,12 @@
 	<!-- App Store / TestFlight Export Compliance -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+
+	<!-- Camera & Photo Library Permissions (Phase 44 Profile Photo) -->
+	<key>NSCameraUsageDescription</key>
+	<string>InternPulse uses the camera only when you choose to take a new profile photograph.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>InternPulse accesses your photo library only when you choose a profile photograph to upload.</string>
 
 	<!-- Supabase Auth Deep Link URL Scheme -->
 	<key>CFBundleURLTypes</key>

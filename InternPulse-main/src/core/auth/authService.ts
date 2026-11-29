@@ -1,7 +1,7 @@
 import { AuthUser, RegisterStudentParams, InternshipSetupParams, AuthResponse, UserRole } from './authUser';
 import { COLLEGE_NAME, isDemoAccountAccessPermitted } from './demoAccounts';
 import { DEFAULT_INSTITUTIONS, DEFAULT_HODS } from '../../data/initialData';
-import { getSupabaseClient, isSupabaseConfigured, DbProfile } from '../../lib/supabase';
+import { getSupabaseClient, createEphemeralSupabaseClient, isSupabaseConfigured, DbProfile } from '../../lib/supabase';
 import { internshipRepository } from '../repository/internshipRepository';
 import { SecureStorage } from '../security/secureStorage';
 
@@ -191,6 +191,10 @@ class ProductionSupabaseAuthService implements IAuthService {
 
       if (!profileError && profileData && profileData.length > 0) {
         const p: DbProfile = profileData[0];
+        const VALID_ROLES: UserRole[] = ['student', 'mentor', 'hod', 'admin', 'super_admin', 'platform_super_admin'];
+        if (!p.role || !VALID_ROLES.includes(p.role as UserRole)) {
+          return null;
+        }
         const deptCode = (p.department_code || 'CSEBS').toUpperCase();
         const role = p.role as UserRole;
         const instId = p.institution_id || 'a0000000-0000-0000-0000-000000000001';
@@ -407,7 +411,10 @@ class ProductionSupabaseAuthService implements IAuthService {
 
     // If identifier is an ID (e.g. 23CSEBS001, MENTOR_CSEBS_01, HOD_CSEBS_01), resolve the email
     if (!query.includes('@')) {
-      if (isDemoAccountAccessPermitted()) {
+      const provisionedMatch = this.findProvisionedAccount(query);
+      if (provisionedMatch?.email) {
+        targetEmail = provisionedMatch.email;
+      } else if (isDemoAccountAccessPermitted()) {
         const demo = this.getLocalDemoProfile(query);
         if (demo && demo.email) {
           targetEmail = demo.email;
@@ -877,7 +884,8 @@ class ProductionSupabaseAuthService implements IAuthService {
     }
 
     try {
-      const { data, error } = await client.auth.signUp({
+      const authClient = createEphemeralSupabaseClient() || client;
+      const { data, error } = await authClient.auth.signUp({
         email: cleanEmail,
         password: password,
         options: {
@@ -887,6 +895,7 @@ class ProductionSupabaseAuthService implements IAuthService {
             departmentCode: deptCode,
             studentId: metadata.studentId,
             mentorId: metadata.mentorId,
+            institutionId: metadata.institutionId,
             ...metadata,
           },
         },
@@ -904,26 +913,86 @@ class ProductionSupabaseAuthService implements IAuthService {
         return { success: false, message: error?.message || 'Provisioning failed' };
       }
 
-      // Insert into `profiles`
+      // Resolve authoritative department_id & institution_id from Supabase so RLS policies match immediately
+      let resolvedDeptId: string | null = null;
+      let resolvedInstId: string | null = metadata.institutionId || null;
       try {
-        await client.from('profiles').upsert({
-          id: data.user.id,
-          role: targetRole,
-          full_name: provisionedUser.name,
-          email: cleanEmail,
-          phone: metadata.phone || null,
-          department_code: deptCode,
-          student_id: metadata.studentId || null,
-          mentor_id: metadata.mentorId || null,
-          is_active: true,
-        }, { onConflict: 'id' });
-      } catch (e) {
-        console.warn('Error saving profile during provisioning:', e);
+        const { data: deptRow } = await client
+          .from('departments')
+          .select('id, institution_id')
+          .ilike('code', deptCode.replace(/[^a-zA-Z0-9]/g, ''))
+          .limit(1)
+          .maybeSingle();
+        if (deptRow) {
+          resolvedDeptId = deptRow.id;
+          resolvedInstId = resolvedInstId || deptRow.institution_id;
+        } else {
+          const { data: callerAuth } = await client.auth.getUser();
+          if (callerAuth?.user?.id) {
+            const { data: hodProf } = await client
+              .from('profiles')
+              .select('department_id, institution_id')
+              .eq('id', callerAuth.user.id)
+              .maybeSingle();
+            if (hodProf) {
+              resolvedDeptId = hodProf.department_id || null;
+              resolvedInstId = resolvedInstId || hodProf.institution_id || null;
+            }
+          }
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+
+      // Insert/upsert into `profiles` using the authenticated HOD client (or provisioning client) and verify no error
+      const profilePayload: Record<string, any> = {
+        id: data.user.id,
+        role: targetRole,
+        full_name: provisionedUser.name,
+        email: cleanEmail,
+        phone: metadata.phone || null,
+        department_code: deptCode,
+        department_id: resolvedDeptId,
+        student_id: metadata.studentId || null,
+        mentor_id: metadata.mentorId || null,
+        institution_id: resolvedInstId,
+        is_active: true,
+      };
+      const { error: profileUpsertErr } = await client
+        .from('profiles')
+        .upsert(profilePayload, { onConflict: 'id' });
+
+      if (profileUpsertErr) {
+        console.warn('Error saving profile during provisioning:', profileUpsertErr);
+        return {
+          success: false,
+          message: `Auth account created, but profile persistence failed: ${profileUpsertErr.message}`,
+        };
+      }
+
+      // Also sync student into relational `public.students` table when department_id & institution_id are available
+      if (targetRole === 'student' && metadata.studentId && resolvedDeptId && resolvedInstId) {
+        await client
+          .from('students')
+          .upsert(
+            {
+              profile_id: data.user.id,
+              institution_id: resolvedInstId,
+              department_id: resolvedDeptId,
+              register_number: metadata.studentId,
+              academic_year: metadata.year || '3rd Year',
+              status: 'active',
+            },
+            { onConflict: 'register_number' }
+          )
+          .then(({ error: stErr }) => {
+            if (stErr) console.warn('Relational students sync note:', stErr.message);
+          });
       }
 
       return {
         success: true,
-        user: provisionedUser,
+        user: { ...provisionedUser, id: data.user.id },
         message: `Account for ${cleanEmail} created in Supabase Auth!`,
       };
     } catch (err: any) {

@@ -23,6 +23,8 @@ import { internshipRepository } from '../core/repository/internshipRepository';
 import { locationRepository } from '../core/repository/locationRepository';
 import { studentPermissionStatusService, PermissionState } from '../core/privacy/studentPermissionStatus';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
+import { FiveCheckVerificationCard } from './attendance/FiveCheckVerificationCard';
+import { ProfileSettingsView } from './profile/ProfileSettingsView';
 
 interface StudentDashboardProps {
   currentUser: AuthUser;
@@ -46,7 +48,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onSubmitDailyLog,
   isSubmitting,
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'log'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'log' | 'profile'>('overview');
   const [work, setWork] = useState('');
   const [hours, setHours] = useState('8');
   const [status, setStatus] = useState<StudentRecord['status']>('onTrack');
@@ -139,7 +141,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
       {/* Top Header & Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-neutral-200 gap-3">
-        <div className="flex items-center space-x-1.5 bg-neutral-100 p-1 rounded-xl">
+        <div className="flex items-center space-x-1.5 bg-neutral-100 p-1 rounded-xl w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar whitespace-nowrap">
           <button
             onClick={() => setActiveTab('overview')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
@@ -151,16 +153,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             Overview
           </button>
           <button
-            onClick={() => setActiveTab('tasks')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              activeTab === 'tasks'
-                ? 'bg-white text-neutral-900 shadow-xs'
-                : 'text-neutral-600 hover:text-neutral-900'
-            }`}
-          >
-            Assigned Tasks (4)
-          </button>
-          <button
             onClick={() => setActiveTab('log')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 ${
               activeTab === 'log'
@@ -170,6 +162,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           >
             <Plus className="w-3.5 h-3.5 text-neutral-900" />
             <span>Submit Log</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('profile')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 ${
+              activeTab === 'profile'
+                ? 'bg-white text-neutral-900 shadow-xs'
+                : 'text-neutral-600 hover:text-neutral-900'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5 text-neutral-900" />
+            <span>Profile &amp; Settings</span>
           </button>
         </div>
 
@@ -201,6 +204,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       )}
 
       {/* VIEW 1: OVERVIEW */}
+      {activeTab === 'profile' && (
+        <ProfileSettingsView currentUser={currentUser} />
+      )}
+
       {activeTab === 'overview' && (
         <div className="space-y-6">
           {/* Welcome Profile Banner */}
@@ -238,46 +245,43 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </button>
           </div>
 
-          {/* 4 Clean Metric Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
-              <div className="flex items-center justify-between text-neutral-500 mb-2">
-                <span className="text-xs font-medium">Internship Progress</span>
-                <TrendingUp className="w-4 h-4 text-neutral-900" />
+          {/* 3 Clean Metric Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white p-4 rounded-xl border border-neutral-200/80">
+              <div className="flex items-center justify-between text-neutral-500 mb-1.5">
+                <span className="text-xs font-medium">Progress</span>
+                <TrendingUp className="w-4 h-4 text-neutral-800" />
               </div>
-              <div className="text-2xl font-bold text-neutral-900">{studentData.progress}%</div>
-              <div className="w-full bg-neutral-100 h-1.5 rounded-full mt-3 overflow-hidden">
-                <div className="bg-neutral-900 h-full rounded-full transition-all duration-500" style={{ width: `${studentData.progress}%` }}></div>
+              <div className="text-xl font-bold text-neutral-900">{studentData.progress}%</div>
+              <div className="w-full bg-neutral-100 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                <div className="bg-[#3A4482] h-full rounded-full transition-all duration-500" style={{ width: `${studentData.progress}%` }}></div>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
-              <div className="flex items-center justify-between text-neutral-500 mb-2">
-                <span className="text-xs font-medium">Daily Work Target</span>
+            <div className="bg-white p-4 rounded-xl border border-neutral-200/80">
+              <div className="flex items-center justify-between text-neutral-500 mb-1.5">
+                <span className="text-xs font-medium">Daily Target</span>
                 <Clock className="w-4 h-4 text-neutral-700" />
               </div>
-              <div className="text-2xl font-bold text-neutral-900">{studentData.hours || 8} hrs/day</div>
-              <p className="text-xs text-neutral-500 mt-1">Logged today: {studentData.hours || 8} hours</p>
+              <div className="text-xl font-bold text-neutral-900">{studentData.hours || 8} hrs/day</div>
+              <p className="text-xs text-neutral-500 mt-1">Logged today</p>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
-              <div className="flex items-center justify-between text-neutral-500 mb-2">
-                <span className="text-xs font-medium">Milestones</span>
-                <FileText className="w-4 h-4 text-neutral-700" />
-              </div>
-              <div className="text-2xl font-bold text-neutral-900">4 Active</div>
-              <p className="text-xs text-neutral-500 mt-1">Current term sprint</p>
-            </div>
-
-            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
-              <div className="flex items-center justify-between text-neutral-500 mb-2">
-                <span className="text-xs font-medium">Faculty Mentor</span>
+            <div className="bg-white p-4 rounded-xl border border-neutral-200/80">
+              <div className="flex items-center justify-between text-neutral-500 mb-1.5">
+                <span className="text-xs font-medium">Mentor</span>
                 <Users className="w-4 h-4 text-neutral-700" />
               </div>
               <div className="text-sm font-bold text-neutral-900 truncate">{studentData.mentor}</div>
-              <p className="text-xs text-neutral-500 mt-1 truncate">{studentData.dept} Department</p>
+              <p className="text-xs text-neutral-500 mt-1 truncate">{studentData.dept}</p>
             </div>
           </div>
+
+          {/* Phase 42: Live Geofence Verification & 5 Randomized Checks */}
+          <FiveCheckVerificationCard
+            currentUser={currentUser}
+            studentId={studentData.studentId || currentUser.studentId || currentUser.id}
+          />
 
           {/* Placement & Geofence Details */}
           <div className="bg-white rounded-xl p-6 border border-neutral-200/80 shadow-xs space-y-4">
@@ -315,7 +319,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   {location?.address || activeAssignment?.locationAddress || 'Campus Designated Hub'}
                 </p>
                 <div className="pt-1 text-[11px] text-neutral-800 font-semibold">
-                  Geofence: {location?.geofenceRadiusMeters || activeAssignment?.geofenceRadiusMeters || 200}m radius
+                  Geofence: {location?.geofenceRadiusMeters || activeAssignment?.geofenceRadiusMeters || locationRepository.getPermanentInstitutionalGeofence().geofenceRadiusMeters}m radius
                 </div>
               </div>
 
@@ -375,47 +379,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* VIEW 2: TASKS */}
-      {activeTab === 'tasks' && (
-        <div className="bg-white p-6 rounded-xl border border-neutral-200/80 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
-            <div>
-              <h3 className="font-bold text-base text-neutral-900">Internship Milestones & Tasks</h3>
-              <p className="text-xs text-neutral-500">Host Organization: {studentData.company}</p>
-            </div>
-            <span className="text-xs text-neutral-500 font-medium">4 Total Tasks</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              { title: 'Project Architecture & Setup', desc: 'Environment initialization and repository check-in', due: 'In 2 days', progress: 80, status: 'In Progress' },
-              { title: 'Feature Module Implementation', desc: 'Core business logic and integration with host systems', due: 'In 5 days', progress: studentData.progress, status: 'In Progress' },
-              { title: 'Testing & Code Reviews', desc: 'Unit tests and guide feedback session', due: 'In 12 days', progress: 30, status: 'In Progress' },
-              { title: 'Final Technical Report & Presentation', desc: 'Prepare final submission to SMVEC internal guide', due: 'Nov 28', progress: 0, status: 'Not Started' },
-            ].map((t, idx) => (
-              <div key={idx} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 hover:bg-white hover:border-neutral-200 transition-all space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-semibold text-sm text-neutral-900">{t.title}</h4>
-                  <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${t.progress === 100 ? 'bg-neutral-50 text-neutral-800 border border-neutral-200' : 'bg-neutral-50 text-neutral-800 border border-neutral-200'}`}>
-                    {t.status}
-                  </span>
-                </div>
-                <p className="text-xs text-neutral-500">{t.desc}</p>
-                <div className="pt-2">
-                  <div className="flex items-center justify-between text-xs text-neutral-500 mb-1">
-                    <span>Progress: {t.progress}%</span>
-                    <span>Due: {t.due}</span>
-                  </div>
-                  <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-neutral-900 h-full rounded-full transition-all duration-300" style={{ width: `${t.progress}%` }}></div>
-                  </div>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       )}

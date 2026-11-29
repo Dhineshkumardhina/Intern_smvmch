@@ -21,6 +21,8 @@ import { MentorAttendanceOverview } from './mentor/MentorAttendanceOverview';
 import { internshipRepository } from '../core/repository/internshipRepository';
 import { studentPermissionStatusService } from '../core/privacy/studentPermissionStatus';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
+import { SupervisorFiveCheckPanel } from './attendance/SupervisorFiveCheckPanel';
+import { ProfileSettingsView } from './profile/ProfileSettingsView';
 
 interface MentorDashboardProps {
   currentUser: AuthUser;
@@ -48,7 +50,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   onReviewStudent,
   onRefreshData,
 }) => {
-  const [mentorActiveTab, setMentorActiveTab] = useState<'stream' | 'management' | 'attendance'>('stream');
+  const [mentorActiveTab, setMentorActiveTab] = useState<'stream' | 'management' | 'attendance' | 'profile'>('stream');
   const [filterYear, setFilterYear] = useState<string>('All Years');
   const [filterDept, setFilterDept] = useState<string>('All Departments');
   const [filterStatus, setFilterStatus] = useState<string>('All Status');
@@ -201,7 +203,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       )}
 
       {/* Tabs */}
-      <div className="flex items-center space-x-1.5 bg-neutral-100 p-1 rounded-xl border border-neutral-200/60 w-fit">
+      <div className="flex items-center space-x-1.5 bg-neutral-100 p-1 rounded-xl border border-neutral-200/60 w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar whitespace-nowrap">
         <button
           onClick={() => setMentorActiveTab('stream')}
           className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
@@ -246,7 +248,23 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             {attendanceSessions.length}
           </span>
         </button>
+
+        <button
+          onClick={() => setMentorActiveTab('profile')}
+          className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
+            mentorActiveTab === 'profile'
+              ? 'bg-white text-neutral-900 shadow-xs'
+              : 'text-neutral-600 hover:text-neutral-900'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5 text-neutral-900" />
+          <span>Profile &amp; Settings</span>
+        </button>
       </div>
+
+      {mentorActiveTab === 'profile' && (
+        <ProfileSettingsView currentUser={currentUser} />
+      )}
 
       {/* TAB 2: STUDENT DIRECTORY */}
       {mentorActiveTab === 'management' && (
@@ -259,14 +277,21 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
       {/* TAB 3: ATTENDANCE OVERVIEW */}
       {mentorActiveTab === 'attendance' && (
-        <MentorAttendanceOverview
-          currentUser={currentUser}
-          attendanceSessions={attendanceSessions}
-          onVerifySession={async (sessId, isVer, rem) => {
-            await internshipRepository.verifyAttendanceSession(sessId, isVer, rem, currentUser);
-            if (onRefreshData) onRefreshData();
-          }}
-        />
+        <div className="space-y-6">
+          <SupervisorFiveCheckPanel
+            currentUser={currentUser}
+            students={assignedStudents}
+            title="Assigned Students — 5-Check Geofence Verification & Review"
+          />
+          <MentorAttendanceOverview
+            currentUser={currentUser}
+            attendanceSessions={attendanceSessions}
+            onVerifySession={async (sessId, isVer, rem) => {
+              await internshipRepository.verifyAttendanceSession(sessId, isVer, rem, currentUser);
+              if (onRefreshData) onRefreshData();
+            }}
+          />
+        </div>
       )}
 
       {/* TAB 1: MENTEE PROGRESS STREAM */}
