@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/update/app_update_service.dart';
 import '../../../../core/constants/academic_constants.dart';
 import '../../../../core/constants/status_constants.dart';
 import '../../../../core/theme/color_schemes.dart';
@@ -32,6 +33,9 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
   void initState() {
     super.initState();
     _loadPermissionAlerts();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppUpdateService.showUpdateDialogIfAvailable(context);
+    });
   }
 
   Future<void> _loadPermissionAlerts() async {

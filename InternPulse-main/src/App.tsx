@@ -410,6 +410,7 @@ export default function App() {
             <span>{sessionExpiredNotice}</span>
           </div>
         )}
+        <UpdateBanner />
         <LoginPage
           onLogin={handleLogin}
           onNavigateToRegister={() => setCurrentRoute('/register')}
