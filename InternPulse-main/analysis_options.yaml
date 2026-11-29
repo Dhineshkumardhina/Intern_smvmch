@@ -17,6 +17,10 @@ analyzer:
     deprecated_member_use: ignore
     todo: ignore
     invalid_annotation_target: ignore
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
 
 linter:
   rules:
