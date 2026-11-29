@@ -115,11 +115,11 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17 Development Kit
+      - name: Set up Java 21 Development Kit
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'gradle'
 
       - name: Set up Flutter SDK (Stable)
@@ -208,11 +208,11 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17 Development Kit
+      - name: Set up Java 21 Development Kit
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'gradle'
 
       - name: Set up Flutter SDK (Stable)
@@ -241,6 +241,68 @@ jobs:
         with:
           name: internpulse-android-debug-apk
           path: InternPulse-main/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+
+  build-android-release:
+    name: Android Optimized Release APKs & App Bundle
+    runs-on: ubuntu-latest
+    needs: [frontend-checks, backend-checks, validate]
+    defaults:
+      run:
+        working-directory: InternPulse-main
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 Development Kit
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Set up Flutter SDK (Stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Scaffold missing platform wrappers if absent
+        run: |
+          if [ ! -f "android/gradlew" ]; then
+            flutter create . --platforms=android
+          fi
+          chmod +x android/gradlew
+
+      - name: Resolve Dependencies
+        run: flutter pub get
+
+      - name: Build ABI-Split Release APKs (Debug-Signed)
+        run: |
+          echo "Compiling optimized ABI-split release APKs (debug-signed; no release keystore configured)..."
+          flutter build apk --release --split-per-abi
+
+      - name: Build Android App Bundle (Debug-Signed)
+        run: |
+          echo "Compiling optimized Android App Bundle (debug-signed; no release keystore configured)..."
+          flutter build appbundle --release
+
+      - name: Upload Optimized ABI-Split Release APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: internpulse-android-release-apks-debug-signed
+          path: |
+            InternPulse-main/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            InternPulse-main/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            InternPulse-main/build/app/outputs/flutter-apk/app-x86_64-release.apk
+          retention-days: 14
+
+      - name: Upload Optimized Android App Bundle (AAB)
+        uses: actions/upload-artifact@v4
+        with:
+          name: internpulse-android-release-aab-debug-signed
+          path: InternPulse-main/build/app/outputs/bundle/release/app-release.aab
           retention-days: 14
 
   ios-checks:
