@@ -14,23 +14,16 @@ import '../features/authentication/presentation/screens/access_denied_screen.dar
 // Student
 import '../features/student/presentation/screens/student_dashboard_screen.dart';
 import '../features/student/presentation/screens/student_tasks_screen.dart';
-import '../features/student/presentation/screens/student_update_progress_screen.dart';
 import '../features/student/presentation/screens/student_internship_detail_screen.dart';
 import '../features/student/presentation/screens/student_attendance_screen.dart';
 import '../features/student/presentation/screens/student_notifications_screen.dart';
 
 // Mentor
 import '../features/mentor/presentation/screens/mentor_dashboard_screen.dart';
-import '../features/mentor/presentation/screens/mentor_student_monitoring_screen.dart';
-import '../features/mentor/presentation/screens/mentor_at_risk_screen.dart';
-import '../features/mentor/presentation/screens/mentor_activity_screen.dart';
 
 // HOD (Head of Department)
 import '../features/hod/presentation/screens/hod_dashboard_screen.dart';
 import '../features/hod/presentation/screens/hod_students_screen.dart';
-import '../features/hod/presentation/screens/hod_departments_screen.dart';
-import '../features/hod/presentation/screens/hod_mentors_screen.dart';
-import '../features/hod/presentation/screens/hod_at_risk_screen.dart';
 import '../features/hod/presentation/screens/hod_add_people_screen.dart';
 import '../features/hod/presentation/screens/hod_location_radius_screen.dart';
 
