@@ -7,6 +7,7 @@ import '../../../../core/constants/status_constants.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
+import '../../../../shared/widgets/update_banner.dart';
 import 'hod_add_people_screen.dart';
 
 class HodDashboardScreen extends StatefulWidget {
@@ -165,6 +166,7 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const AppUpdateBanner(),
             // Breadcrumbs / Institutional Hierarchy
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

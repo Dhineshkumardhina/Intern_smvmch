@@ -24,6 +24,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppLogo } from './components/AppLogo';
 import { LogoUploadModal } from './components/LogoUploadModal';
+import { UpdateBanner } from './components/UpdateBanner';
 import { authService } from './core/auth/authService';
 import { AuthUser, RegisterStudentParams, InternshipSetupParams, UserRole } from './core/auth/authUser';
 import { internshipRepository } from './core/repository/internshipRepository';
@@ -402,6 +403,7 @@ export default function App() {
   if (currentRoute === '/login' || (!currentUser && currentRoute !== '/register')) {
     return (
       <>
+        <UpdateBanner />
         {sessionExpiredNotice && (
           <div className="bg-neutral-700 text-white text-xs font-semibold px-4 py-2.5 text-center flex items-center justify-center space-x-2 shadow-sm">
             <ShieldAlert className="w-4 h-4 shrink-0" />
@@ -466,6 +468,7 @@ export default function App() {
   // ====================================================
   return (
     <div className="min-h-screen bg-neutral-50/70 text-neutral-900 font-sans flex flex-col selection:bg-neutral-100">
+      <UpdateBanner />
       {/* Top Institutional Header with Clean Controls */}
       <header className="bg-white border-b border-neutral-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
