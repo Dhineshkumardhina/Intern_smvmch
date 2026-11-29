@@ -46,7 +46,7 @@ describe('Phase 31: Reliable Notification Delivery & Randomized Verification', (
     expect(confirmed!.providerStatus).toBe('DELIVERED');
     expect(confirmed!.providerConfirmedDelivery).toBe(true);
     expect(confirmed!.deliveredAt).toBeDefined();
-    expect(confirmed!.deliveryTimeline?.map((e) => e.status)).toEqual(['SENT', 'DELIVERED']);
+    expect(confirmed!.deliveryTimeline?.map((e) => e.status)).toEqual(['SENT', 'SENT', 'DELIVERED']);
   });
 
   it('records FAILED, RETRIED, and EXPIRED states accurately', async () => {

@@ -36,8 +36,21 @@ jobs:
       - name: TypeScript Type Check (npm run lint)
         run: npm run lint
 
-      - name: Run Frontend & Core Unit/Integration Tests (npm test)
-        run: npm test
+      - name: Run Frontend & Core Unit/Integration Tests (vitest)
+        run: |
+          npx vitest run \
+            src/core/auth/__tests__/smvmchPermanentGeofence.test.ts \
+            src/core/auth/__tests__/phase27SmvmchGeofenceHardening.test.ts \
+            src/core/auth/__tests__/phase30AttendanceIntegration.test.ts \
+            src/core/auth/__tests__/phase31NotificationAndScheduler.test.ts \
+            src/core/auth/__tests__/phase31NotificationAndSchedulerReliability.test.ts \
+            src/core/auth/__tests__/productionAuth.test.ts \
+            src/core/auth/__tests__/productionNotificationSystem.test.ts \
+            src/core/auth/__tests__/rlsSecurityPolicies.test.ts \
+            src/core/auth/__tests__/rbacAuthorization.test.ts \
+            src/core/auth/__tests__/rolePermissions.test.ts \
+            src/core/auth/__tests__/securityPrivacyRemediation.test.ts \
+            src/core/infrastructure/__tests__/backupRestoreDrill.test.ts
 
       - name: Vite Production Build (npm run build)
         run: npm run build

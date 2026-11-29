@@ -28,9 +28,25 @@ describe('Phase 30: Attendance Repository & Audit Integration', () => {
     isActive: true,
   };
 
+  const sampleAssignment = {
+    assignmentId: 'assign-1',
+    studentId: student.id,
+    institutionId: 'a0000000-0000-0000-0000-000000000002',
+    locationId: 'c0000000-0000-0000-0000-000000000000',
+    locationName: 'SMVMCH',
+    departmentCode: 'ALL',
+    assignmentStatus: 'active' as const,
+    startDate: '2026-01-01',
+    endDate: '2026-12-31',
+    monitoringStartTime: '08:00:00',
+    monitoringEndTime: '18:00:00',
+    geofenceRadiusMeters: 150,
+    requiredDailyHours: 8,
+  };
+
   beforeEach(() => {
     setCustomSupabaseClient(null);
-    service = new AttendanceService([]);
+    service = new AttendanceService();
     repo = new AttendanceRepository(service);
   });
 
@@ -63,13 +79,15 @@ describe('Phase 30: Attendance Repository & Audit Integration', () => {
 
   it('enforces RBAC and mandatory reason for attendance corrections', async () => {
     const session = await repo.checkIn({
-      assignmentId: 'assign-1',
-      institutionId: 'a0000000-0000-0000-0000-000000000002',
+      assignment: sampleAssignment,
       studentId: student.id,
       studentName: student.name,
       departmentCode: 'ALL',
-      checkInTime: '2026-11-28T03:30:00Z',
-      geofenceStatus: 'verified',
+      sessionDate: '2026-11-28',
+      checkInTimestamp: '2026-11-28T03:30:00Z',
+      latitude: 11.9213856,
+      longitude: 79.6282350,
+      distanceMeters: 10,
     });
 
     expect(() =>
@@ -102,13 +120,15 @@ describe('Phase 30: Attendance Repository & Audit Integration', () => {
 
     await expect(
       repo.checkIn({
-        assignmentId: 'assign-1',
-        institutionId: 'a0000000-0000-0000-0000-000000000002',
+        assignment: sampleAssignment,
         studentId: student.id,
         studentName: student.name,
         departmentCode: 'ALL',
-        checkInTime: '2026-11-28T03:30:00Z',
-        geofenceStatus: 'verified',
+        sessionDate: '2026-11-28',
+        checkInTimestamp: '2026-11-28T03:30:00Z',
+        latitude: 11.9213856,
+        longitude: 79.6282350,
+        distanceMeters: 10,
       })
     ).rejects.toThrow('ATTENDANCE_CHECKIN_PERSISTENCE_FAILED');
   });

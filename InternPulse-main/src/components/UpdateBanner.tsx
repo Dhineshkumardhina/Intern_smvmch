@@ -15,7 +15,8 @@ export const UpdateBanner: React.FC = () => {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || import.meta.env.DEV) return;
+    const isDev = Boolean((import.meta as any).env?.DEV);
+    if (typeof window === 'undefined' || isDev) return;
 
     const currentBuildId = typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : '';
     const currentVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';

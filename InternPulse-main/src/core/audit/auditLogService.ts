@@ -28,6 +28,8 @@ export type SensitiveAdminAction =
   | 'DATA_ERASURE_REQUEST'
   | 'REPORT_EXPORT'
   | 'ATTENDANCE_OVERRIDE'
+  | 'ATTENDANCE_SESSION_VERIFY'
+  | 'ATTENDANCE_CORRECTION'
   | 'PARENTAL_CONSENT_RECORDED';
 
 export interface AuditLogEntry {
