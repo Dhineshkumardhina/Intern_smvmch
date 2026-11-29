@@ -110,7 +110,7 @@ class AppTheme {
         scrolledUnderElevation: 1,
         centerTitle: false,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: PulseColors.surfaceContainerLowest,
         elevation: 0,
         shape: RoundedRectangleBorder(

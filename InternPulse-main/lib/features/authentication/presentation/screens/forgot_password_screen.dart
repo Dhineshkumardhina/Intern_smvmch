@@ -24,7 +24,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _handleReset() async {
     final email = _emailController.text.trim();
-    if (email.isEmpty || !email.includes('@')) {
+    if (email.isEmpty || !email.contains('@')) {
       setState(() {
         _isSuccess = false;
         _message = 'Please provide a valid institutional email address.';
