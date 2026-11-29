@@ -6,14 +6,20 @@ import '../../../../core/theme/color_schemes.dart';
 
 class HodAddPeopleScreen extends StatefulWidget {
   final List<Map<String, dynamic>> existingMentors;
+  final List<Map<String, dynamic>> existingStudents;
   final ValueChanged<Map<String, dynamic>>? onMentorAdded;
+  final ValueChanged<String>? onMentorDeleted;
   final ValueChanged<Map<String, dynamic>>? onStudentAdded;
+  final ValueChanged<String>? onStudentDeleted;
 
   const HodAddPeopleScreen({
     super.key,
     this.existingMentors = const [],
+    this.existingStudents = const [],
     this.onMentorAdded,
+    this.onMentorDeleted,
     this.onStudentAdded,
+    this.onStudentDeleted,
   });
 
   @override
@@ -28,6 +34,9 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
 
   bool _isSaving = false;
   late List<Map<String, dynamic>> _mentors;
+  late List<Map<String, dynamic>> _students;
+  String? _editingMentorId;
+  String? _editingStudentId;
 
   // Mentor form controllers
   final _mentorNameCtrl = TextEditingController();
@@ -57,6 +66,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _mentors = List<Map<String, dynamic>>.from(widget.existingMentors);
+    _students = List<Map<String, dynamic>>.from(widget.existingStudents);
   }
 
   @override
@@ -75,6 +85,70 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     _studentPhoneCtrl.dispose();
     _studentCompanyCtrl.dispose();
     super.dispose();
+  }
+
+  void _startEditMentor(Map<String, dynamic> mentor) {
+    setState(() {
+      _editingMentorId = mentor['id'] as String?;
+      _mentorIdCtrl.text = mentor['id'] as String? ?? '';
+      _mentorNameCtrl.text = mentor['name'] as String? ?? '';
+      _mentorEmailCtrl.text = mentor['email'] as String? ?? '';
+      _mentorPasswordCtrl.clear();
+      _mentorDept = (mentor['departmentCode'] as String?) ?? AcademicConstants.departmentCodes.first;
+      _mentorDesignationCtrl.text = mentor['designation'] as String? ?? 'Assistant Professor';
+      _mentorCapacityCtrl.text = '${mentor['capacity'] ?? 15}';
+    });
+  }
+
+  Future<void> _deleteMentor(Map<String, dynamic> mentor) async {
+    final id = mentor['id'] as String;
+    try {
+      final client = SupabaseAuthService().client;
+      if (client != null) {
+        await client.from('mentors').delete().eq('mentor_id', id);
+      }
+    } catch (e) {
+      debugPrint('[HodAddPeopleScreen] Delete mentor note: $e');
+    }
+    if (!mounted) return;
+    setState(() {
+      _mentors.removeWhere((m) => m['id'] == id);
+      if (_editingMentorId == id) _editingMentorId = null;
+    });
+    widget.onMentorDeleted?.call(id);
+  }
+
+  void _startEditStudent(Map<String, dynamic> student) {
+    setState(() {
+      _editingStudentId = student['studentId'] as String?;
+      _studentRegCtrl.text = student['studentId'] as String? ?? '';
+      _studentNameCtrl.text = student['name'] as String? ?? '';
+      _studentEmailCtrl.text = student['email'] as String? ?? '';
+      _studentPasswordCtrl.clear();
+      _studentPhoneCtrl.text = student['phone'] as String? ?? '';
+      _studentYear = (student['year'] as String?) ?? '3rd Year';
+      _studentDept = (student['deptCode'] as String?) ?? AcademicConstants.departmentCodes.first;
+      _selectedMentorId = student['mentorId'] as String?;
+      _studentCompanyCtrl.text = student['company'] as String? ?? 'SMVMCH';
+    });
+  }
+
+  Future<void> _deleteStudent(Map<String, dynamic> student) async {
+    final regNo = student['studentId'] as String;
+    try {
+      final client = SupabaseAuthService().client;
+      if (client != null) {
+        await client.from('students').delete().eq('student_id', regNo);
+      }
+    } catch (e) {
+      debugPrint('[HodAddPeopleScreen] Delete student note: $e');
+    }
+    if (!mounted) return;
+    setState(() {
+      _students.removeWhere((s) => s['studentId'] == regNo);
+      if (_editingStudentId == regNo) _editingStudentId = null;
+    });
+    widget.onStudentDeleted?.call(regNo);
   }
 
   Future<void> _submitMentor() async {
@@ -129,8 +203,10 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
 
     if (!mounted) return;
     setState(() {
+      _mentors.removeWhere((m) => m['id'] == mentorId);
       _mentors.insert(0, mentorRecord);
       _selectedMentorId ??= mentorId;
+      _editingMentorId = null;
       _isSaving = false;
     });
     widget.onMentorAdded?.call(mentorRecord);
@@ -219,7 +295,12 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     }
 
     if (!mounted) return;
-    setState(() => _isSaving = false);
+    setState(() {
+      _students.removeWhere((s) => s['studentId'] == regNo);
+      _students.insert(0, studentRecord);
+      _editingStudentId = null;
+      _isSaving = false;
+    });
     widget.onStudentAdded?.call(studentRecord);
 
     _studentRegCtrl.clear();
@@ -327,9 +408,14 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                             _obscureMentorPassword = !_obscureMentorPassword),
                       ),
                     ),
-                    validator: (v) => (v == null || v.length < 6)
-                        ? 'Password must be at least 6 characters'
-                        : null,
+                    validator: (v) {
+                      if (_editingMentorId != null && (v == null || v.isEmpty)) {
+                        return null;
+                      }
+                      return (v == null || v.length < 6)
+                          ? 'Password must be at least 6 characters'
+                          : null;
+                    },
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -382,7 +468,11 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                   FilledButton.icon(
                     onPressed: _isSaving ? null : _submitMentor,
                     icon: const Icon(Icons.person_add_alt_1_rounded),
-                    label: Text(_isSaving ? 'Saving...' : 'Add Mentor'),
+                    label: Text(_isSaving
+                        ? 'Saving...'
+                        : _editingMentorId != null
+                            ? 'Update Mentor'
+                            : 'Add Mentor'),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -390,6 +480,34 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                 ],
               ),
             ),
+            if (_mentors.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Text(
+                'Added Teachers / Mentors (${_mentors.length})',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              ..._mentors.map((m) => Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      title: Text('${m['name']}'),
+                      subtitle: Text('${m['email']} • ${m['id']}'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 20),
+                            onPressed: () => _startEditMentor(m),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: () => _deleteMentor(m),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )),
+            ],
           ],
         ),
       ),
@@ -473,9 +591,14 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                             _obscureStudentPassword = !_obscureStudentPassword),
                       ),
                     ),
-                    validator: (v) => (v == null || v.length < 6)
-                        ? 'Password must be at least 6 characters'
-                        : null,
+                    validator: (v) {
+                      if (_editingMentorId != null && (v == null || v.isEmpty)) {
+                        return null;
+                      }
+                      return (v == null || v.length < 6)
+                          ? 'Password must be at least 6 characters'
+                          : null;
+                    },
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -551,7 +674,11 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                   FilledButton.icon(
                     onPressed: _isSaving ? null : _submitStudent,
                     icon: const Icon(Icons.school_rounded),
-                    label: Text(_isSaving ? 'Saving...' : 'Add Student'),
+                    label: Text(_isSaving
+                        ? 'Saving...'
+                        : _editingStudentId != null
+                            ? 'Update Student'
+                            : 'Add Student'),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -559,6 +686,34 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                 ],
               ),
             ),
+            if (_students.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Text(
+                'Added Students (${_students.length})',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              ..._students.map((s) => Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      title: Text('${s['name']} (${s['studentId']})'),
+                      subtitle: Text('${s['deptCode']} • ${s['year']} • Mentor: ${s['mentor']}'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 20),
+                            onPressed: () => _startEditStudent(s),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: () => _deleteStudent(s),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )),
+            ],
           ],
         ),
       ),

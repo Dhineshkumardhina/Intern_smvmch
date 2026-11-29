@@ -13,6 +13,9 @@ import {
   Lock,
   Eye,
   EyeOff,
+  Pencil,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { AuthUser } from '../../core/auth/authUser';
 import { authService } from '../../core/auth/authService';
@@ -35,7 +38,8 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Mentor Form State
+  // Mentor Form State (Create + Edit)
+  const [editingMentorId, setEditingMentorId] = useState<string | null>(null);
   const [mentorName, setMentorName] = useState('');
   const [mentorEmail, setMentorEmail] = useState('');
   const [mentorPassword, setMentorPassword] = useState('');
@@ -45,7 +49,8 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   const [mentorDesignation, setMentorDesignation] = useState('Assistant Professor');
   const [mentorCapacity, setMentorCapacity] = useState('15');
 
-  // Student Form State
+  // Student Form State (Create + Edit)
+  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
   const [studentRegNo, setStudentRegNo] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
@@ -58,27 +63,111 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   const [studentCompany, setStudentCompany] = useState('SMVMCH');
   const [studentRole, setStudentRole] = useState('Intern');
 
-  const handleAddMentor = async (e: React.FormEvent) => {
+  const resetMentorForm = () => {
+    setEditingMentorId(null);
+    setMentorName('');
+    setMentorEmail('');
+    setMentorPassword('');
+    setMentorId('');
+    setMentorDept(defaultDept);
+    setMentorDesignation('Assistant Professor');
+    setMentorCapacity('15');
+  };
+
+  const resetStudentForm = () => {
+    setEditingStudentId(null);
+    setStudentRegNo('');
+    setStudentName('');
+    setStudentEmail('');
+    setStudentPassword('');
+    setStudentPhone('');
+    setStudentYear('3rd Year');
+    setStudentDept(defaultDept);
+    setAssignedMentorId('');
+    setStudentCompany('SMVMCH');
+    setStudentRole('Intern');
+  };
+
+  const handleEditMentorClick = (m: MentorRecord) => {
+    setActiveSubTab('mentor');
+    setFeedback(null);
+    setEditingMentorId(m.id);
+    setMentorId(m.id);
+    setMentorName(m.name);
+    setMentorEmail(m.email);
+    setMentorPassword('');
+    setMentorDept(m.departmentCode || defaultDept);
+    setMentorDesignation(m.designation || 'Faculty Mentor');
+    setMentorCapacity(String(m.capacity || 15));
+  };
+
+  const handleDeleteMentorClick = async (m: MentorRecord) => {
+    if (!window.confirm(`Delete mentor "${m.name}" (${m.id})?`)) return;
+    setFeedback(null);
+    try {
+      await internshipRepository.deleteMentor(m.id, currentUser);
+      if (editingMentorId === m.id) resetMentorForm();
+      setFeedback({ type: 'success', text: `Mentor "${m.name}" deleted.` });
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: err?.message || 'Failed to delete mentor.' });
+    }
+  };
+
+  const handleEditStudentClick = (s: StudentRecord) => {
+    setActiveSubTab('student');
+    setFeedback(null);
+    setEditingStudentId(s.studentId);
+    setStudentRegNo(s.studentId);
+    setStudentName(s.studentName);
+    setStudentEmail(s.email || '');
+    setStudentPassword('');
+    setStudentPhone(s.phone || '');
+    setStudentYear(s.year || s.academicYear || '3rd Year');
+    setStudentDept(s.departmentCode || s.dept || defaultDept);
+    setAssignedMentorId(s.mentorId || '');
+    setStudentCompany(s.company || 'SMVMCH');
+    setStudentRole(s.role || 'Intern');
+  };
+
+  const handleDeleteStudentClick = async (s: StudentRecord) => {
+    if (!window.confirm(`Delete student "${s.studentName}" (${s.studentId})?`)) return;
+    setFeedback(null);
+    try {
+      await internshipRepository.deleteStudent(s.studentId, currentUser);
+      if (editingStudentId === s.studentId) resetStudentForm();
+      setFeedback({ type: 'success', text: `Student "${s.studentName}" deleted.` });
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: err?.message || 'Failed to delete student.' });
+    }
+  };
+
+  const handleSaveMentor = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
 
     const cleanName = mentorName.trim();
     const cleanEmail = mentorEmail.trim().toLowerCase();
-    const cleanId = (mentorId.trim() || `MENTOR_${mentorDept}_${Date.now().toString().slice(-4)}`).toUpperCase();
+    const cleanId = (editingMentorId || mentorId.trim() || `MENTOR_${mentorDept}_${Date.now().toString().slice(-4)}`).toUpperCase();
 
     if (!cleanName || !cleanEmail) {
       setFeedback({ type: 'error', text: 'Please enter the mentor full name and email address.' });
       return;
     }
 
-    if (mentorPassword.length < 6) {
+    // Password required on create; optional on edit (only update if provided)
+    if (!editingMentorId && mentorPassword.length < 6) {
       setFeedback({ type: 'error', text: 'Please set a login password of at least 6 characters for the mentor.' });
+      return;
+    }
+    if (editingMentorId && mentorPassword.length > 0 && mentorPassword.length < 6) {
+      setFeedback({ type: 'error', text: 'New password must be at least 6 characters.' });
       return;
     }
 
     setIsSaving(true);
     try {
-      const newMentor: MentorRecord = {
+      const existing = departmentMentors.find(m => m.id === editingMentorId);
+      const updatedMentor: MentorRecord = {
         id: cleanId,
         name: cleanName,
         email: cleanEmail,
@@ -86,46 +175,49 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         institutionCode: currentUser.institutionCode || 'SMVEC',
         departmentCode: mentorDept,
         departmentCodes: [mentorDept],
-        assignedStudentsCount: 0,
+        assignedStudentsCount: existing?.assignedStudentsCount ?? 0,
         capacity: Math.max(1, parseInt(mentorCapacity, 10) || 15),
-        studentIds: [],
-        averageProgress: 0,
-        atRiskCount: 0,
+        studentIds: existing?.studentIds ?? [],
+        averageProgress: existing?.averageProgress ?? 0,
+        atRiskCount: existing?.atRiskCount ?? 0,
         designation: mentorDesignation.trim() || 'Faculty Mentor',
       };
 
-      await internshipRepository.saveMentor(newMentor, currentUser);
-      const authRes = await authService.provisionSupabaseAccount(cleanEmail, mentorPassword, 'mentor', {
-        id: cleanId,
-        mentorId: cleanId,
-        name: cleanName,
-        departmentCode: mentorDept,
-      });
+      await internshipRepository.saveMentor(updatedMentor, currentUser);
 
-      if (!authRes.success) {
-        setFeedback({ type: 'error', text: authRes.message || 'Mentor saved, but login credential creation failed.' });
-      } else {
-        setFeedback({
-          type: 'success',
-          text: `Mentor "${cleanName}" (${cleanId}) added with login credentials (${cleanEmail}).`,
+      if (!editingMentorId || mentorPassword.length >= 6) {
+        const authRes = await authService.provisionSupabaseAccount(cleanEmail, mentorPassword, 'mentor', {
+          id: cleanId,
+          mentorId: cleanId,
+          name: cleanName,
+          departmentCode: mentorDept,
         });
+        if (!authRes.success) {
+          setFeedback({ type: 'error', text: authRes.message || 'Mentor saved, but login credential update failed.' });
+          setIsSaving(false);
+          return;
+        }
       }
-      setMentorName('');
-      setMentorEmail('');
-      setMentorPassword('');
-      setMentorId('');
+
+      setFeedback({
+        type: 'success',
+        text: editingMentorId
+          ? `Mentor "${cleanName}" (${cleanId}) updated.`
+          : `Mentor "${cleanName}" (${cleanId}) added with login credentials (${cleanEmail}).`,
+      });
+      resetMentorForm();
     } catch (err: any) {
-      setFeedback({ type: 'error', text: err?.message || 'Failed to add mentor.' });
+      setFeedback({ type: 'error', text: err?.message || 'Failed to save mentor.' });
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleAddStudent = async (e: React.FormEvent) => {
+  const handleSaveStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
 
-    const cleanReg = studentRegNo.trim().toUpperCase();
+    const cleanReg = (editingStudentId || studentRegNo.trim()).toUpperCase();
     const cleanName = studentName.trim();
     const cleanEmail = (studentEmail.trim() || `${cleanReg.toLowerCase()}@smvec.ac.in`).toLowerCase();
 
@@ -134,8 +226,12 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
       return;
     }
 
-    if (studentPassword.length < 6) {
+    if (!editingStudentId && studentPassword.length < 6) {
       setFeedback({ type: 'error', text: 'Please set a login password of at least 6 characters for the student.' });
+      return;
+    }
+    if (editingStudentId && studentPassword.length > 0 && studentPassword.length < 6) {
+      setFeedback({ type: 'error', text: 'New password must be at least 6 characters.' });
       return;
     }
 
@@ -143,8 +239,10 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
     setIsSaving(true);
     try {
-      const newStudent: StudentRecord = {
-        id: `st-${cleanReg.toLowerCase()}`,
+      const existing = departmentStudents.find(s => s.studentId === editingStudentId);
+      const updatedStudent: StudentRecord = {
+        ...(existing || {}),
+        id: existing?.id || `st-${cleanReg.toLowerCase()}`,
         studentId: cleanReg,
         studentName: cleanName,
         institutionId: currentUser.institutionId,
@@ -160,42 +258,44 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         mentor: selectedMentor?.name || 'Unassigned',
         mentorEmail: selectedMentor?.email || '',
         role: studentRole.trim() || 'Intern',
-        status: 'onTrack',
-        accountStatus: 'active',
-        progress: 0,
-        hours: 0,
-        work: 'Added by HOD. Ready for internship attendance.',
-        time: 'Just now',
+        status: existing?.status || 'onTrack',
+        accountStatus: existing?.accountStatus || 'active',
+        progress: existing?.progress ?? 0,
+        hours: existing?.hours ?? 0,
+        work: existing?.work || 'Added by HOD. Ready for internship attendance.',
+        time: existing?.time || 'Just now',
       };
 
-      await internshipRepository.saveStudent(newStudent, currentUser);
-      const authRes = await authService.provisionSupabaseAccount(cleanEmail, studentPassword, 'student', {
-        id: cleanReg,
-        studentId: cleanReg,
-        mentorId: selectedMentor?.id,
-        name: cleanName,
-        departmentCode: studentDept,
-        year: studentYear,
-        phone: studentPhone.trim() || undefined,
-        company: studentCompany.trim() || 'SMVMCH',
-        internshipRole: studentRole.trim() || 'Intern',
-      });
+      await internshipRepository.saveStudent(updatedStudent, currentUser);
 
-      if (!authRes.success) {
-        setFeedback({ type: 'error', text: authRes.message || 'Student saved, but login credential creation failed.' });
-      } else {
-        setFeedback({
-          type: 'success',
-          text: `Student "${cleanName}" (${cleanReg}) added with login credentials (${cleanEmail})${selectedMentor ? ` and assigned to ${selectedMentor.name}` : ''}.`,
+      if (!editingStudentId || studentPassword.length >= 6) {
+        const authRes = await authService.provisionSupabaseAccount(cleanEmail, studentPassword, 'student', {
+          id: cleanReg,
+          studentId: cleanReg,
+          mentorId: selectedMentor?.id,
+          name: cleanName,
+          departmentCode: studentDept,
+          year: studentYear,
+          phone: studentPhone.trim() || undefined,
+          company: studentCompany.trim() || 'SMVMCH',
+          internshipRole: studentRole.trim() || 'Intern',
         });
+        if (!authRes.success) {
+          setFeedback({ type: 'error', text: authRes.message || 'Student saved, but login credential update failed.' });
+          setIsSaving(false);
+          return;
+        }
       }
-      setStudentRegNo('');
-      setStudentName('');
-      setStudentEmail('');
-      setStudentPassword('');
-      setStudentPhone('');
+
+      setFeedback({
+        type: 'success',
+        text: editingStudentId
+          ? `Student "${cleanName}" (${cleanReg}) updated.`
+          : `Student "${cleanName}" (${cleanReg}) added with login credentials (${cleanEmail})${selectedMentor ? ` and assigned to ${selectedMentor.name}` : ''}.`,
+      });
+      resetStudentForm();
     } catch (err: any) {
-      setFeedback({ type: 'error', text: err?.message || 'Failed to add student.' });
+      setFeedback({ type: 'error', text: err?.message || 'Failed to save student.' });
     } finally {
       setIsSaving(false);
     }
@@ -204,14 +304,14 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   return (
     <div className="space-y-6">
       {/* Header & Sub-tab Switcher */}
-      <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="bg-white rounded-xl border border-neutral-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-base font-bold text-neutral-900 flex items-center space-x-2">
-            <UserPlus className="w-4 h-4 text-neutral-900" />
-            <span>Add Mentors &amp; Students ({defaultDept})</span>
+            <UserPlus className="w-4 h-4 text-[#3A4482]" />
+            <span>Manage Teachers (Mentors) &amp; Students ({defaultDept})</span>
           </h2>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Onboard faculty mentors and student interns directly into your department.
+            Create, edit, or delete faculty mentors and student interns with their login credentials.
           </p>
         </div>
 
@@ -224,12 +324,12 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
             }}
             className={`px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
               activeSubTab === 'mentor'
-                ? 'bg-white text-neutral-800 shadow-2xs'
+                ? 'bg-white text-[#3A4482] shadow-2xs'
                 : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            <span>Add Mentor ({departmentMentors.length})</span>
+            <span>Teachers / Mentors ({departmentMentors.length})</span>
           </button>
           <button
             type="button"
@@ -239,12 +339,12 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
             }}
             className={`px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
               activeSubTab === 'student'
-                ? 'bg-white text-neutral-800 shadow-2xs'
+                ? 'bg-white text-[#3A4482] shadow-2xs'
                 : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
             <GraduationCap className="w-3.5 h-3.5" />
-            <span>Add Student ({departmentStudents.length})</span>
+            <span>Students ({departmentStudents.length})</span>
           </button>
         </div>
       </div>
@@ -254,14 +354,14 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         <div
           className={`p-3.5 rounded-xl border text-xs flex items-center space-x-2.5 ${
             feedback.type === 'success'
-              ? 'bg-neutral-50 border-neutral-200 text-neutral-800'
-              : 'bg-neutral-50 border-neutral-200 text-neutral-800'
+              ? 'bg-neutral-50 border-[#3A4482]/30 text-neutral-900'
+              : 'bg-neutral-50 border-neutral-400 text-neutral-900'
           }`}
         >
           {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-neutral-900 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#3A4482] shrink-0" />
           ) : (
-            <AlertTriangle className="w-4 h-4 text-neutral-900 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#DBA328] shrink-0" />
           )}
           <span className="font-medium">{feedback.text}</span>
         </div>
@@ -270,16 +370,28 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
       {/* Main Content: Form + Live List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Form */}
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-neutral-200/80 p-6 shadow-xs">
+        <div className="lg:col-span-6 bg-white rounded-xl border border-neutral-200 p-6">
           {activeSubTab === 'mentor' ? (
-            <form onSubmit={handleAddMentor} className="space-y-4 text-xs">
-              <h3 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-3">
-                New Faculty Mentor Details
-              </h3>
+            <form onSubmit={handleSaveMentor} className="space-y-4 text-xs">
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <h3 className="text-sm font-bold text-neutral-900">
+                  {editingMentorId ? `Edit Teacher (${editingMentorId})` : 'Add New Teacher / Mentor'}
+                </h3>
+                {editingMentorId && (
+                  <button
+                    type="button"
+                    onClick={resetMentorForm}
+                    className="text-xs text-neutral-500 hover:text-neutral-900 inline-flex items-center space-x-1"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Cancel Edit</span>
+                  </button>
+                )}
+              </div>
 
               <div>
                 <label className="block font-semibold text-neutral-700 mb-1">
-                  Full Name <span className="text-neutral-700">*</span>
+                  Full Name <span className="text-neutral-900">*</span>
                 </label>
                 <input
                   type="text"
@@ -293,7 +405,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
               <div>
                 <label className="block font-semibold text-neutral-700 mb-1">
-                  Institutional Email <span className="text-neutral-700">*</span>
+                  Institutional Email <span className="text-neutral-900">*</span>
                 </label>
                 <div className="relative">
                   <Mail className="w-3.5 h-3.5 text-neutral-400 absolute left-3.5 top-3" />
@@ -310,7 +422,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
               <div>
                 <label className="block font-semibold text-neutral-700 mb-1">
-                  Login Password <span className="text-neutral-700">*</span>
+                  {editingMentorId ? 'New Login Password (leave blank to keep current)' : 'Login Password *'}
                 </label>
                 <div className="relative">
                   <Lock className="w-3.5 h-3.5 text-neutral-400 absolute left-3.5 top-3" />
@@ -318,10 +430,10 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     type={showMentorPassword ? 'text' : 'password'}
                     value={mentorPassword}
                     onChange={e => setMentorPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
-                    minLength={6}
+                    placeholder={editingMentorId ? 'Leave blank to keep existing' : 'Minimum 6 characters'}
+                    minLength={editingMentorId ? undefined : 6}
                     className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
-                    required
+                    required={!editingMentorId}
                   />
                   <button
                     type="button"
@@ -336,16 +448,17 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
-                    Mentor ID (optional)
+                    Mentor ID
                   </label>
                   <div className="relative">
                     <Hash className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-3" />
                     <input
                       type="text"
                       value={mentorId}
+                      disabled={Boolean(editingMentorId)}
                       onChange={e => setMentorId(e.target.value)}
                       placeholder={`MENTOR_${mentorDept}_01`}
-                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
+                      className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482] disabled:bg-neutral-100"
                     />
                   </div>
                 </div>
@@ -403,26 +516,39 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 className="w-full py-2.5 px-4 bg-[#3A4482] hover:bg-[#2D3566] text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
               >
                 <UserPlus className="w-4 h-4" />
-                <span>{isSaving ? 'Saving Mentor...' : 'Add Mentor'}</span>
+                <span>{isSaving ? 'Saving...' : editingMentorId ? 'Update Teacher' : 'Add Teacher'}</span>
               </button>
             </form>
           ) : (
-            <form onSubmit={handleAddStudent} className="space-y-4 text-xs">
-              <h3 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-3">
-                New Student Intern Details
-              </h3>
+            <form onSubmit={handleSaveStudent} className="space-y-4 text-xs">
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <h3 className="text-sm font-bold text-neutral-900">
+                  {editingStudentId ? `Edit Student (${editingStudentId})` : 'Add New Student Intern'}
+                </h3>
+                {editingStudentId && (
+                  <button
+                    type="button"
+                    onClick={resetStudentForm}
+                    className="text-xs text-neutral-500 hover:text-neutral-900 inline-flex items-center space-x-1"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Cancel Edit</span>
+                  </button>
+                )}
+              </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
-                    Register Number <span className="text-neutral-700">*</span>
+                    Register Number <span className="text-neutral-900">*</span>
                   </label>
                   <input
                     type="text"
                     value={studentRegNo}
+                    disabled={Boolean(editingStudentId)}
                     onChange={e => setStudentRegNo(e.target.value)}
                     placeholder="e.g. 23CSEBS001"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482] uppercase"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482] uppercase disabled:bg-neutral-100"
                     required
                   />
                 </div>
@@ -446,7 +572,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
               <div>
                 <label className="block font-semibold text-neutral-700 mb-1">
-                  Student Full Name <span className="text-neutral-700">*</span>
+                  Student Full Name <span className="text-neutral-900">*</span>
                 </label>
                 <input
                   type="text"
@@ -461,7 +587,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
-                    Email <span className="text-neutral-700">*</span>
+                    Email <span className="text-neutral-900">*</span>
                   </label>
                   <input
                     type="email"
@@ -475,7 +601,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
-                    Login Password <span className="text-neutral-700">*</span>
+                    {editingStudentId ? 'New Password (optional)' : 'Login Password *'}
                   </label>
                   <div className="relative">
                     <Lock className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-3" />
@@ -483,10 +609,10 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                       type={showStudentPassword ? 'text' : 'password'}
                       value={studentPassword}
                       onChange={e => setStudentPassword(e.target.value)}
-                      placeholder="Min 6 chars"
-                      minLength={6}
+                      placeholder={editingStudentId ? 'Leave blank to keep' : 'Min 6 chars'}
+                      minLength={editingStudentId ? undefined : 6}
                       className="w-full pl-8 pr-8 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
-                      required
+                      required={!editingStudentId}
                     />
                     <button
                       type="button"
@@ -592,40 +718,64 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 className="w-full py-2.5 px-4 bg-[#3A4482] hover:bg-[#2D3566] text-white font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 disabled:opacity-60"
               >
                 <GraduationCap className="w-4 h-4" />
-                <span>{isSaving ? 'Saving Student...' : 'Add Student'}</span>
+                <span>{isSaving ? 'Saving...' : editingStudentId ? 'Update Student' : 'Add Student'}</span>
               </button>
             </form>
           )}
         </div>
 
-        {/* Right: Current Added Mentors / Students List */}
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-neutral-200/80 p-6 shadow-xs">
+        {/* Right: Current Teachers / Students List with Edit & Delete */}
+        <div className="lg:col-span-6 bg-white rounded-xl border border-neutral-200 p-6">
           {activeSubTab === 'mentor' ? (
             <div>
               <h3 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-3 mb-4">
-                Department Mentors ({departmentMentors.length})
+                Department Teachers / Mentors ({departmentMentors.length})
               </h3>
               {departmentMentors.length === 0 ? (
                 <div className="text-center py-12 text-xs text-neutral-400">
                   <Users className="w-8 h-8 mx-auto mb-2 text-neutral-300" />
-                  No mentors added yet. Use the form on the left to add your first mentor.
+                  No teachers added yet. Use the form on the left to add your first teacher.
                 </div>
               ) : (
-                <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
                   {departmentMentors.map(m => (
                     <div
                       key={m.id}
-                      className="p-3 rounded-xl border border-neutral-200/80 bg-neutral-50/50 flex items-center justify-between text-xs"
+                      className={`p-3 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+                        editingMentorId === m.id
+                          ? 'border-[#3A4482] bg-[#EEF0F8]/50'
+                          : 'border-neutral-200 bg-neutral-50/50'
+                      }`}
                     >
-                      <div>
-                        <div className="font-semibold text-neutral-900">{m.name}</div>
-                        <div className="text-neutral-500">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-neutral-900 truncate">{m.name}</div>
+                        <div className="text-neutral-500 truncate">
                           {m.email} • <span className="font-mono text-[11px]">{m.id}</span>
                         </div>
+                        <div className="text-[11px] text-neutral-500 mt-0.5">
+                          {m.designation || 'Faculty Mentor'} • {m.assignedStudentsCount}/{m.capacity} students
+                        </div>
                       </div>
-                      <span className="px-2.5 py-1 rounded-lg bg-neutral-50 text-neutral-800 font-semibold text-[11px]">
-                        {m.assignedStudentsCount}/{m.capacity} students
-                      </span>
+
+                      <div className="flex items-center space-x-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleEditMentorClick(m)}
+                          title="Edit teacher"
+                          className="px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-[#3A4482] font-medium inline-flex items-center space-x-1"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMentorClick(m)}
+                          title="Delete teacher"
+                          className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -642,24 +792,45 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   No students added yet. Use the form on the left to add your first student.
                 </div>
               ) : (
-                <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
                   {departmentStudents.map(s => (
                     <div
                       key={s.studentId}
-                      className="p-3 rounded-xl border border-neutral-200/80 bg-neutral-50/50 flex items-center justify-between text-xs"
+                      className={`p-3 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+                        editingStudentId === s.studentId
+                          ? 'border-[#3A4482] bg-[#EEF0F8]/50'
+                          : 'border-neutral-200 bg-neutral-50/50'
+                      }`}
                     >
-                      <div>
-                        <div className="font-semibold text-neutral-900">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-neutral-900 truncate">
                           {s.studentName}{' '}
                           <span className="font-mono text-[11px] text-neutral-500">({s.studentId})</span>
                         </div>
-                        <div className="text-neutral-500">
+                        <div className="text-neutral-500 truncate">
                           {s.year || s.academicYear} • {s.company || 'SMVMCH'} • Mentor: {s.mentor || 'Unassigned'}
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-neutral-50 text-neutral-800 font-semibold text-[11px]">
-                        {s.departmentCode}
-                      </span>
+
+                      <div className="flex items-center space-x-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleEditStudentClick(s)}
+                          title="Edit student"
+                          className="px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-[#3A4482] font-medium inline-flex items-center space-x-1"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStudentClick(s)}
+                          title="Delete student"
+                          className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>

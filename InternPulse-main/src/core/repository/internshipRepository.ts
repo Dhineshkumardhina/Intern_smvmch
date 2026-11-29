@@ -839,6 +839,66 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     }
   }
 
+  public async deleteMentor(mentorId: string, caller?: AuthUser): Promise<void> {
+    const existing = this.mentors.find(m => m.id.toLowerCase() === mentorId.trim().toLowerCase());
+    if (!existing) return;
+
+    if (caller !== undefined) {
+      AuthorizationPolicy.validateIdentity(caller);
+      if (caller.role === 'hod') {
+        AuthorizationPolicy.validateHodScope(caller, existing.departmentCode);
+      } else if (caller.role !== 'admin' && caller.role !== 'super_admin' && caller.role !== 'platform_super_admin') {
+        throw new Error('Unauthorized: Only HOD or Administrator can delete mentors.');
+      }
+    }
+
+    this.mentors = this.mentors.filter(m => m.id.toLowerCase() !== existing.id.toLowerCase());
+    // Unassign any students linked to this mentor
+    this.students = this.students.map(s =>
+      s.mentorId?.toLowerCase() === existing.id.toLowerCase()
+        ? { ...s, mentorId: '', mentor: 'Unassigned', mentorEmail: '' }
+        : s
+    );
+    this.persistToStorage();
+    this.notifyListeners();
+
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        await client.from('mentors').delete().eq('mentor_id', existing.id);
+      } catch (err) {
+        console.warn('Supabase delete mentor error:', err);
+      }
+    }
+  }
+
+  public async deleteStudent(studentId: string, caller?: AuthUser): Promise<void> {
+    const existing = this.students.find(s => s.studentId.toLowerCase() === studentId.trim().toLowerCase());
+    if (!existing) return;
+
+    if (caller !== undefined) {
+      AuthorizationPolicy.validateIdentity(caller);
+      if (caller.role === 'hod') {
+        AuthorizationPolicy.validateHodScope(caller, existing.departmentCode || existing.dept || 'CSEBS');
+      } else if (caller.role !== 'admin' && caller.role !== 'super_admin' && caller.role !== 'platform_super_admin') {
+        throw new Error('Unauthorized: Only HOD or Administrator can delete students.');
+      }
+    }
+
+    this.students = this.students.filter(s => s.studentId.toLowerCase() !== existing.studentId.toLowerCase());
+    this.persistToStorage();
+    this.notifyListeners();
+
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        await client.from('students').delete().eq('student_id', existing.studentId);
+      } catch (err) {
+        console.warn('Supabase delete student error:', err);
+      }
+    }
+  }
+
   // ====================================================
   // 4. HODS CATALOG ACCESS
   // ====================================================

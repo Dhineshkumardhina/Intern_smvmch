@@ -63,14 +63,27 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
       MaterialPageRoute<void>(
         builder: (_) => HodAddPeopleScreen(
           existingMentors: _mentors,
+          existingStudents: _collegeStudents,
           onMentorAdded: (mentor) {
             setState(() {
+              _mentors.removeWhere((m) => m['id'] == mentor['id']);
               _mentors.insert(0, mentor);
+            });
+          },
+          onMentorDeleted: (mentorId) {
+            setState(() {
+              _mentors.removeWhere((m) => m['id'] == mentorId);
             });
           },
           onStudentAdded: (student) {
             setState(() {
+              _collegeStudents.removeWhere((s) => s['studentId'] == student['studentId']);
               _collegeStudents.insert(0, student);
+            });
+          },
+          onStudentDeleted: (studentId) {
+            setState(() {
+              _collegeStudents.removeWhere((s) => s['studentId'] == studentId);
             });
           },
         ),
