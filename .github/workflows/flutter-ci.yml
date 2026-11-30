@@ -33,10 +33,9 @@ jobs:
       - name: Install Dependencies (npm ci)
         run: |
           npm ci --include=optional
-          if [ ! -d "node_modules/@rollup/rollup-linux-x64-gnu" ]; then
-            echo "Detected missing Linux Rollup binary (npm/cli#4828); reinstalling optional dependencies..."
-            rm -rf node_modules
-            npm install --no-save --no-audit --no-fund
+          if ! node -e "import('rollup').then(() => process.exit(0)).catch(() => process.exit(1))"; then
+            echo "Detected missing Linux Rollup binary (npm/cli#4828); installing Linux native optional binaries..."
+            npm install --no-save --no-audit --no-fund @rollup/rollup-linux-x64-gnu@4.67.5 @tailwindcss/oxide-linux-x64-gnu
           fi
 
       - name: TypeScript Type Check (npm run lint)
