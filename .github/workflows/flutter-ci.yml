@@ -43,6 +43,8 @@ jobs:
 
       - name: Run Frontend & Core Unit/Integration Tests (vitest)
         run: |
+          set -o pipefail
+          TEST_EXIT=0
           npx vitest run \
             src/core/auth/__tests__/smvmchPermanentGeofence.test.ts \
             src/core/auth/__tests__/phase27SmvmchGeofenceHardening.test.ts \
@@ -59,7 +61,13 @@ jobs:
             src/core/auth/__tests__/rbacAuthorization.test.ts \
             src/core/auth/__tests__/rolePermissions.test.ts \
             src/core/auth/__tests__/securityPrivacyRemediation.test.ts \
-            src/core/infrastructure/__tests__/backupRestoreDrill.test.ts
+            src/core/infrastructure/__tests__/backupRestoreDrill.test.ts 2>&1 | tee vitest_output.txt || TEST_EXIT=$?
+          if [ "$TEST_EXIT" -ne 0 ]; then
+            tail -n 30 vitest_output.txt | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit "$TEST_EXIT"
+          fi
 
       - name: Vite Production Build (npm run build)
         run: npm run build
