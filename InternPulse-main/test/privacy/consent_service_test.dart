@@ -14,7 +14,8 @@ void main() {
       expect(service.isConsentActive('std-999'), false);
     });
 
-    test('Recording affirmative consent updates store and notifies stream', () async {
+    test('Recording affirmative consent updates store and notifies stream',
+        () async {
       UserConsentRecord? emittedRecord;
       final sub = service.onConsentChanged.listen((rec) {
         emittedRecord = rec;
@@ -40,7 +41,9 @@ void main() {
       await sub.cancel();
     });
 
-    test('Consent withdrawal (DPDP Section 6(4)) deactivates status and logs timestamp', () async {
+    test(
+        'Consent withdrawal (DPDP Section 6(4)) deactivates status and logs timestamp',
+        () async {
       await service.recordConsent(
         studentId: 'std-2026-002',
         consentGiven: true,
@@ -61,4 +64,3 @@ void main() {
     });
   });
 }
-

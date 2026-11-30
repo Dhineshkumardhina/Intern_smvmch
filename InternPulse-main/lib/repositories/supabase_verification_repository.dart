@@ -16,7 +16,8 @@ class SupabaseVerificationRepository implements VerificationRepository {
   SupabaseClient get _ensureClient {
     final c = _client ?? SupabaseAuthService().client;
     if (c == null) {
-      throw const ServerException('Backend database connection is not available.');
+      throw const ServerException(
+          'Backend database connection is not available.');
     }
     return c;
   }
@@ -37,7 +38,10 @@ class SupabaseVerificationRepository implements VerificationRepository {
           .limit(limit);
 
       final list = res as List<dynamic>;
-      return list.map((item) => LocationVerificationModel.fromMap(item, item['id'] ?? '')).toList();
+      return list
+          .map((item) =>
+              LocationVerificationModel.fromMap(item, item['id'] ?? ''))
+          .toList();
     }, operationName: 'getVerificationHistory');
   }
 
@@ -87,9 +91,11 @@ class SupabaseVerificationRepository implements VerificationRepository {
         'distance_to_center_meters': distanceMeters,
         'geofence_radius_meters': geofenceRadiusMeters,
         'verification_result': resultState.toDbString(),
-        'connectivity_status': (connectivityStatus ?? ConnectivityStatus.wifi).toDbString(),
+        'connectivity_status':
+            (connectivityStatus ?? ConnectivityStatus.wifi).toDbString(),
         'battery_optimization_status':
-            (batteryOptimizationStatus ?? BatteryOptimizationStatus.optimized).toDbString(),
+            (batteryOptimizationStatus ?? BatteryOptimizationStatus.optimized)
+                .toDbString(),
         'consent_verified': consentVerified,
         'within_monitoring_window': withinMonitoringWindow,
         'is_mock_location': isMockLocation,
@@ -97,7 +103,9 @@ class SupabaseVerificationRepository implements VerificationRepository {
         'remarks': remarks,
         'status': isMockLocation
             ? 'spoof_detected'
-            : (resultState == VerificationResultState.withinGeofence ? 'verified' : 'pending'),
+            : (resultState == VerificationResultState.withinGeofence
+                ? 'verified'
+                : 'pending'),
       };
 
       final res = await client
@@ -127,8 +135,10 @@ class SupabaseVerificationRepository implements VerificationRepository {
   }) async {
     return NetworkRetry.execute(() async {
       final client = _ensureClient;
-      final dateStr = targetDate ?? DateTime.now().toIso8601String().substring(0, 10);
-      final res = await client.rpc('generate_daily_verification_schedule', params: {
+      final dateStr =
+          targetDate ?? DateTime.now().toIso8601String().substring(0, 10);
+      final res =
+          await client.rpc('generate_daily_verification_schedule', params: {
         'p_student_id': studentId,
         'p_assignment_id': assignmentId,
         'p_target_date': dateStr,
@@ -144,8 +154,10 @@ class SupabaseVerificationRepository implements VerificationRepository {
   }) async {
     return NetworkRetry.execute(() async {
       final client = _ensureClient;
-      final dateStr = targetDate ?? DateTime.now().toIso8601String().substring(0, 10);
-      final res = await client.rpc('get_student_attendance_session_progress', params: {
+      final dateStr =
+          targetDate ?? DateTime.now().toIso8601String().substring(0, 10);
+      final res =
+          await client.rpc('get_student_attendance_session_progress', params: {
         'p_student_id': studentId,
         'p_target_date': dateStr,
       });
@@ -193,7 +205,10 @@ class SupabaseVerificationRepository implements VerificationRepository {
           .stream(primaryKey: ['id'])
           .eq('student_id', studentId)
           .order('created_at', ascending: false)
-          .map((list) => list.map((item) => LocationVerificationModel.fromMap(item, item['id'] ?? '')).toList());
+          .map((list) => list
+              .map((item) =>
+                  LocationVerificationModel.fromMap(item, item['id'] ?? ''))
+              .toList());
     } catch (e) {
       debugPrint('[SupabaseVerificationRepository] Stream fallback note: $e');
       return Stream.fromFuture(getVerificationHistory(studentId));

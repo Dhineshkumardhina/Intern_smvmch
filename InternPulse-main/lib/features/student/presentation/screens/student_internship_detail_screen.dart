@@ -32,7 +32,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
             child: Text(
               'No internship placement assigned yet. Your HOD or mentor will assign your placement.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: PulseColors.onSurfaceVariant),
+              style:
+                  TextStyle(fontSize: 14, color: PulseColors.onSurfaceVariant),
             ),
           ),
         ),
@@ -138,7 +139,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.location_on_rounded, color: PulseColors.primary, size: 22),
+                      Icon(Icons.location_on_rounded,
+                          color: PulseColors.primary, size: 22),
                       const SizedBox(width: 8),
                       const Text(
                         'Approved Geofence Facility',
@@ -150,15 +152,19 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                       ),
                       const Spacer(),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: PulseColors.success.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: PulseColors.success.withValues(alpha: 0.3)),
+                          border: Border.all(
+                              color:
+                                  PulseColors.success.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.verified_rounded, size: 14, color: PulseColors.success),
+                            Icon(Icons.verified_rounded,
+                                size: 14, color: PulseColors.success),
                             const SizedBox(width: 4),
                             Text(
                               'HOD Approved',
@@ -184,7 +190,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    assignment.locationAddress ?? 'Designated Placement Address',
+                    assignment.locationAddress ??
+                        'Designated Placement Address',
                     style: TextStyle(
                       fontSize: 13,
                       color: PulseColors.onSurfaceVariant,
@@ -205,17 +212,22 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                       children: [
                         _buildInfoColumn(
                           label: 'PostGIS Latitude',
-                          value: assignment.latitude != null ? assignment.latitude!.toStringAsFixed(4) : '--',
+                          value: assignment.latitude != null
+                              ? assignment.latitude!.toStringAsFixed(4)
+                              : '--',
                           icon: Icons.my_location_rounded,
                         ),
                         _buildInfoColumn(
                           label: 'PostGIS Longitude',
-                          value: assignment.longitude != null ? assignment.longitude!.toStringAsFixed(4) : '--',
+                          value: assignment.longitude != null
+                              ? assignment.longitude!.toStringAsFixed(4)
+                              : '--',
                           icon: Icons.explore_outlined,
                         ),
                         _buildInfoColumn(
                           label: 'Geofence Radius',
-                          value: '${assignment.geofenceRadiusMeters?.toInt() ?? 200} m',
+                          value:
+                              '${assignment.geofenceRadiusMeters?.toInt() ?? 200} m',
                           icon: Icons.radio_button_checked_rounded,
                           highlight: true,
                         ),
@@ -241,7 +253,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.schedule_rounded, color: PulseColors.warning, size: 22),
+                      Icon(Icons.schedule_rounded,
+                          color: PulseColors.warning, size: 22),
                       const SizedBox(width: 8),
                       const Text(
                         'Monitoring Schedule & Hours',
@@ -259,7 +272,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                       Expanded(
                         child: _buildDetailTile(
                           title: 'Work Hours Window',
-                          value: '${assignment.monitoringStartTime ?? "09:00"} - ${assignment.monitoringEndTime ?? "18:00"}',
+                          value:
+                              '${assignment.monitoringStartTime ?? "09:00"} - ${assignment.monitoringEndTime ?? "18:00"}',
                           subtitle: 'Daily Geofence Verification Window',
                           icon: Icons.access_time_rounded,
                         ),
@@ -268,7 +282,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                       Expanded(
                         child: _buildDetailTile(
                           title: 'Daily Required Hours',
-                          value: '${assignment.requiredDailyHours ?? 8.0} hrs/day',
+                          value:
+                              '${assignment.requiredDailyHours ?? 8.0} hrs/day',
                           subtitle: 'Mandatory Active Presence',
                           icon: Icons.timer_outlined,
                         ),
@@ -294,7 +309,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.date_range_rounded, color: PulseColors.secondary, size: 22),
+                      Icon(Icons.date_range_rounded,
+                          color: PulseColors.secondary, size: 22),
                       const SizedBox(width: 8),
                       const Text(
                         'Placement Duration & Governance',
@@ -312,7 +328,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                       Expanded(
                         child: _buildDetailTile(
                           title: 'Start Date',
-                          value: '${assignment.startDate.day}/${assignment.startDate.month}/${assignment.startDate.year}',
+                          value:
+                              '${assignment.startDate.day}/${assignment.startDate.month}/${assignment.startDate.year}',
                           subtitle: 'Commencement',
                           icon: Icons.play_arrow_rounded,
                         ),
@@ -321,7 +338,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                       Expanded(
                         child: _buildDetailTile(
                           title: 'End Date',
-                          value: '${assignment.endDate.day}/${assignment.endDate.month}/${assignment.endDate.year}',
+                          value:
+                              '${assignment.endDate.day}/${assignment.endDate.month}/${assignment.endDate.year}',
                           subtitle: '${assignment.totalDays} Total Days',
                           icon: Icons.flag_rounded,
                         ),
@@ -332,7 +350,8 @@ class StudentInternshipDetailScreen extends StatelessWidget {
                   _buildDetailTile(
                     title: 'Assigned Faculty Guide',
                     value: assignment.assignedBy ?? 'HOD / Faculty Mentor',
-                    subtitle: 'Assigned on: ${assignment.assignedAt != null ? "${assignment.assignedAt!.day}/${assignment.assignedAt!.month}/${assignment.assignedAt!.year}" : "Semester Term"}',
+                    subtitle:
+                        'Assigned on: ${assignment.assignedAt != null ? "${assignment.assignedAt!.day}/${assignment.assignedAt!.month}/${assignment.assignedAt!.year}" : "Semester Term"}',
                     icon: Icons.person_rounded,
                   ),
                 ],
@@ -347,11 +366,13 @@ class StudentInternshipDetailScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: PulseColors.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: PulseColors.primary.withValues(alpha: 0.2)),
+                border: Border.all(
+                    color: PulseColors.primary.withValues(alpha: 0.2)),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.shield_rounded, color: PulseColors.primary, size: 22),
+                  Icon(Icons.shield_rounded,
+                      color: PulseColors.primary, size: 22),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -381,7 +402,10 @@ class StudentInternshipDetailScreen extends StatelessWidget {
   }) {
     return Column(
       children: [
-        Icon(icon, size: 18, color: highlight ? PulseColors.primary : PulseColors.onSurfaceVariant),
+        Icon(icon,
+            size: 18,
+            color:
+                highlight ? PulseColors.primary : PulseColors.onSurfaceVariant),
         const SizedBox(height: 4),
         Text(
           value,
@@ -457,4 +481,3 @@ class StudentInternshipDetailScreen extends StatelessWidget {
     );
   }
 }
-

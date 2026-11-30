@@ -16,7 +16,8 @@ class SupabaseStudentRepository implements StudentRepository {
   SupabaseClient get _ensureClient {
     final c = _client ?? SupabaseAuthService().client;
     if (c == null) {
-      throw const ServerException('Backend database connection is not available.');
+      throw const ServerException(
+          'Backend database connection is not available.');
     }
     return c;
   }
@@ -26,9 +27,7 @@ class SupabaseStudentRepository implements StudentRepository {
     return NetworkRetry.execute(() async {
       final client = _ensureClient;
 
-      final res = await client
-          .from('profiles')
-          .select('''
+      final res = await client.from('profiles').select('''
             *,
             students (
               id,
@@ -38,9 +37,7 @@ class SupabaseStudentRepository implements StudentRepository {
               status,
               cgpa
             )
-          ''')
-          .or('id.eq.$id,student_id.eq.$id')
-          .maybeSingle();
+          ''').or('id.eq.$id,student_id.eq.$id').maybeSingle();
 
       if (res == null) return null;
       return _mapToStudentModel(res);
@@ -125,7 +122,8 @@ class SupabaseStudentRepository implements StudentRepository {
             return list.map((item) => _mapToStudentModel(item)).toList();
           });
     } catch (e) {
-      debugPrint('[SupabaseStudentRepository] Mentor mentees fallback note: $e');
+      debugPrint(
+          '[SupabaseStudentRepository] Mentor mentees fallback note: $e');
       return Stream.value([]);
     }
   }
@@ -149,7 +147,8 @@ class SupabaseStudentRepository implements StudentRepository {
         return list.map((item) => _mapToStudentModel(item)).toList();
       });
     } catch (e) {
-      debugPrint('[SupabaseStudentRepository] At risk stream fallback note: $e');
+      debugPrint(
+          '[SupabaseStudentRepository] At risk stream fallback note: $e');
       return Stream.value([]);
     }
   }
@@ -170,7 +169,8 @@ class SupabaseStudentRepository implements StudentRepository {
           .asyncMap((list) async {
             var items = list.map((item) => _mapToStudentModel(item)).toList();
             if (academicYear != null) {
-              items = items.where((s) => s.academicYear == academicYear).toList();
+              items =
+                  items.where((s) => s.academicYear == academicYear).toList();
             }
             if (status != null) {
               items = items.where((s) => s.status == status).toList();
@@ -178,7 +178,8 @@ class SupabaseStudentRepository implements StudentRepository {
             return items;
           });
     } catch (e) {
-      debugPrint('[SupabaseStudentRepository] Department students fallback note: $e');
+      debugPrint(
+          '[SupabaseStudentRepository] Department students fallback note: $e');
       return Stream.value([]);
     }
   }
@@ -201,27 +202,37 @@ class SupabaseStudentRepository implements StudentRepository {
   }
 
   StudentModel _mapToStudentModel(Map<String, dynamic> data) {
-    final studentData = (data['students'] as List<dynamic>?)?.firstOrNull as Map<String, dynamic>? ??
+    final studentData = (data['students'] as List<dynamic>?)?.firstOrNull
+            as Map<String, dynamic>? ??
         data['students'] as Map<String, dynamic>?;
 
     return StudentModel(
       id: studentData?['id'] ?? data['id'] ?? '',
       userId: data['id'] ?? '',
-      studentId: studentData?['register_number'] ?? data['student_id'] ?? data['register_number'] ?? '',
+      studentId: studentData?['register_number'] ??
+          data['student_id'] ??
+          data['register_number'] ??
+          '',
       name: data['full_name'] ?? data['name'] ?? 'Student Intern',
       email: data['email'] ?? '',
-      collegeId: data['institution_id'] ?? 'a0000000-0000-0000-0000-000000000001',
-      departmentCode: (data['department_code'] ?? 'CSEBS').toString().toUpperCase(),
-      departmentName: data['department_name'] ?? (data['department_code'] ?? 'CSEBS'),
-      academicYear: studentData?['academic_year'] ?? data['academic_year'] ?? '3rd Year',
+      collegeId:
+          data['institution_id'] ?? 'a0000000-0000-0000-0000-000000000001',
+      departmentCode:
+          (data['department_code'] ?? 'CSEBS').toString().toUpperCase(),
+      departmentName:
+          data['department_name'] ?? (data['department_code'] ?? 'CSEBS'),
+      academicYear:
+          studentData?['academic_year'] ?? data['academic_year'] ?? '3rd Year',
       phone: data['phone'] ?? '',
       profilePhoto: data['profile_photo'] ?? data['photo_url'],
       mentorIds: data['mentor_id'] != null ? [data['mentor_id']] : [],
-      status: InternshipStatus.fromString(studentData?['status'] ?? data['status']),
+      status:
+          InternshipStatus.fromString(studentData?['status'] ?? data['status']),
       overallProgress: 0.0,
-      createdAt: DateTime.tryParse(data['created_at']?.toString() ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(data['updated_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt: DateTime.tryParse(data['created_at']?.toString() ?? '') ??
+          DateTime.now(),
+      updatedAt: DateTime.tryParse(data['updated_at']?.toString() ?? '') ??
+          DateTime.now(),
     );
   }
 }
-

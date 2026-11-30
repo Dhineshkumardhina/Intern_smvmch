@@ -19,7 +19,8 @@ void callbackDispatcher() {
           final locationService = MobileLocationService();
           final reading = await locationService.getCurrentLocation();
           if (kDebugMode) {
-            debugPrint('[Workmanager] Background geofence check completed (gpsAvailable=${reading.gpsAvailable}, hasCoords=${reading.latitude != null && reading.longitude != null})');
+            debugPrint(
+                '[Workmanager] Background geofence check completed (gpsAvailable=${reading.gpsAvailable}, hasCoords=${reading.latitude != null && reading.longitude != null})');
           }
           return Future.value(true);
         } catch (e) {
@@ -30,7 +31,8 @@ void callbackDispatcher() {
         }
 
       case kWindowSyncTask:
-        debugPrint('[Workmanager] Synchronizing verification schedule windows...');
+        debugPrint(
+            '[Workmanager] Synchronizing verification schedule windows...');
         return Future.value(true);
 
       default:
@@ -41,7 +43,8 @@ void callbackDispatcher() {
 
 /// Mobile Background Task Scheduling Service
 class MobileWorkmanagerService {
-  static final MobileWorkmanagerService _instance = MobileWorkmanagerService._internal();
+  static final MobileWorkmanagerService _instance =
+      MobileWorkmanagerService._internal();
   factory MobileWorkmanagerService() => _instance;
   MobileWorkmanagerService._internal();
 
@@ -57,9 +60,11 @@ class MobileWorkmanagerService {
         isInDebugMode: kDebugMode,
       );
       _isInitialized = true;
-      debugPrint('[MobileWorkmanagerService] Workmanager initialized successfully.');
+      debugPrint(
+          '[MobileWorkmanagerService] Workmanager initialized successfully.');
     } catch (e) {
-      debugPrint('[MobileWorkmanagerService] Initialization note (unsupported/test environment): $e');
+      debugPrint(
+          '[MobileWorkmanagerService] Initialization note (unsupported/test environment): $e');
     }
   }
 
@@ -78,7 +83,8 @@ class MobileWorkmanagerService {
         ),
         existingWorkPolicy: ExistingWorkPolicy.keep,
       );
-      debugPrint('[MobileWorkmanagerService] Periodic geofence task registered (every ${frequency.inMinutes}m).');
+      debugPrint(
+          '[MobileWorkmanagerService] Periodic geofence task registered (every ${frequency.inMinutes}m).');
     } catch (e) {
       debugPrint('[MobileWorkmanagerService] Register task note: $e');
     }
@@ -99,7 +105,8 @@ class MobileWorkmanagerService {
         ),
         existingWorkPolicy: ExistingWorkPolicy.keep,
       );
-      debugPrint('[MobileWorkmanagerService] Registered best-effort backend window sync task.');
+      debugPrint(
+          '[MobileWorkmanagerService] Registered best-effort backend window sync task.');
     } catch (e) {
       debugPrint('[MobileWorkmanagerService] Sync task note: $e');
     }
@@ -122,8 +129,10 @@ class MobileWorkmanagerService {
     final now = DateTime.now();
 
     for (int i = 0; i < checksCount; i++) {
-      final offsetInStratum = stratumMinutes > 15 ? random.nextInt(stratumMinutes - 15) : 0;
-      final checkTime = shiftStart.add(Duration(minutes: i * stratumMinutes + offsetInStratum));
+      final offsetInStratum =
+          stratumMinutes > 15 ? random.nextInt(stratumMinutes - 15) : 0;
+      final checkTime = shiftStart
+          .add(Duration(minutes: i * stratumMinutes + offsetInStratum));
       scheduledTimes.add(checkTime);
 
       final delay = checkTime.difference(now);
@@ -139,12 +148,14 @@ class MobileWorkmanagerService {
             existingWorkPolicy: ExistingWorkPolicy.replace,
           );
         } catch (e) {
-          debugPrint('[MobileWorkmanagerService] Random check ${i + 1} schedule note: $e');
+          debugPrint(
+              '[MobileWorkmanagerService] Random check ${i + 1} schedule note: $e');
         }
       }
     }
 
-    debugPrint('[MobileWorkmanagerService] Scheduled $checksCount random checks between $shiftStart and $shiftEnd.');
+    debugPrint(
+        '[MobileWorkmanagerService] Scheduled $checksCount random checks between $shiftStart and $shiftEnd.');
     return scheduledTimes;
   }
 

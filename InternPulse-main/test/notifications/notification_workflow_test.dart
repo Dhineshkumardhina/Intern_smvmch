@@ -3,11 +3,13 @@ import 'package:internpulse/models/notification_model.dart';
 
 void main() {
   group('Notification System & Categorization Tests', () {
-    test('Correctly distinguishes confirmed violations from technical failures', () {
+    test('Correctly distinguishes confirmed violations from technical failures',
+        () {
       final violationNotif = NotificationModel.fromMap({
         'recipient_id': 'mentor-001',
         'title': 'Geofence Breach Confirmed',
-        'message': 'Student verified 12.5km outside designated internship perimeter.',
+        'message':
+            'Student verified 12.5km outside designated internship perimeter.',
         'notification_type': 'confirmed_outside_geofence',
       }, 'notif-viol-01');
 
@@ -29,7 +31,8 @@ void main() {
       final networkOfflineNotif = NotificationModel.fromMap({
         'recipient_id': 'mentor-001',
         'title': 'Device Offline',
-        'message': 'Student device offline during scheduled verification window.',
+        'message':
+            'Student device offline during scheduled verification window.',
         'notification_type': 'student_device_offline',
       }, 'notif-tech-02');
 
@@ -37,7 +40,9 @@ void main() {
       expect(networkOfflineNotif.isTechnicalFailure, true);
     });
 
-    test('Verification prompt notification deserializes payload and deduplication key', () {
+    test(
+        'Verification prompt notification deserializes payload and deduplication key',
+        () {
       final notif = NotificationModel.fromMap({
         'recipient_id': 'std-2026-001',
         'title': 'Random Verification Required',
@@ -82,4 +87,3 @@ void main() {
     });
   });
 }
-

@@ -56,7 +56,8 @@ class InternshipModel {
   });
 
   int get totalDays => endDate.difference(startDate).inDays;
-  int get daysCompleted => DateTime.now().difference(startDate).inDays.clamp(0, totalDays);
+  int get daysCompleted =>
+      DateTime.now().difference(startDate).inDays.clamp(0, totalDays);
   int get daysRemaining => (totalDays - daysCompleted).clamp(0, totalDays);
 
   Map<String, dynamic> toMap() {
@@ -92,30 +93,49 @@ class InternshipModel {
     return InternshipModel(
       id: id,
       studentId: map['studentId'] ?? map['student_id'] ?? '',
-      companyName: map['companyName'] ?? map['company_name'] ?? map['company'] ?? '',
+      companyName:
+          map['companyName'] ?? map['company_name'] ?? map['company'] ?? '',
       role: map['role'] ?? map['role_title'] ?? '',
       description: map['description'] ?? '',
-      startDate: DateTime.tryParse(map['startDate']?.toString() ?? map['start_date']?.toString() ?? '') ?? DateTime.now(),
-      endDate: DateTime.tryParse(map['endDate']?.toString() ?? map['end_date']?.toString() ?? '') ?? DateTime.now().add(const Duration(days: 180)),
+      startDate: DateTime.tryParse(map['startDate']?.toString() ??
+              map['start_date']?.toString() ??
+              '') ??
+          DateTime.now(),
+      endDate: DateTime.tryParse(map['endDate']?.toString() ??
+              map['end_date']?.toString() ??
+              '') ??
+          DateTime.now().add(const Duration(days: 180)),
       mentorId: map['mentorId'] ?? map['mentor_id'],
       status: InternshipStatus.fromString(map['status']),
       overallProgress: (map['overallProgress'] as num?)?.toDouble() ?? 0.0,
-      createdAt: DateTime.tryParse(map['createdAt']?.toString() ?? map['created_at']?.toString() ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(map['updatedAt']?.toString() ?? map['updated_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt: DateTime.tryParse(map['createdAt']?.toString() ??
+              map['created_at']?.toString() ??
+              '') ??
+          DateTime.now(),
+      updatedAt: DateTime.tryParse(map['updatedAt']?.toString() ??
+              map['updated_at']?.toString() ??
+              '') ??
+          DateTime.now(),
       locationId: map['locationId'] ?? map['location_id'],
       locationName: map['locationName'] ?? map['location_name'],
-      locationAddress: map['locationAddress'] ?? map['location_address'] ?? map['address'],
-      geofenceRadiusMeters: (map['geofenceRadiusMeters'] as num?)?.toDouble() ?? (map['geofence_radius_meters'] as num?)?.toDouble(),
+      locationAddress:
+          map['locationAddress'] ?? map['location_address'] ?? map['address'],
+      geofenceRadiusMeters: (map['geofenceRadiusMeters'] as num?)?.toDouble() ??
+          (map['geofence_radius_meters'] as num?)?.toDouble(),
       latitude: (map['latitude'] as num?)?.toDouble(),
       longitude: (map['longitude'] as num?)?.toDouble(),
-      monitoringStartTime: map['monitoringStartTime'] ?? map['monitoring_start_time'],
+      monitoringStartTime:
+          map['monitoringStartTime'] ?? map['monitoring_start_time'],
       monitoringEndTime: map['monitoringEndTime'] ?? map['monitoring_end_time'],
-      requiredDailyHours: (map['requiredDailyHours'] as num?)?.toDouble() ?? (map['required_daily_hours'] as num?)?.toDouble(),
-      assignedAt: map['assignedAt'] != null || map['assigned_at'] != null 
-          ? DateTime.tryParse((map['assignedAt'] ?? map['assigned_at']).toString()) 
+      requiredDailyHours: (map['requiredDailyHours'] as num?)?.toDouble() ??
+          (map['required_daily_hours'] as num?)?.toDouble(),
+      assignedAt: map['assignedAt'] != null || map['assigned_at'] != null
+          ? DateTime.tryParse(
+              (map['assignedAt'] ?? map['assigned_at']).toString())
           : null,
       assignedBy: map['assignedBy'] ?? map['assigned_by'],
-      assignmentStatus: map['assignmentStatus'] ?? map['assignment_status'] ?? map['status'],
+      assignmentStatus:
+          map['assignmentStatus'] ?? map['assignment_status'] ?? map['status'],
     );
   }
 }

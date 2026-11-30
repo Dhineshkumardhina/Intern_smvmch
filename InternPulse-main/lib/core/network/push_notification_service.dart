@@ -11,12 +11,14 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   } catch (_) {
     // If Firebase core already initialized or unconfigured
   }
-  debugPrint('[PushNotificationService] Handling background message: ${message.messageId}');
+  debugPrint(
+      '[PushNotificationService] Handling background message: ${message.messageId}');
 }
 
 /// Production Mobile Push Notification Service
 class PushNotificationService {
-  static final PushNotificationService _instance = PushNotificationService._internal();
+  static final PushNotificationService _instance =
+      PushNotificationService._internal();
   factory PushNotificationService() => _instance;
   PushNotificationService._internal();
 
@@ -44,7 +46,8 @@ class PushNotificationService {
       }
 
       if (Firebase.apps.isEmpty) {
-        debugPrint('[PushNotificationService] Firebase not configured (no google-services.json); skipping FCM setup.');
+        debugPrint(
+            '[PushNotificationService] Firebase not configured (no google-services.json); skipping FCM setup.');
         return;
       }
 
@@ -61,7 +64,8 @@ class PushNotificationService {
         sound: true,
       );
 
-      debugPrint('[PushNotificationService] Permission authorization status: ${settings?.authorizationStatus}');
+      debugPrint(
+          '[PushNotificationService] Permission authorization status: ${settings?.authorizationStatus}');
 
       // 2b. Enable foreground notification presentation on iOS
       await _messaging?.setForegroundNotificationPresentationOptions(
@@ -75,7 +79,8 @@ class PushNotificationService {
         try {
           final apnsToken = await _messaging?.getAPNSToken();
           if (kDebugMode) {
-            debugPrint('[PushNotificationService] APNs token status: ${apnsToken != null ? "present" : "unavailable"}');
+            debugPrint(
+                '[PushNotificationService] APNs token status: ${apnsToken != null ? "present" : "unavailable"}');
           }
         } catch (e) {
           debugPrint('[PushNotificationService] APNs token check note: $e');
@@ -87,17 +92,20 @@ class PushNotificationService {
         if (defaultTargetPlatform == TargetPlatform.iOS) {
           final apnsToken = await _messaging?.getAPNSToken();
           if (kDebugMode) {
-            debugPrint('[PushNotificationService] iOS APNs token: ${apnsToken != null ? "present" : "unavailable"}');
+            debugPrint(
+                '[PushNotificationService] iOS APNs token: ${apnsToken != null ? "present" : "unavailable"}');
           }
         }
         _fcmToken = await _messaging?.getToken();
         _tokenController.add(_fcmToken);
         if (kDebugMode) {
-          debugPrint('[PushNotificationService] FCM Registration Token obtained: ${_fcmToken != null ? "present" : "null"}');
+          debugPrint(
+              '[PushNotificationService] FCM Registration Token obtained: ${_fcmToken != null ? "present" : "null"}');
         }
       } catch (e) {
         if (kDebugMode) {
-          debugPrint('[PushNotificationService] Error retrieving FCM token: $e');
+          debugPrint(
+              '[PushNotificationService] Error retrieving FCM token: $e');
         }
       }
 
@@ -112,7 +120,8 @@ class PushNotificationService {
 
       // 5. Setup Foreground Message Stream
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        debugPrint('[PushNotificationService] Foreground notification received: ${message.notification?.title}');
+        debugPrint(
+            '[PushNotificationService] Foreground notification received: ${message.notification?.title}');
         _messageController.add(message);
       });
 

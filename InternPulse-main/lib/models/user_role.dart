@@ -1,5 +1,5 @@
 /// InternPulse Role System
-/// 
+///
 /// Enforces structured role authorization across Student, Mentor, and Head of Department (HOD)
 library;
 

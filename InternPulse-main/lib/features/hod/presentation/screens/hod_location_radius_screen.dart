@@ -92,7 +92,8 @@ class _HodLocationRadiusScreenState extends State<HodLocationRadiusScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Updated locally (${_radiusMeters.round()}m). Sync note: $e'),
+          content: Text(
+              'Updated locally (${_radiusMeters.round()}m). Sync note: $e'),
         ),
       );
     } finally {
@@ -234,7 +235,8 @@ class _HodLocationRadiusScreenState extends State<HodLocationRadiusScreen> {
                           spacing: 8,
                           runSpacing: 8,
                           children: _presets.map((preset) {
-                            final selected = _radiusMeters.round() == preset.round();
+                            final selected =
+                                _radiusMeters.round() == preset.round();
                             return ChoiceChip(
                               label: Text('${preset.round()}m'),
                               selected: selected,

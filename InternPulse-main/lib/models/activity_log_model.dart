@@ -86,7 +86,8 @@ class ActivityLogModel {
       progressTo: (map['progressTo'] as num?)?.toDouble(),
       timeSpent: (map['timeSpent'] as num?)?.toDouble(),
       attachmentUrl: map['attachmentUrl'],
-      createdAt: DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now(),
     );
   }
 }

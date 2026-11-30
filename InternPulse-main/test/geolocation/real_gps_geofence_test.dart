@@ -18,7 +18,9 @@ void main() {
       service.clearSimulatedReading();
     });
 
-    test('1. Hardware Simulation Hook returns genuine simulated coordinates without hardcoding', () async {
+    test(
+        '1. Hardware Simulation Hook returns genuine simulated coordinates without hardcoding',
+        () async {
       final simulated = DeviceLocationReading(
         latitude: 12.8290,
         longitude: 80.2205,
@@ -38,7 +40,9 @@ void main() {
       expect(reading.gpsAvailable, true);
     });
 
-    test('2. Anti-Replay: isTimestampFresh correctly identifies fresh vs stale telemetry', () {
+    test(
+        '2. Anti-Replay: isTimestampFresh correctly identifies fresh vs stale telemetry',
+        () {
       final now = DateTime.now();
       expect(MobileLocationService.isTimestampFresh(now), true);
 
@@ -55,7 +59,9 @@ void main() {
       expect(MobileLocationService.isTimestampFresh(futureDate), false);
     });
 
-    test('3. Mock Location Provider is detected and evaluated as locationUnavailable', () {
+    test(
+        '3. Mock Location Provider is detected and evaluated as locationUnavailable',
+        () {
       final reading = DeviceLocationReading(
         latitude: tcsLat,
         longitude: tcsLon,
@@ -80,7 +86,9 @@ void main() {
       expect(result != VerificationResultState.outsideGeofence, true);
     });
 
-    test('4. Critical Safety Rule: GPS Disabled is NEVER evaluated as outsideGeofence', () {
+    test(
+        '4. Critical Safety Rule: GPS Disabled is NEVER evaluated as outsideGeofence',
+        () {
       final reading = DeviceLocationReading(
         latitude: null,
         longitude: null,
@@ -104,7 +112,9 @@ void main() {
       expect(result != VerificationResultState.outsideGeofence, true);
     });
 
-    test('5. Critical Safety Rule: Permission Denied is NEVER evaluated as outsideGeofence', () {
+    test(
+        '5. Critical Safety Rule: Permission Denied is NEVER evaluated as outsideGeofence',
+        () {
       final reading = DeviceLocationReading(
         latitude: null,
         longitude: null,
@@ -128,7 +138,9 @@ void main() {
       expect(result != VerificationResultState.outsideGeofence, true);
     });
 
-    test('6. Critical Safety Rule: Network Unavailable is NEVER evaluated as outsideGeofence', () {
+    test(
+        '6. Critical Safety Rule: Network Unavailable is NEVER evaluated as outsideGeofence',
+        () {
       final reading = DeviceLocationReading(
         latitude: tcsLat,
         longitude: tcsLon,
@@ -152,7 +164,9 @@ void main() {
       expect(result != VerificationResultState.outsideGeofence, true);
     });
 
-    test('7. Critical Safety Rule: Low Accuracy (>65m) is NEVER evaluated as outsideGeofence', () {
+    test(
+        '7. Critical Safety Rule: Low Accuracy (>65m) is NEVER evaluated as outsideGeofence',
+        () {
       final reading = DeviceLocationReading(
         latitude: tcsLat,
         longitude: tcsLon,
@@ -176,7 +190,9 @@ void main() {
       expect(result != VerificationResultState.outsideGeofence, true);
     });
 
-    test('8. High-confidence Genuine Fix within radius evaluates to WITHIN_GEOFENCE', () {
+    test(
+        '8. High-confidence Genuine Fix within radius evaluates to WITHIN_GEOFENCE',
+        () {
       final reading = DeviceLocationReading(
         latitude: tcsLat + 0.0002, // ~22m away
         longitude: tcsLon + 0.0002,
@@ -199,7 +215,9 @@ void main() {
       expect(result, VerificationResultState.withinGeofence);
     });
 
-    test('9. High-confidence Genuine Fix outside radius evaluates to OUTSIDE_GEOFENCE', () {
+    test(
+        '9. High-confidence Genuine Fix outside radius evaluates to OUTSIDE_GEOFENCE',
+        () {
       final reading = DeviceLocationReading(
         latitude: tcsLat + 0.008, // ~900m away
         longitude: tcsLon + 0.008,
@@ -222,7 +240,9 @@ void main() {
       expect(result, VerificationResultState.outsideGeofence);
     });
 
-    test('10. evaluateSMVMCHGeofence evaluates canonical SMVMCH coordinates accurately', () {
+    test(
+        '10. evaluateSMVMCHGeofence evaluates canonical SMVMCH coordinates accurately',
+        () {
       final reading = DeviceLocationReading(
         latitude: kSMVMCHCanonicalLatitude,
         longitude: kSMVMCHCanonicalLongitude,

@@ -82,21 +82,26 @@ class AccessDeniedScreen extends StatelessWidget {
                       const SizedBox(height: 20),
                       if (userRole != null) ...[
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             color: PulseColors.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: PulseColors.outlineVariant),
+                            border:
+                                Border.all(color: PulseColors.outlineVariant),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               const Text(
                                 'Current Assigned Role:',
-                                style: TextStyle(fontSize: 12, color: PulseColors.onSurfaceVariant),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: PulseColors.onSurfaceVariant),
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
                                   color: PulseColors.primaryContainer,
                                   borderRadius: BorderRadius.circular(6),
@@ -118,7 +123,8 @@ class AccessDeniedScreen extends StatelessWidget {
                       ElevatedButton.icon(
                         onPressed: () {
                           if (userRole != null) {
-                            context.go(AppRoutes.getInitialRouteForRole(userRole!));
+                            context.go(
+                                AppRoutes.getInitialRouteForRole(userRole!));
                           } else {
                             context.go(AppRoutes.login);
                           }
@@ -154,4 +160,3 @@ class AccessDeniedScreen extends StatelessWidget {
     );
   }
 }
-

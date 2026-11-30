@@ -214,7 +214,8 @@ const double kSMVMCHMinRadiusMeters = 50.0;
 const double kSMVMCHMaxRadiusMeters = 1000.0;
 const String kSMVMCHPermanentGeofenceId = 'loc-smvmch-permanent-001';
 const String kSMVMCHInstitutionId = 'a0000000-0000-0000-0000-000000000002';
-const String kSMVMCHInstitutionName = 'Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)';
+const String kSMVMCHInstitutionName =
+    'Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)';
 
 /// Immutable Geofence Target Model
 class GeofenceTarget {
@@ -240,8 +241,10 @@ class GeofenceTarget {
 
   /// Factory constructor for SMVMCH permanent institutional geofence
   /// Client cannot override canonical coordinates (11.9213856, 79.6282350)
-  factory GeofenceTarget.smvmchPermanent({double radiusMeters = kSMVMCHDefaultRadiusMeters}) {
-    final clampedRadius = radiusMeters.clamp(kSMVMCHMinRadiusMeters, kSMVMCHMaxRadiusMeters);
+  factory GeofenceTarget.smvmchPermanent(
+      {double radiusMeters = kSMVMCHDefaultRadiusMeters}) {
+    final clampedRadius =
+        radiusMeters.clamp(kSMVMCHMinRadiusMeters, kSMVMCHMaxRadiusMeters);
     return GeofenceTarget(
       id: kSMVMCHPermanentGeofenceId,
       locationName: kSMVMCHInstitutionName,
@@ -254,4 +257,3 @@ class GeofenceTarget {
     );
   }
 }
-

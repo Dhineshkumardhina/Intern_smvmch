@@ -12,7 +12,8 @@ class SupabaseConfig {
 
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhlZGpudnVoZHBhZXNrYmV6eW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjY0ODQsImV4cCI6MjExMTU0MjQ4NH0.dCB1C-r0ytxOqNW9KEogwbvIJuQlj0g8Xiq5TEclttM',
+    defaultValue:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhlZGpudnVoZHBhZXNrYmV6eW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjY0ODQsImV4cCI6MjExMTU0MjQ4NH0.dCB1C-r0ytxOqNW9KEogwbvIJuQlj0g8Xiq5TEclttM',
   );
 
   /// Network timeout duration in milliseconds
@@ -26,9 +27,8 @@ class SupabaseConfig {
 
   /// Determines if Supabase endpoint is configured
   static bool get isConfigured {
-    return supabaseUrl.isNotEmpty && 
-           supabaseAnonKey.isNotEmpty && 
-           !supabaseUrl.contains('your-project-ref');
+    return supabaseUrl.isNotEmpty &&
+        supabaseAnonKey.isNotEmpty &&
+        !supabaseUrl.contains('your-project-ref');
   }
 }
-

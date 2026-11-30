@@ -65,7 +65,8 @@ class StudentDashboardData {
   });
 
   bool get hasActivePlacement => activeAssignment != null;
-  bool get isCheckedInToday => todayAttendance?.checkInAt != null && todayAttendance?.checkOutAt == null;
+  bool get isCheckedInToday =>
+      todayAttendance?.checkInAt != null && todayAttendance?.checkOutAt == null;
   bool get isCompletedToday => todayAttendance?.checkOutAt != null;
 
   StudentDashboardData copyWith({
@@ -84,13 +85,15 @@ class StudentDashboardData {
       recentAttendance: recentAttendance ?? this.recentAttendance,
       recentVerifications: recentVerifications ?? this.recentVerifications,
       todayAttendance: todayAttendance ?? this.todayAttendance,
-      unreadNotificationsCount: unreadNotificationsCount ?? this.unreadNotificationsCount,
+      unreadNotificationsCount:
+          unreadNotificationsCount ?? this.unreadNotificationsCount,
     );
   }
 }
 
 /// StateNotifier orchestrating loading, error, empty, and data states
-class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboardData>> {
+class StudentDashboardNotifier
+    extends StateNotifier<AsyncValue<StudentDashboardData>> {
   final Ref _ref;
 
   StudentDashboardNotifier(this._ref) : super(const AsyncValue.loading()) {
@@ -107,7 +110,8 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
       final currentUser = auth.currentUser;
 
       if (currentUser == null) {
-        state = AsyncValue.error('User session is not active. Please sign in.', StackTrace.current);
+        state = AsyncValue.error(
+            'User session is not active. Please sign in.', StackTrace.current);
         return;
       }
 
@@ -135,7 +139,8 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
 
       LocationModel? location;
       if (activeAssignment?.locationId != null) {
-        location = await internshipRepo.getLocationById(activeAssignment!.locationId!);
+        location =
+            await internshipRepo.getLocationById(activeAssignment!.locationId!);
       }
 
       final data = StudentDashboardData(
@@ -193,7 +198,8 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
       final loc = current.assignedLocation;
       final radius = loc?.geofenceRadiusMeters ?? 200.0;
 
-      VerificationResultState evalResult = VerificationResultState.locationUnavailable;
+      VerificationResultState evalResult =
+          VerificationResultState.locationUnavailable;
       double? distance;
 
       if (loc != null) {
@@ -236,8 +242,12 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
         sessionId: session.id,
         locationId: current.activeAssignment!.locationId,
         eventType: 'check_in',
-        latitude: evalResult == VerificationResultState.permissionDenied ? null : effectiveLat,
-        longitude: evalResult == VerificationResultState.permissionDenied ? null : effectiveLon,
+        latitude: evalResult == VerificationResultState.permissionDenied
+            ? null
+            : effectiveLat,
+        longitude: evalResult == VerificationResultState.permissionDenied
+            ? null
+            : effectiveLon,
         accuracyMeters: reading.accuracyMeters,
         distanceMeters: distance,
         geofenceRadiusMeters: radius,
@@ -245,7 +255,8 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
         connectivityStatus: reading.connectivityStatus,
         batteryOptimizationStatus: reading.batteryOptimizationStatus,
         consentVerified: hasConsent,
-        withinMonitoringWindow: evalResult != VerificationResultState.permissionDenied,
+        withinMonitoringWindow:
+            evalResult != VerificationResultState.permissionDenied,
         isMockLocation: reading.isMockLocation,
       );
 
@@ -296,7 +307,8 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
       final loc = current.assignedLocation;
       final radius = loc?.geofenceRadiusMeters ?? 200.0;
 
-      VerificationResultState evalResult = VerificationResultState.locationUnavailable;
+      VerificationResultState evalResult =
+          VerificationResultState.locationUnavailable;
       double? distance;
 
       if (loc != null) {
@@ -339,8 +351,12 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
           sessionId: current.todayAttendance!.id,
           locationId: current.activeAssignment!.locationId,
           eventType: 'check_out',
-          latitude: evalResult == VerificationResultState.permissionDenied ? null : effectiveLat,
-          longitude: evalResult == VerificationResultState.permissionDenied ? null : effectiveLon,
+          latitude: evalResult == VerificationResultState.permissionDenied
+              ? null
+              : effectiveLat,
+          longitude: evalResult == VerificationResultState.permissionDenied
+              ? null
+              : effectiveLon,
           accuracyMeters: reading.accuracyMeters,
           distanceMeters: distance,
           geofenceRadiusMeters: radius,
@@ -348,7 +364,8 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
           connectivityStatus: reading.connectivityStatus,
           batteryOptimizationStatus: reading.batteryOptimizationStatus,
           consentVerified: hasConsent,
-          withinMonitoringWindow: evalResult != VerificationResultState.permissionDenied,
+          withinMonitoringWindow:
+              evalResult != VerificationResultState.permissionDenied,
           isMockLocation: reading.isMockLocation,
         );
       }
@@ -362,7 +379,7 @@ class StudentDashboardNotifier extends StateNotifier<AsyncValue<StudentDashboard
   }
 }
 
-final studentDashboardProvider = StateNotifierProvider<StudentDashboardNotifier, AsyncValue<StudentDashboardData>>((ref) {
+final studentDashboardProvider = StateNotifierProvider<StudentDashboardNotifier,
+    AsyncValue<StudentDashboardData>>((ref) {
   return StudentDashboardNotifier(ref);
 });
-

@@ -5,16 +5,98 @@ import '../../../../app/router.dart';
 import '../../../../core/auth/auth_provider.dart';
 import '../../../../core/constants/status_constants.dart';
 import '../../../../core/geolocation/geolocation_types.dart';
+import '../../../../core/geolocation/mobile_location_service.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
 import '../providers/student_dashboard_provider.dart';
 
-class StudentDashboardScreen extends ConsumerWidget {
+class StudentDashboardScreen extends ConsumerStatefulWidget {
   const StudentDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StudentDashboardScreen> createState() =>
+      _StudentDashboardScreenState();
+}
+
+class _StudentDashboardScreenState
+    extends ConsumerState<StudentDashboardScreen> {
+  LocationPermissionStatus _locationPermission =
+      LocationPermissionStatus.denied;
+  bool _gpsEnabled = true;
+  bool _promptedPermissionsThisSession = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAndPromptPermissions();
+    });
+  }
+
+  Future<void> _checkAndPromptPermissions() async {
+    final locationService = MobileLocationService();
+    final perm = await locationService.checkPermission();
+    final gps = await locationService.isGpsAvailable();
+
+    if (!mounted) return;
+    setState(() {
+      _locationPermission = perm;
+      _gpsEnabled = gps;
+    });
+
+    if (!_promptedPermissionsThisSession &&
+        perm != LocationPermissionStatus.granted &&
+        perm != LocationPermissionStatus.permanentlyDenied) {
+      _promptedPermissionsThisSession = true;
+      await _showLocationDisclosureAndRequest();
+    }
+  }
+
+  Future<void> _showLocationDisclosureAndRequest() async {
+    if (!mounted) return;
+    final proceed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Location & Attendance Permissions'),
+        content: const Text(
+          'InternPulse collects location telemetry exclusively during active internship shifts to verify attendance within your approved SMVMCH/workplace geofence.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Not Now'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Allow Location'),
+          ),
+        ],
+      ),
+    );
+
+    if (proceed != true || !mounted) return;
+    final locationService = MobileLocationService();
+    final updatedPerm =
+        await locationService.requestPermission(requestBackground: true);
+    final gps = await locationService.isGpsAvailable();
+
+    if (!mounted) return;
+    setState(() {
+      _locationPermission = updatedPerm;
+      _gpsEnabled = gps;
+    });
+
+    if (updatedPerm == LocationPermissionStatus.permanentlyDenied && mounted) {
+      await locationService.openAppSettings();
+    } else if (!gps && mounted) {
+      await locationService.openLocationSettings();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final dashboardAsync = ref.watch(studentDashboardProvider);
 
     return Scaffold(
@@ -41,7 +123,8 @@ class StudentDashboardScreen extends ConsumerWidget {
                             color: PulseColors.error,
                             shape: BoxShape.circle,
                           ),
-                          constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                          constraints:
+                              const BoxConstraints(minWidth: 16, minHeight: 16),
                           child: Text(
                             '${data.unreadNotificationsCount}',
                             textAlign: TextAlign.center,
@@ -68,7 +151,8 @@ class StudentDashboardScreen extends ConsumerWidget {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   title: const Text('Confirm Sign Out'),
-                  content: const Text('Are you sure you want to log out of InternPulse?'),
+                  content: const Text(
+                      'Are you sure you want to log out of InternPulse?'),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx, false),
@@ -102,7 +186,8 @@ class StudentDashboardScreen extends ConsumerWidget {
               SizedBox(height: 16),
               Text(
                 'Connecting to SMVEC Supabase backend...',
-                style: TextStyle(fontSize: 13, color: PulseColors.onSurfaceVariant),
+                style: TextStyle(
+                    fontSize: 13, color: PulseColors.onSurfaceVariant),
               ),
             ],
           ),
@@ -121,22 +206,29 @@ class StudentDashboardScreen extends ConsumerWidget {
                     color: PulseColors.errorContainer,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.wifi_off_rounded, size: 36, color: PulseColors.error),
+                  child: const Icon(Icons.wifi_off_rounded,
+                      size: 36, color: PulseColors.error),
                 ),
                 const SizedBox(height: 16),
                 const Text(
                   'Unable to Load Dashboard',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: PulseColors.onSurface),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   error.toString().replaceFirst('Exception: ', ''),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: PulseColors.onSurfaceVariant),
+                  style: const TextStyle(
+                      fontSize: 13, color: PulseColors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton.icon(
-                  onPressed: () => ref.read(studentDashboardProvider.notifier).loadDashboard(),
+                  onPressed: () => ref
+                      .read(studentDashboardProvider.notifier)
+                      .loadDashboard(),
                   icon: const Icon(Icons.refresh_rounded),
                   label: const Text('Retry Connection'),
                 ),
@@ -147,7 +239,9 @@ class StudentDashboardScreen extends ConsumerWidget {
 
         // 3. AUTHENTIC DATA PRESENTATION
         data: (data) => RefreshIndicator(
-          onRefresh: () => ref.read(studentDashboardProvider.notifier).loadDashboard(isRefresh: true),
+          onRefresh: () => ref
+              .read(studentDashboardProvider.notifier)
+              .loadDashboard(isRefresh: true),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(20),
@@ -156,6 +250,12 @@ class StudentDashboardScreen extends ConsumerWidget {
               children: [
                 // Profile Header Card (Dynamic from Supabase profiles)
                 _buildProfileHeaderCard(data),
+
+                if (_locationPermission != LocationPermissionStatus.granted ||
+                    !_gpsEnabled) ...[
+                  const SizedBox(height: 16),
+                  _buildPermissionPromptCard(),
+                ],
 
                 const SizedBox(height: 20),
 
@@ -177,25 +277,51 @@ class StudentDashboardScreen extends ConsumerWidget {
 
                 const SizedBox(height: 24),
 
-                // Action Navigation Buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () => context.push(AppRoutes.studentUpdateProgress),
-                        icon: const Icon(Icons.add_task_rounded),
-                        label: const Text('Update Today\'s Progress'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push(AppRoutes.studentTasks),
-                        icon: const Icon(Icons.list_alt_rounded),
-                        label: const Text('View All Tasks'),
-                      ),
-                    ),
-                  ],
+                // Action Navigation Buttons (stacked cleanly on narrow phones)
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth < 480) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: () =>
+                                context.push(AppRoutes.studentUpdateProgress),
+                            icon: const Icon(Icons.add_task_rounded),
+                            label: const Text('Update Today\'s Progress'),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                context.push(AppRoutes.studentTasks),
+                            icon: const Icon(Icons.list_alt_rounded),
+                            label: const Text('View All Tasks'),
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () =>
+                                context.push(AppRoutes.studentUpdateProgress),
+                            icon: const Icon(Icons.add_task_rounded),
+                            label: const Text('Update Today\'s Progress'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                context.push(AppRoutes.studentTasks),
+                            icon: const Icon(Icons.list_alt_rounded),
+                            label: const Text('View All Tasks'),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -205,9 +331,69 @@ class StudentDashboardScreen extends ConsumerWidget {
     );
   }
 
+  Widget _buildPermissionPromptCard() {
+    final permDenied = _locationPermission != LocationPermissionStatus.granted;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: PulseColors.warningContainer,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: PulseColors.warning),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.location_searching_rounded,
+                  color: PulseColors.warning, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  permDenied
+                      ? 'Location Permission Required'
+                      : 'Device GPS is Turned Off',
+                  style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: PulseColors.onSurface),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            permDenied
+                ? 'Grant location access so InternPulse can verify your geofence attendance on this phone.'
+                : 'Turn on device GPS/Location services to complete geofence attendance checks.',
+            style: const TextStyle(
+                fontSize: 12, color: PulseColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _showLocationDisclosureAndRequest,
+              icon: const Icon(Icons.security_rounded, size: 16),
+              label: Text(permDenied
+                  ? 'Allow Location Permission'
+                  : 'Enable Device GPS'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildProfileHeaderCard(StudentDashboardData data) {
     final initials = data.profile.displayName.isNotEmpty
-        ? data.profile.displayName.trim().split(' ').map((n) => n.isNotEmpty ? n[0] : '').take(2).join().toUpperCase()
+        ? data.profile.displayName
+            .trim()
+            .split(' ')
+            .map((n) => n.isNotEmpty ? n[0] : '')
+            .take(2)
+            .join()
+            .toUpperCase()
         : 'ST';
 
     return Container(
@@ -238,8 +424,10 @@ class StudentDashboardScreen extends ConsumerWidget {
               children: [
                 Text(
                   data.profile.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: PulseColors.onSurface,
                   ),
@@ -247,27 +435,33 @@ class StudentDashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Text(
                   'SMVEC • ${data.profile.departmentCode} Dept • ID: ${data.profile.studentId ?? "Registered"}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     color: PulseColors.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: 8),
+                PulseStatusBadge(
+                  status:
+                      data.activeAssignment?.status ?? InternshipStatus.onTrack,
+                ),
               ],
             ),
-          ),
-          PulseStatusBadge(
-            status: data.activeAssignment?.status ?? InternshipStatus.onTrack,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildActivePlacementCard(BuildContext context, StudentDashboardData data) {
+  Widget _buildActivePlacementCard(
+      BuildContext context, StudentDashboardData data) {
     final assignment = data.activeAssignment!;
     final locationName = assignment.locationName ?? assignment.companyName;
     final radius = assignment.geofenceRadiusMeters?.toInt() ?? 200;
-    final scheduleText = '${assignment.monitoringStartTime ?? "09:00"} - ${assignment.monitoringEndTime ?? "18:00"} (${assignment.requiredDailyHours?.toInt() ?? 8}h Daily)';
+    final scheduleText =
+        '${assignment.monitoringStartTime ?? "09:00"} - ${assignment.monitoringEndTime ?? "18:00"} (${assignment.requiredDailyHours?.toInt() ?? 8}h Daily)';
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -287,7 +481,8 @@ class StudentDashboardScreen extends ConsumerWidget {
                   color: PulseColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.apartment_rounded, color: PulseColors.primary, size: 20),
+                child: const Icon(Icons.apartment_rounded,
+                    color: PulseColors.primary, size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -317,7 +512,8 @@ class StudentDashboardScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: PulseColors.success.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: PulseColors.success.withValues(alpha: 0.3)),
+                  border: Border.all(
+                      color: PulseColors.success.withValues(alpha: 0.3)),
                 ),
                 child: const Text(
                   'ACTIVE PLACEMENT',
@@ -338,7 +534,8 @@ class StudentDashboardScreen extends ConsumerWidget {
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 16, color: PulseColors.primary),
+                    const Icon(Icons.location_on_outlined,
+                        size: 16, color: PulseColors.primary),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -356,7 +553,8 @@ class StudentDashboardScreen extends ConsumerWidget {
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.access_time_rounded, size: 16, color: PulseColors.warning),
+                    const Icon(Icons.access_time_rounded,
+                        size: 16, color: PulseColors.warning),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -377,7 +575,8 @@ class StudentDashboardScreen extends ConsumerWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () => context.push(AppRoutes.studentInternshipDetail, extra: assignment),
+              onPressed: () => context.push(AppRoutes.studentInternshipDetail,
+                  extra: assignment),
               icon: const Icon(Icons.info_outline_rounded, size: 16),
               label: const Text('View Full Assignment & Geofence Details'),
               style: OutlinedButton.styleFrom(
@@ -409,12 +608,16 @@ class StudentDashboardScreen extends ConsumerWidget {
               color: PulseColors.warning.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.business_center_outlined, color: PulseColors.warning, size: 28),
+            child: const Icon(Icons.business_center_outlined,
+                color: PulseColors.warning, size: 28),
           ),
           const SizedBox(height: 12),
           const Text(
             'No Active Internship Placement',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: PulseColors.onSurface),
           ),
           const SizedBox(height: 6),
           const Text(
@@ -427,7 +630,8 @@ class StudentDashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildAttendanceActionBar(BuildContext context, WidgetRef ref, StudentDashboardData data) {
+  Widget _buildAttendanceActionBar(
+      BuildContext context, WidgetRef ref, StudentDashboardData data) {
     final isCheckedIn = data.isCheckedInToday;
     final isCompleted = data.isCompletedToday;
     final hasPlacement = data.hasActivePlacement;
@@ -452,8 +656,11 @@ class StudentDashboardScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  isCheckedIn ? Icons.how_to_reg_rounded : Icons.schedule_rounded,
-                  color: isCheckedIn ? PulseColors.success : PulseColors.primary,
+                  isCheckedIn
+                      ? Icons.how_to_reg_rounded
+                      : Icons.schedule_rounded,
+                  color:
+                      isCheckedIn ? PulseColors.success : PulseColors.primary,
                   size: 22,
                 ),
               ),
@@ -465,14 +672,22 @@ class StudentDashboardScreen extends ConsumerWidget {
                     Text(
                       isCompleted
                           ? 'Shift Completed Today'
-                          : (isCheckedIn ? 'Currently Checked In' : 'Attendance Check-In'),
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+                          : (isCheckedIn
+                              ? 'Currently Checked In'
+                              : 'Attendance Check-In'),
+                      style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: PulseColors.onSurface),
                     ),
                     Text(
                       isCompleted
                           ? '${data.todayAttendance?.totalHours.toStringAsFixed(1)} hours logged'
-                          : (isCheckedIn ? 'Active presence being tracked via GPS' : 'Record presence at facility geofence'),
-                      style: const TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant),
+                          : (isCheckedIn
+                              ? 'Active presence being tracked via GPS'
+                              : 'Record presence at facility geofence'),
+                      style: const TextStyle(
+                          fontSize: 11, color: PulseColors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -494,7 +709,8 @@ class StudentDashboardScreen extends ConsumerWidget {
               width: double.infinity,
               child: isCheckedIn
                   ? ElevatedButton.icon(
-                      onPressed: () => _handleAttendanceAction(context, ref, isCheckIn: false),
+                      onPressed: () => _handleAttendanceAction(context, ref,
+                          isCheckIn: false),
                       icon: const Icon(Icons.logout_rounded, size: 18),
                       label: const Text('Check Out with Device GPS'),
                       style: ElevatedButton.styleFrom(
@@ -504,7 +720,8 @@ class StudentDashboardScreen extends ConsumerWidget {
                       ),
                     )
                   : ElevatedButton.icon(
-                      onPressed: () => _handleAttendanceAction(context, ref, isCheckIn: true),
+                      onPressed: () => _handleAttendanceAction(context, ref,
+                          isCheckIn: true),
                       icon: const Icon(Icons.login_rounded, size: 18),
                       label: const Text('Check In with Device GPS'),
                       style: ElevatedButton.styleFrom(
@@ -532,10 +749,13 @@ class StudentDashboardScreen extends ConsumerWidget {
             const SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: Colors.white),
             ),
             const SizedBox(width: 12),
-            Text(isCheckIn ? 'Acquiring GPS fix for check-in...' : 'Acquiring GPS fix for check-out...'),
+            Text(isCheckIn
+                ? 'Acquiring GPS fix for check-in...'
+                : 'Acquiring GPS fix for check-out...'),
           ],
         ),
         duration: const Duration(seconds: 4),
@@ -569,32 +789,38 @@ class StudentDashboardScreen extends ConsumerWidget {
         icon = Icons.check_circle_outline_rounded;
         break;
       case VerificationResultState.outsideGeofence:
-        message = 'Notice: Device position is outside the designated facility geofence.';
+        message =
+            'Notice: Device position is outside the designated facility geofence.';
         bgColor = PulseColors.warning;
         icon = Icons.location_off_rounded;
         break;
       case VerificationResultState.gpsDisabled:
-        message = 'GPS Disabled: Please turn on device location services to verify attendance.';
+        message =
+            'GPS Disabled: Please turn on device location services to verify attendance.';
         bgColor = PulseColors.error;
         icon = Icons.gps_off_rounded;
         break;
       case VerificationResultState.permissionDenied:
-        message = 'Permission Denied: Location permission is required for attendance verification.';
+        message =
+            'Permission Denied: Location permission is required for attendance verification.';
         bgColor = PulseColors.error;
         icon = Icons.lock_outline_rounded;
         break;
       case VerificationResultState.lowAccuracy:
-        message = 'Low Accuracy: GPS signal precision is below the acceptable threshold (65m).';
+        message =
+            'Low Accuracy: GPS signal precision is below the acceptable threshold (65m).';
         bgColor = PulseColors.warning;
         icon = Icons.gps_not_fixed_rounded;
         break;
       case VerificationResultState.networkUnavailable:
-        message = 'Network Offline: Telemetry recorded locally and will synchronize once online.';
+        message =
+            'Network Offline: Telemetry recorded locally and will synchronize once online.';
         bgColor = PulseColors.warning;
         icon = Icons.wifi_off_rounded;
         break;
       default:
-        message = 'Location Unavailable: Unable to obtain a valid GPS fix. Please try again.';
+        message =
+            'Location Unavailable: Unable to obtain a valid GPS fix. Please try again.';
         bgColor = PulseColors.error;
         icon = Icons.error_outline_rounded;
         break;
@@ -617,7 +843,9 @@ class StudentDashboardScreen extends ConsumerWidget {
 
   Widget _buildStatCardsGrid(StudentDashboardData data) {
     final progressVal = data.activeAssignment != null ? '68%' : '0%';
-    final daysRemaining = data.activeAssignment != null ? '${data.activeAssignment!.daysRemaining} Days' : '--';
+    final daysRemaining = data.activeAssignment != null
+        ? '${data.activeAssignment!.daysRemaining} Days'
+        : '--';
     final guideName = data.activeAssignment?.assignedBy ?? 'Faculty Guide';
     final totalSessions = '${data.recentAttendance.length} Sessions';
 

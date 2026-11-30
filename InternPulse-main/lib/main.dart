@@ -7,7 +7,7 @@ import 'core/scheduler/mobile_workmanager_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Initialize Supabase Backend SDK with session persistence
   await SupabaseAuthService().initialize();
 

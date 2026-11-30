@@ -10,10 +10,12 @@ class StudentAttendanceScreen extends ConsumerStatefulWidget {
   const StudentAttendanceScreen({super.key});
 
   @override
-  ConsumerState<StudentAttendanceScreen> createState() => _StudentAttendanceScreenState();
+  ConsumerState<StudentAttendanceScreen> createState() =>
+      _StudentAttendanceScreenState();
 }
 
-class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScreen> {
+class _StudentAttendanceScreenState
+    extends ConsumerState<StudentAttendanceScreen> {
   bool _isLoading = false;
   String? _errorMessage;
   List<AttendanceModel> _records = [];
@@ -89,7 +91,8 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
             SizedBox(height: 16),
             Text(
               'Fetching attendance records from Supabase...',
-              style: TextStyle(fontSize: 13, color: PulseColors.onSurfaceVariant),
+              style:
+                  TextStyle(fontSize: 13, color: PulseColors.onSurfaceVariant),
             ),
           ],
         ),
@@ -110,18 +113,23 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
                   color: PulseColors.errorContainer,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.cloud_off_rounded, size: 36, color: PulseColors.error),
+                child: const Icon(Icons.cloud_off_rounded,
+                    size: 36, color: PulseColors.error),
               ),
               const SizedBox(height: 16),
               const Text(
                 'Unable to Load Attendance',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: PulseColors.onSurface),
               ),
               const SizedBox(height: 8),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: PulseColors.onSurfaceVariant),
+                style: const TextStyle(
+                    fontSize: 13, color: PulseColors.onSurfaceVariant),
               ),
               const SizedBox(height: 20),
               ElevatedButton.icon(
@@ -149,18 +157,23 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
                   color: PulseColors.surfaceContainerLow,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.event_busy_rounded, size: 36, color: PulseColors.onSurfaceVariant),
+                child: const Icon(Icons.event_busy_rounded,
+                    size: 36, color: PulseColors.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               const Text(
                 'No Attendance Sessions Recorded',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: PulseColors.onSurface),
               ),
               const SizedBox(height: 8),
               const Text(
                 'Your daily check-in and check-out logs verified against approved geofence facilities will appear here.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: PulseColors.onSurfaceVariant),
+                style: TextStyle(
+                    fontSize: 13, color: PulseColors.onSurfaceVariant),
               ),
               const SizedBox(height: 20),
               OutlinedButton.icon(
@@ -175,7 +188,8 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
     }
 
     // 4. Data Presentation
-    final totalHours = _records.fold<double>(0.0, (sum, item) => sum + item.totalHours);
+    final totalHours =
+        _records.fold<double>(0.0, (sum, item) => sum + item.totalHours);
     final verifiedCount = _records.where((r) => r.isVerified).length;
 
     return RefreshIndicator(
@@ -219,7 +233,10 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
 
           const Text(
             'Daily Check-in & Check-out History',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: PulseColors.onSurface),
           ),
           const SizedBox(height: 12),
 
@@ -250,12 +267,16 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
           const SizedBox(height: 8),
           Text(
             value,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+            style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: PulseColors.onSurface),
           ),
           const SizedBox(height: 2),
           Text(
             title,
-            style: const TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant),
+            style: const TextStyle(
+                fontSize: 11, color: PulseColors.onSurfaceVariant),
           ),
         ],
       ),
@@ -263,7 +284,8 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
   }
 
   Widget _buildRecordCard(AttendanceModel record) {
-    final dateStr = '${record.sessionDate.day}/${record.sessionDate.month}/${record.sessionDate.year}';
+    final dateStr =
+        '${record.sessionDate.day}/${record.sessionDate.month}/${record.sessionDate.year}';
     final checkInTime = record.checkInAt != null
         ? '${record.checkInAt!.hour.toString().padLeft(2, '0')}:${record.checkInAt!.minute.toString().padLeft(2, '0')}'
         : '--:--';
@@ -287,7 +309,10 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
             children: [
               Text(
                 dateStr,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+                style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: PulseColors.onSurface),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -305,9 +330,13 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
                 child: Row(
                   children: [
                     Icon(
-                      record.isVerified ? Icons.check_circle_rounded : Icons.schedule_rounded,
+                      record.isVerified
+                          ? Icons.check_circle_rounded
+                          : Icons.schedule_rounded,
                       size: 12,
-                      color: record.isVerified ? PulseColors.success : PulseColors.warning,
+                      color: record.isVerified
+                          ? PulseColors.success
+                          : PulseColors.warning,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -315,7 +344,9 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
-                        color: record.isVerified ? PulseColors.success : PulseColors.warning,
+                        color: record.isVerified
+                            ? PulseColors.success
+                            : PulseColors.warning,
                       ),
                     ),
                   ],
@@ -330,9 +361,13 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Check In', style: TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant)),
+                    const Text('Check In',
+                        style: TextStyle(
+                            fontSize: 11, color: PulseColors.onSurfaceVariant)),
                     const SizedBox(height: 2),
-                    Text(checkInTime, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text(checkInTime,
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -340,9 +375,13 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Check Out', style: TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant)),
+                    const Text('Check Out',
+                        style: TextStyle(
+                            fontSize: 11, color: PulseColors.onSurfaceVariant)),
                     const SizedBox(height: 2),
-                    Text(checkOutTime, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text(checkOutTime,
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -350,9 +389,15 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Total Hours', style: TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant)),
+                    const Text('Total Hours',
+                        style: TextStyle(
+                            fontSize: 11, color: PulseColors.onSurfaceVariant)),
                     const SizedBox(height: 2),
-                    Text('${record.totalHours.toStringAsFixed(1)} hrs', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: PulseColors.primary)),
+                    Text('${record.totalHours.toStringAsFixed(1)} hrs',
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: PulseColors.primary)),
                   ],
                 ),
               ),
@@ -362,7 +407,10 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
             const SizedBox(height: 10),
             Text(
               'Notes: ${record.notes}',
-              style: TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant, fontStyle: FontStyle.italic),
+              style: TextStyle(
+                  fontSize: 11,
+                  color: PulseColors.onSurfaceVariant,
+                  fontStyle: FontStyle.italic),
             ),
           ],
         ],
@@ -370,4 +418,3 @@ class _StudentAttendanceScreenState extends ConsumerState<StudentAttendanceScree
     );
   }
 }
-

@@ -59,7 +59,8 @@ class ProgressUpdateModel {
       tomorrowPlan: map['tomorrowPlan'],
       timeSpent: (map['timeSpent'] as num?)?.toDouble() ?? 0.0,
       attachments: List<String>.from(map['attachments'] ?? []),
-      createdAt: DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now(),
     );
   }
 }

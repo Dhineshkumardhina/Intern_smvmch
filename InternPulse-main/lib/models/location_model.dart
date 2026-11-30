@@ -64,17 +64,24 @@ class LocationModel {
       address: map['address'] ?? '',
       latitude: (map['latitude'] as num?)?.toDouble() ?? 0.0,
       longitude: (map['longitude'] as num?)?.toDouble() ?? 0.0,
-      geofenceRadiusMeters: (map['geofence_radius_meters'] as num?)?.toDouble() ?? 200.0,
-      internshipStartDate: map['internship_start_date'] ?? map['internshipStartDate'],
+      geofenceRadiusMeters:
+          (map['geofence_radius_meters'] as num?)?.toDouble() ?? 200.0,
+      internshipStartDate:
+          map['internship_start_date'] ?? map['internshipStartDate'],
       internshipEndDate: map['internship_end_date'] ?? map['internshipEndDate'],
-      monitoringStartTime: map['monitoring_start_time'] ?? map['monitoringStartTime'] ?? '09:00:00',
-      monitoringEndTime: map['monitoring_end_time'] ?? map['monitoringEndTime'] ?? '18:00:00',
-      departmentCode: map['department_code'] ?? map['departmentCode'] ?? 'CSEBS',
+      monitoringStartTime: map['monitoring_start_time'] ??
+          map['monitoringStartTime'] ??
+          '09:00:00',
+      monitoringEndTime:
+          map['monitoring_end_time'] ?? map['monitoringEndTime'] ?? '18:00:00',
+      departmentCode:
+          map['department_code'] ?? map['departmentCode'] ?? 'CSEBS',
       status: map['status'] ?? 'active',
       isActive: map['is_active'] ?? map['isActive'] ?? true,
       approvedBy: map['approved_by'] ?? map['approvedBy'],
-      approvedAt: map['approved_at'] != null ? DateTime.tryParse(map['approved_at'].toString()) : null,
+      approvedAt: map['approved_at'] != null
+          ? DateTime.tryParse(map['approved_at'].toString())
+          : null,
     );
   }
 }
-

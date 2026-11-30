@@ -35,7 +35,8 @@ class AntiSurveillanceGuard {
     // 1. Check Date Bounds
     final checkDate = DateTime(timestamp.year, timestamp.month, timestamp.day);
     if (startDate != null) {
-      final startOnly = DateTime(startDate.year, startDate.month, startDate.day);
+      final startOnly =
+          DateTime(startDate.year, startDate.month, startDate.day);
       if (checkDate.isBefore(startOnly)) return false;
     }
     if (endDate != null) {
@@ -60,4 +61,3 @@ class AntiSurveillanceGuard {
     return true;
   }
 }
-

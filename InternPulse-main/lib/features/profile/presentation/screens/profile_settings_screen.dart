@@ -60,18 +60,29 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     }
 
     try {
-      final profile = await client.from('profiles').select().eq('id', user.id).maybeSingle();
-      final prefs = await client.from('user_notification_preferences').select().eq('user_id', user.id).maybeSingle();
+      final profile = await client
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .maybeSingle();
+      final prefs = await client
+          .from('user_notification_preferences')
+          .select()
+          .eq('user_id', user.id)
+          .maybeSingle();
 
       if (profile != null && mounted) {
         _role = (profile['role'] ?? 'student').toString();
         _email = (profile['email'] ?? user.email ?? '').toString();
         _dept = (profile['department_code'] ?? 'CSEBS').toString();
-        _registerOrMentorId = (profile['student_id'] ?? profile['mentor_id'] ?? '').toString();
+        _registerOrMentorId =
+            (profile['student_id'] ?? profile['mentor_id'] ?? '').toString();
         _nameController.text = (profile['full_name'] ?? '').toString();
         _phoneController.text = (profile['phone'] ?? '').toString();
-        _addressOrDesigController.text =
-            (_role == 'mentor' ? (profile['designation'] ?? '') : (profile['address'] ?? '')).toString();
+        _addressOrDesigController.text = (_role == 'mentor'
+                ? (profile['designation'] ?? '')
+                : (profile['address'] ?? ''))
+            .toString();
         _avatarUrl = profile['avatar_url']?.toString();
       }
       if (prefs != null && mounted) {
@@ -87,7 +98,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
   String? _validateImageMagicBytes(Uint8List bytes) {
     if (bytes.isEmpty || bytes.length > _maxAvatarBytes) return null;
-    final isJpg = bytes.length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+    final isJpg = bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF;
     final isPng = bytes.length >= 8 &&
         bytes[0] == 0x89 &&
         bytes[1] == 0x50 &&
@@ -114,7 +128,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     if (client == null || user == null) return;
 
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: source, maxWidth: 1024, imageQuality: 85);
+    final picked = await picker.pickImage(
+        source: source, maxWidth: 1024, imageQuality: 85);
     if (picked == null) return;
 
     setState(() => _saving = true);
@@ -122,19 +137,28 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       final bytes = await picked.readAsBytes();
       final ext = _validateImageMagicBytes(bytes);
       if (ext == null) {
-        _showSnack('Unable to upload photograph. Only valid JPG, PNG, or WebP images under 5 MB are allowed.', true);
+        _showSnack(
+            'Unable to upload photograph. Only valid JPG, PNG, or WebP images under 5 MB are allowed.',
+            true);
         return;
       }
 
-      final path = '${user.id}/avatar_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final path =
+          '${user.id}/avatar_${DateTime.now().millisecondsSinceEpoch}.$ext';
       await client.storage.from('profile-avatars').uploadBinary(
             path,
             bytes,
-            fileOptions: FileOptions(upsert: true, contentType: 'image/${ext == 'jpg' ? 'jpeg' : ext}'),
+            fileOptions: FileOptions(
+                upsert: true,
+                contentType: 'image/${ext == 'jpg' ? 'jpeg' : ext}'),
           );
 
-      final signedUrl = await client.storage.from('profile-avatars').createSignedUrl(path, 60 * 60 * 24 * 7);
-      await client.from('profiles').update({'avatar_url': signedUrl}).eq('id', user.id);
+      final signedUrl = await client.storage
+          .from('profile-avatars')
+          .createSignedUrl(path, 60 * 60 * 24 * 7);
+      await client
+          .from('profiles')
+          .update({'avatar_url': signedUrl}).eq('id', user.id);
 
       if (mounted) setState(() => _avatarUrl = signedUrl);
       _showSnack('Profile photograph updated.', false);
@@ -160,7 +184,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     try {
       await client.from('profiles').update({
         'full_name': cleanName,
-        'phone': _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+        'phone': _phoneController.text.trim().isEmpty
+            ? null
+            : _phoneController.text.trim(),
         if (_role == 'mentor')
           'designation': _addressOrDesigController.text.trim()
         else
@@ -178,7 +204,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
       _showSnack('Profile updated successfully.', false);
     } catch (_) {
-      _showSnack('Your account does not have permission to modify this information.', true);
+      _showSnack(
+          'Your account does not have permission to modify this information.',
+          true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -194,7 +222,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     final conf = _confirmPwController.text;
 
     if (next.length < _minPasswordLength || next != conf) {
-      _showSnack('New password must be at least 12 characters and match confirmation.', true);
+      _showSnack(
+          'New password must be at least 12 characters and match confirmation.',
+          true);
       return;
     }
 
@@ -225,7 +255,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   void _showSnack(String msg, bool isError) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: isError ? Colors.red.shade700 : const Color(0xFF3A4482)),
+      SnackBar(
+          content: Text(msg),
+          backgroundColor:
+              isError ? Colors.red.shade700 : const Color(0xFF3A4482)),
     );
   }
 
@@ -245,20 +278,27 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               children: [
                 CircleAvatar(
                   radius: 42,
-                  backgroundImage: _avatarUrl != null ? NetworkImage(_avatarUrl!) : null,
-                  child: _avatarUrl == null ? const Icon(Icons.person, size: 40) : null,
+                  backgroundImage:
+                      _avatarUrl != null ? NetworkImage(_avatarUrl!) : null,
+                  child: _avatarUrl == null
+                      ? const Icon(Icons.person, size: 40)
+                      : null,
                 ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: _saving ? null : () => _pickAndUploadPhoto(ImageSource.gallery),
+                      onPressed: _saving
+                          ? null
+                          : () => _pickAndUploadPhoto(ImageSource.gallery),
                       icon: const Icon(Icons.photo_library_outlined, size: 18),
                       label: const Text('Gallery'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: _saving ? null : () => _pickAndUploadPhoto(ImageSource.camera),
+                      onPressed: _saving
+                          ? null
+                          : () => _pickAndUploadPhoto(ImageSource.camera),
                       icon: const Icon(Icons.camera_alt_outlined, size: 18),
                       label: const Text('Camera'),
                     ),
@@ -268,16 +308,22 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('Account: $_email • $_dept${_registerOrMentorId.isNotEmpty ? ' • $_registerOrMentorId' : ''}',
+          Text(
+              'Account: $_email • $_dept${_registerOrMentorId.isNotEmpty ? ' • $_registerOrMentorId' : ''}',
               style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
-          TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'Display Name')),
+          TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(labelText: 'Display Name')),
           const SizedBox(height: 10),
-          TextField(controller: _phoneController, decoration: const InputDecoration(labelText: 'Phone Number')),
+          TextField(
+              controller: _phoneController,
+              decoration: const InputDecoration(labelText: 'Phone Number')),
           const SizedBox(height: 10),
           TextField(
             controller: _addressOrDesigController,
-            decoration: InputDecoration(labelText: _role == 'mentor' ? 'Designation' : 'Address'),
+            decoration: InputDecoration(
+                labelText: _role == 'mentor' ? 'Designation' : 'Address'),
           ),
           const SizedBox(height: 12),
           SwitchListTile(
@@ -300,7 +346,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             child: const Text('Save Profile & Preferences'),
           ),
           const Divider(height: 32),
-          const Text('Change Password (min 12 chars)', style: TextStyle(fontWeight: FontWeight.bold)),
+          const Text('Change Password (min 12 chars)',
+              style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           TextField(
             controller: _currentPwController,
@@ -317,7 +364,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           TextField(
             controller: _confirmPwController,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Confirm New Password'),
+            decoration:
+                const InputDecoration(labelText: 'Confirm New Password'),
           ),
           const SizedBox(height: 12),
           ElevatedButton(

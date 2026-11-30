@@ -39,7 +39,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = Authenticated(user);
       return true;
     } catch (e) {
-      final msg = e.toString().replaceFirst('Exception: ', '').replaceFirst('AuthException: ', '');
+      final msg = e
+          .toString()
+          .replaceFirst('Exception: ', '')
+          .replaceFirst('AuthException: ', '');
       state = AuthError(msg);
       return false;
     }
@@ -68,7 +71,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = Authenticated(user);
       return true;
     } catch (e) {
-      final msg = e.toString().replaceFirst('Exception: ', '').replaceFirst('AuthException: ', '');
+      final msg = e
+          .toString()
+          .replaceFirst('Exception: ', '')
+          .replaceFirst('AuthException: ', '');
       state = AuthError(msg);
       return false;
     }
@@ -104,4 +110,3 @@ final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   final authService = ref.watch(authServiceProvider);
   return AuthNotifier(authService);
 });
-

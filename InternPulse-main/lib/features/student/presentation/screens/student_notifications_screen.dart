@@ -10,10 +10,12 @@ class StudentNotificationsScreen extends ConsumerStatefulWidget {
   const StudentNotificationsScreen({super.key});
 
   @override
-  ConsumerState<StudentNotificationsScreen> createState() => _StudentNotificationsScreenState();
+  ConsumerState<StudentNotificationsScreen> createState() =>
+      _StudentNotificationsScreenState();
 }
 
-class _StudentNotificationsScreenState extends ConsumerState<StudentNotificationsScreen> {
+class _StudentNotificationsScreenState
+    extends ConsumerState<StudentNotificationsScreen> {
   bool _isLoading = false;
   String? _errorMessage;
   List<NotificationModel> _notifications = [];
@@ -67,22 +69,26 @@ class _StudentNotificationsScreenState extends ConsumerState<StudentNotification
 
       if (!mounted) return;
       setState(() {
-        _notifications = _notifications.map((n) => NotificationModel(
-          id: n.id,
-          recipientId: n.recipientId,
-          senderId: n.senderId,
-          title: n.title,
-          message: n.message,
-          notificationType: n.notificationType,
-          actionUrl: n.actionUrl,
-          payload: n.payload,
-          isRead: true,
-          readAt: DateTime.now(),
-          createdAt: n.createdAt,
-        )).toList();
+        _notifications = _notifications
+            .map((n) => NotificationModel(
+                  id: n.id,
+                  recipientId: n.recipientId,
+                  senderId: n.senderId,
+                  title: n.title,
+                  message: n.message,
+                  notificationType: n.notificationType,
+                  actionUrl: n.actionUrl,
+                  payload: n.payload,
+                  isRead: true,
+                  readAt: DateTime.now(),
+                  createdAt: n.createdAt,
+                ))
+            .toList();
       });
 
-      ref.read(studentDashboardProvider.notifier).loadDashboard(isRefresh: true);
+      ref
+          .read(studentDashboardProvider.notifier)
+          .loadDashboard(isRefresh: true);
     } catch (_) {}
   }
 
@@ -112,7 +118,9 @@ class _StudentNotificationsScreenState extends ConsumerState<StudentNotification
         }
       });
 
-      ref.read(studentDashboardProvider.notifier).loadDashboard(isRefresh: true);
+      ref
+          .read(studentDashboardProvider.notifier)
+          .loadDashboard(isRefresh: true);
     } catch (_) {}
   }
 
@@ -130,7 +138,8 @@ class _StudentNotificationsScreenState extends ConsumerState<StudentNotification
           if (_notifications.any((n) => !n.isRead))
             TextButton(
               onPressed: _markAllAsRead,
-              child: const Text('Mark All Read', style: TextStyle(fontSize: 12)),
+              child:
+                  const Text('Mark All Read', style: TextStyle(fontSize: 12)),
             ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -154,12 +163,14 @@ class _StudentNotificationsScreenState extends ConsumerState<StudentNotification
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 36, color: PulseColors.error),
+              const Icon(Icons.error_outline_rounded,
+                  size: 36, color: PulseColors.error),
               const SizedBox(height: 12),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: PulseColors.onSurfaceVariant),
+                style: const TextStyle(
+                    fontSize: 13, color: PulseColors.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -186,18 +197,23 @@ class _StudentNotificationsScreenState extends ConsumerState<StudentNotification
                   color: PulseColors.surfaceContainerLow,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.notifications_off_outlined, size: 36, color: PulseColors.onSurfaceVariant),
+                child: const Icon(Icons.notifications_off_outlined,
+                    size: 36, color: PulseColors.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               const Text(
                 'You are all caught up!',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: PulseColors.onSurface),
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: PulseColors.onSurface),
               ),
               const SizedBox(height: 6),
               const Text(
                 'No new announcements or geofence verification alerts.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: PulseColors.onSurfaceVariant),
+                style: TextStyle(
+                    fontSize: 13, color: PulseColors.onSurfaceVariant),
               ),
             ],
           ),
@@ -252,10 +268,14 @@ class _StudentNotificationsScreenState extends ConsumerState<StudentNotification
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: item.isRead ? PulseColors.surfaceContainerLowest : PulseColors.primary.withValues(alpha: 0.05),
+          color: item.isRead
+              ? PulseColors.surfaceContainerLowest
+              : PulseColors.primary.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: item.isRead ? PulseColors.outlineVariant : PulseColors.primary.withValues(alpha: 0.2),
+            color: item.isRead
+                ? PulseColors.outlineVariant
+                : PulseColors.primary.withValues(alpha: 0.2),
           ),
         ),
         child: Row(
@@ -282,7 +302,8 @@ class _StudentNotificationsScreenState extends ConsumerState<StudentNotification
                           item.title,
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: item.isRead ? FontWeight.w600 : FontWeight.bold,
+                            fontWeight:
+                                item.isRead ? FontWeight.w600 : FontWeight.bold,
                             color: PulseColors.onSurface,
                           ),
                         ),
@@ -310,7 +331,10 @@ class _StudentNotificationsScreenState extends ConsumerState<StudentNotification
                   const SizedBox(height: 6),
                   Text(
                     '${item.createdAt.day}/${item.createdAt.month} • ${item.createdAt.hour.toString().padLeft(2, '0')}:${item.createdAt.minute.toString().padLeft(2, '0')}',
-                    style: TextStyle(fontSize: 10, color: PulseColors.onSurfaceVariant.withValues(alpha: 0.7)),
+                    style: TextStyle(
+                        fontSize: 10,
+                        color: PulseColors.onSurfaceVariant
+                            .withValues(alpha: 0.7)),
                   ),
                 ],
               ),
@@ -321,4 +345,3 @@ class _StudentNotificationsScreenState extends ConsumerState<StudentNotification
     );
   }
 }
-

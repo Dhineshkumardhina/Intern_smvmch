@@ -1,5 +1,5 @@
 /// Centralized Configuration for At-Risk Identification Rules
-/// 
+///
 /// Prevents hardcoding threshold logic across different screens/widgets.
 library;
 
@@ -13,7 +13,8 @@ class RiskMonitoringConfig {
   static const int delayedGracePeriodDays = 1;
 
   /// Overall progress threshold below expected linear progress curve to trigger warning
-  static const double progressDeviationWarningThreshold = 0.20; // 20% behind schedule
+  static const double progressDeviationWarningThreshold =
+      0.20; // 20% behind schedule
 
   /// Daily update submission cutoff time (local 24h format e.g., 20:00)
   static const int dailyUpdateReminderHour = 18; // 6:00 PM
@@ -30,6 +31,7 @@ class RiskMonitoringConfig {
   static bool isTaskDelayed(DateTime? deadline, bool isCompleted) {
     if (isCompleted || deadline == null) return false;
     final now = DateTime.now();
-    return now.isAfter(deadline.add(const Duration(days: delayedGracePeriodDays)));
+    return now
+        .isAfter(deadline.add(const Duration(days: delayedGracePeriodDays)));
   }
 }

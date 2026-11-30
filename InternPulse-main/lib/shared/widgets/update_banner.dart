@@ -42,9 +42,12 @@ class _AppUpdateBannerState extends State<AppUpdateBanner> {
 
   bool _isNewerVersion(String remote, String current) {
     final cleanRemote = remote.replaceFirst(RegExp(r'^v'), '').split('+').first;
-    final cleanCurrent = current.replaceFirst(RegExp(r'^v'), '').split('+').first;
-    final rParts = cleanRemote.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final cParts = cleanCurrent.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final cleanCurrent =
+        current.replaceFirst(RegExp(r'^v'), '').split('+').first;
+    final rParts =
+        cleanRemote.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final cParts =
+        cleanCurrent.split('.').map((e) => int.tryParse(e) ?? 0).toList();
     final len = rParts.length > cParts.length ? rParts.length : cParts.length;
     for (int i = 0; i < len; i++) {
       final r = i < rParts.length ? rParts[i] : 0;
@@ -57,7 +60,8 @@ class _AppUpdateBannerState extends State<AppUpdateBanner> {
 
   Future<void> _checkForUpdate() async {
     try {
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 5);
       final req = await client.getUrl(Uri.parse(kGithubLatestReleaseApi));
       req.headers.set('Accept', 'application/vnd.github+json');
       req.headers.set('User-Agent', 'InternPulse-App');

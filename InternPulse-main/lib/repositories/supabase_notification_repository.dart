@@ -15,7 +15,8 @@ class SupabaseNotificationRepository implements NotificationRepository {
   SupabaseClient get _ensureClient {
     final c = _client ?? SupabaseAuthService().client;
     if (c == null) {
-      throw const ServerException('Backend database connection is not available.');
+      throw const ServerException(
+          'Backend database connection is not available.');
     }
     return c;
   }
@@ -28,10 +29,8 @@ class SupabaseNotificationRepository implements NotificationRepository {
     return NetworkRetry.execute(() async {
       final client = _ensureClient;
 
-      var query = client
-          .from('notifications')
-          .select()
-          .eq('recipient_id', recipientId);
+      var query =
+          client.from('notifications').select().eq('recipient_id', recipientId);
 
       if (unreadOnly == true) {
         query = query.eq('is_read', false);
@@ -40,7 +39,9 @@ class SupabaseNotificationRepository implements NotificationRepository {
       final res = await query.order('created_at', ascending: false);
       final list = res as List<dynamic>;
 
-      return list.map((item) => NotificationModel.fromMap(item, item['id'] ?? '')).toList();
+      return list
+          .map((item) => NotificationModel.fromMap(item, item['id'] ?? ''))
+          .toList();
     }, operationName: 'getNotifications');
   }
 
@@ -50,13 +51,10 @@ class SupabaseNotificationRepository implements NotificationRepository {
       final client = _ensureClient;
       final nowIso = DateTime.now().toIso8601String();
 
-      await client
-          .from('notifications')
-          .update({
-            'is_read': true,
-            'read_at': nowIso,
-          })
-          .eq('id', notificationId);
+      await client.from('notifications').update({
+        'is_read': true,
+        'read_at': nowIso,
+      }).eq('id', notificationId);
     }, operationName: 'markAsRead');
   }
 
@@ -102,11 +100,12 @@ class SupabaseNotificationRepository implements NotificationRepository {
           .stream(primaryKey: ['id'])
           .eq('recipient_id', recipientId)
           .order('created_at', ascending: false)
-          .map((list) => list.map((item) => NotificationModel.fromMap(item, item['id'] ?? '')).toList());
+          .map((list) => list
+              .map((item) => NotificationModel.fromMap(item, item['id'] ?? ''))
+              .toList());
     } catch (e) {
       debugPrint('[SupabaseNotificationRepository] Stream fallback note: $e');
       return Stream.fromFuture(getNotifications(recipientId));
     }
   }
 }
-

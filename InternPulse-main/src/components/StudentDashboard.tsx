@@ -260,11 +260,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
             <div className="bg-white p-4 rounded-xl border border-neutral-200/80">
               <div className="flex items-center justify-between text-neutral-500 mb-1.5">
-                <span className="text-xs font-medium">Daily Target</span>
+                <span className="text-xs font-medium">Logged Hours</span>
                 <Clock className="w-4 h-4 text-neutral-700" />
               </div>
-              <div className="text-xl font-bold text-neutral-900">{studentData.hours || 8} hrs/day</div>
-              <p className="text-xs text-neutral-500 mt-1">Logged today</p>
+              <div className="text-xl font-bold text-neutral-900">{studentData.hours || 0} hrs</div>
+              <p className="text-xs text-neutral-500 mt-1">Daily target: 8 hrs/day</p>
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-neutral-200/80">

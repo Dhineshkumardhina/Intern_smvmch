@@ -217,14 +217,14 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
           aria-label="Department Navigation"
         >
           <nav
-            className="flex flex-col gap-1 bg-white lg:bg-transparent p-2 lg:p-0 rounded-xl border border-neutral-200 lg:border-0"
+            className="flex flex-row lg:flex-col gap-1.5 lg:gap-1 overflow-x-auto bg-white lg:bg-transparent p-2 lg:p-0 rounded-xl border border-neutral-200 lg:border-0"
             aria-label="Department Views Navigation"
           >
             {/* 1. Student & Mentor Directory */}
             <button
               type="button"
               onClick={() => setHodActiveTab('directory')}
-              className={`w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium ${
+              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
                 hodActiveTab === 'directory'
                   ? 'bg-[#3A4482] text-white font-semibold'
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'

@@ -59,8 +59,13 @@ class UserModel {
       displayName: map['displayName'] ?? map['full_name'] ?? map['name'] ?? '',
       role: UserRole.fromString(map['role']),
       collegeId: map['collegeId'] ?? 'smvec_puducherry_main',
-      institutionId: map['institution_id'] ?? map['institutionId'] ?? 'a0000000-0000-0000-0000-000000000001',
-      departmentCode: (map['department_code'] ?? map['departmentCode'] ?? 'CSEBS').toString().toUpperCase(),
+      institutionId: map['institution_id'] ??
+          map['institutionId'] ??
+          'a0000000-0000-0000-0000-000000000001',
+      departmentCode:
+          (map['department_code'] ?? map['departmentCode'] ?? 'CSEBS')
+              .toString()
+              .toUpperCase(),
       studentId: map['student_id'] ?? map['studentId'],
       mentorId: map['mentor_id'] ?? map['mentorId'],
       isActive: map['is_active'] ?? map['isActive'] ?? true,

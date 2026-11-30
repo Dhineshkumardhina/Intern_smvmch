@@ -226,10 +226,11 @@ class ProductionSupabaseAuthService implements IAuthService {
       }
 
       // 2. Fallback check on institutional tables (HODs, Mentors, Students) for backwards compatibility
-      // A. Check HODs table
+      // A. Check HODs in profiles table
       const { data: hodData } = await client
-        .from('hods')
+        .from('profiles')
         .select('*')
+        .eq('role', 'hod')
         .ilike('email', queryEmail)
         .limit(1);
 
@@ -237,8 +238,8 @@ class ProductionSupabaseAuthService implements IAuthService {
         const h = hodData[0];
         const dept = (h.department_code || 'CSEBS').toUpperCase();
         return {
-          id: h.hod_id || h.id || userId,
-          name: h.name,
+          id: h.id || userId,
+          name: h.full_name || h.email,
           email: h.email,
           role: 'hod',
           dept: `${dept} Department`,
@@ -452,15 +453,6 @@ class ProductionSupabaseAuthService implements IAuthService {
               .limit(1);
             if (mt && mt.length > 0 && mt[0].email) {
               targetEmail = mt[0].email;
-            } else {
-              const { data: hd } = await client
-                .from('hods')
-                .select('email')
-                .ilike('hod_id', query)
-                .limit(1);
-              if (hd && hd.length > 0 && hd[0].email) {
-                targetEmail = hd[0].email;
-              }
             }
           }
         }

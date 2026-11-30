@@ -5,7 +5,9 @@ import 'package:internpulse/models/user_role.dart';
 
 void main() {
   group('Authentication & Role Navigation Tests', () {
-    test('UserRole parsing correctly maps role strings and handles case-insensitivity', () {
+    test(
+        'UserRole parsing correctly maps role strings and handles case-insensitivity',
+        () {
       expect(UserRole.fromString('student'), UserRole.student);
       expect(UserRole.fromString('STUDENT'), UserRole.student);
       expect(UserRole.fromString('mentor'), UserRole.mentor);
@@ -25,7 +27,8 @@ void main() {
       expect(UserRole.hod.displayName, 'Head of Department (HOD)');
     });
 
-    test('UserModel serializes and deserializes correctly with role mapping', () {
+    test('UserModel serializes and deserializes correctly with role mapping',
+        () {
       final now = DateTime.now();
       final map = {
         'id': 'usr-std-001',
@@ -122,4 +125,3 @@ void main() {
     });
   });
 }
-

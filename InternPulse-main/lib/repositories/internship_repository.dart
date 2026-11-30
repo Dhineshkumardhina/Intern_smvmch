@@ -17,4 +17,3 @@ abstract class InternshipRepository {
   /// Realtime stream of the active assignment for live dashboard updates
   Stream<InternshipModel?> watchActiveAssignment(String studentId);
 }
-

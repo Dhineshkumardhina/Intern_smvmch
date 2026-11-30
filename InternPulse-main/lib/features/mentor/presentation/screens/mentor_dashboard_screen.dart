@@ -37,7 +37,8 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
       final res = await client
           .from('location_verifications')
           .select('student_id, verification_result, remarks, created_at')
-          .inFilter('verification_result', ['PERMISSION_DENIED', 'GPS_DISABLED'])
+          .inFilter(
+              'verification_result', ['PERMISSION_DENIED', 'GPS_DISABLED'])
           .order('created_at', ascending: false)
           .limit(20);
       if (mounted) {
@@ -55,12 +56,14 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
       if (_selectedYear != 'All Years' && s['year'] != _selectedYear) {
         return false;
       }
-      if (_selectedDept != 'All Departments' && s['deptCode'] != _selectedDept) {
+      if (_selectedDept != 'All Departments' &&
+          s['deptCode'] != _selectedDept) {
         return false;
       }
       if (_selectedStatus != 'All Status') {
         final st = s['status'] as InternshipStatus;
-        if (st.label != _selectedStatus && st.name != _selectedStatus.toLowerCase()) {
+        if (st.label != _selectedStatus &&
+            st.name != _selectedStatus.toLowerCase()) {
           return false;
         }
       }
@@ -78,8 +81,19 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Mentor Dashboard', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-            Text('Sri Manakula Vinayagar Engineering College', style: TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant)),
+            Text(
+              'Mentor Dashboard',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+            ),
+            Text(
+              'Sri Manakula Vinayagar Engineering College',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant),
+            ),
           ],
         ),
         actions: [
@@ -95,7 +109,8 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   title: const Text('Log Out'),
-                  content: const Text('Are you sure you want to log out of InternPulse?'),
+                  content: const Text(
+                      'Are you sure you want to log out of InternPulse?'),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx, false),
@@ -103,7 +118,8 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                     ),
                     FilledButton(
                       onPressed: () => Navigator.pop(ctx, true),
-                      style: FilledButton.styleFrom(backgroundColor: PulseColors.error),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: PulseColors.error),
                       child: const Text('Log Out'),
                     ),
                   ],
@@ -138,22 +154,24 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.warning_amber_rounded, color: PulseColors.warning, size: 18),
+                        Icon(Icons.warning_amber_rounded,
+                            color: PulseColors.warning, size: 18),
                         SizedBox(width: 8),
                         Text(
                           'Student Permission Alerts',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     ..._permissionAlerts.take(5).map((alert) => Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        '${alert['student_id']}: ${alert['verification_result']} — ${alert['remarks'] ?? 'Location or GPS permission missing'}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    )),
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            '${alert['student_id']}: ${alert['verification_result']} — ${alert['remarks'] ?? 'Location or GPS permission missing'}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        )),
                   ],
                 ),
               ),
@@ -163,14 +181,18 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
             // Top Statistics Grid (Total, On Track, Delayed, Blocked, Inactive, Completed)
             const Text(
               'Cohort Overview & Real-Time Statistics',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: PulseColors.onSurface),
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: PulseColors.onSurface),
             ),
             const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 700;
                 return GridView.count(
-                  crossAxisCount: isWide ? 6 : 3,
+                  crossAxisCount: isWide ? 6 : 2,
+                  childAspectRatio: isWide ? 1.05 : 1.45,
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
                   shrinkWrap: true,
@@ -189,21 +211,24 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                     ),
                     PulseStatCard(
                       title: 'On Track',
-                      value: '${_allStudents.where((s) => s['status'] == InternshipStatus.onTrack).length}',
+                      value:
+                          '${_allStudents.where((s) => s['status'] == InternshipStatus.onTrack).length}',
                       icon: Icons.check_circle_outline,
                       iconColor: PulseColors.success,
                       onTap: () => setState(() => _selectedStatus = 'On Track'),
                     ),
                     PulseStatCard(
                       title: 'Delayed',
-                      value: '${_allStudents.where((s) => s['status'] == InternshipStatus.delayed).length}',
+                      value:
+                          '${_allStudents.where((s) => s['status'] == InternshipStatus.delayed).length}',
                       icon: Icons.schedule_rounded,
                       iconColor: PulseColors.warning,
                       onTap: () => setState(() => _selectedStatus = 'Delayed'),
                     ),
                     PulseStatCard(
                       title: 'Blocked',
-                      value: '${_allStudents.where((s) => s['status'] == InternshipStatus.blocked).length}',
+                      value:
+                          '${_allStudents.where((s) => s['status'] == InternshipStatus.blocked).length}',
                       icon: Icons.error_outline_rounded,
                       iconColor: PulseColors.error,
                       iconBackgroundColor: PulseColors.errorContainer,
@@ -211,17 +236,20 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                     ),
                     PulseStatCard(
                       title: 'Inactive',
-                      value: '${_allStudents.where((s) => s['status'] == InternshipStatus.inactive).length}',
+                      value:
+                          '${_allStudents.where((s) => s['status'] == InternshipStatus.inactive).length}',
                       icon: Icons.bedtime_outlined,
                       iconColor: const Color(0xFF6B7280),
                       onTap: () => setState(() => _selectedStatus = 'Inactive'),
                     ),
                     PulseStatCard(
                       title: 'Completed',
-                      value: '${_allStudents.where((s) => s['status'] == InternshipStatus.completed).length}',
+                      value:
+                          '${_allStudents.where((s) => s['status'] == InternshipStatus.completed).length}',
                       icon: Icons.task_alt_rounded,
                       iconColor: PulseColors.success,
-                      onTap: () => setState(() => _selectedStatus = 'Completed'),
+                      onTap: () =>
+                          setState(() => _selectedStatus = 'Completed'),
                     ),
                   ],
                 );
@@ -244,19 +272,23 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'STUDENTS BY DEPARTMENT',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
-                          color: PulseColors.onSurfaceVariant,
+                      const Expanded(
+                        child: Text(
+                          'STUDENTS BY DEPARTMENT',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                            color: PulseColors.onSurfaceVariant,
+                          ),
                         ),
                       ),
                       if (_selectedDept != 'All Departments')
                         TextButton(
-                          onPressed: () => setState(() => _selectedDept = 'All Departments'),
-                          child: const Text('Reset Dept Filter', style: TextStyle(fontSize: 12)),
+                          onPressed: () =>
+                              setState(() => _selectedDept = 'All Departments'),
+                          child: const Text('Reset Filter',
+                              style: TextStyle(fontSize: 12)),
                         ),
                     ],
                   ),
@@ -265,18 +297,26 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: AcademicConstants.departments.map((dept) {
-                      final count = _allStudents.where((s) => s['deptCode'] == dept.code).length;
+                      final count = _allStudents
+                          .where((s) => s['deptCode'] == dept.code)
+                          .length;
                       final isSelected = _selectedDept == dept.code;
                       return InkWell(
-                        onTap: () => setState(() => _selectedDept = isSelected ? 'All Departments' : dept.code),
+                        onTap: () => setState(() => _selectedDept =
+                            isSelected ? 'All Departments' : dept.code),
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: isSelected ? PulseColors.primary : PulseColors.surfaceContainerLow,
+                            color: isSelected
+                                ? PulseColors.primary
+                                : PulseColors.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: isSelected ? PulseColors.primary : PulseColors.outlineVariant,
+                              color: isSelected
+                                  ? PulseColors.primary
+                                  : PulseColors.outlineVariant,
                             ),
                           ),
                           child: Text(
@@ -284,7 +324,9 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: isSelected ? Colors.white : PulseColors.onSurface,
+                              color: isSelected
+                                  ? Colors.white
+                                  : PulseColors.onSurface,
                             ),
                           ),
                         ),
@@ -318,16 +360,14 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       _buildYearChip('All Years'),
-                      const SizedBox(width: 8),
                       _buildYearChip('1st Year'),
-                      const SizedBox(width: 8),
                       _buildYearChip('2nd Year'),
-                      const SizedBox(width: 8),
                       _buildYearChip('3rd Year'),
-                      const SizedBox(width: 8),
                       _buildYearChip('4th Year'),
                     ],
                   ),
@@ -346,17 +386,23 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                   children: [
                     const Text(
                       'Assigned Students',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: PulseColors.onSurface),
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: PulseColors.onSurface),
                     ),
                     Text(
                       'Showing ${filtered.length} of ${_allStudents.length} students',
-                      style: const TextStyle(fontSize: 12, color: PulseColors.onSurfaceVariant),
+                      style: const TextStyle(
+                          fontSize: 12, color: PulseColors.onSurfaceVariant),
                     ),
                   ],
                 ),
 
                 // Reset all filters button
-                if (_selectedYear != 'All Years' || _selectedDept != 'All Departments' || _selectedStatus != 'All Status')
+                if (_selectedYear != 'All Years' ||
+                    _selectedDept != 'All Departments' ||
+                    _selectedStatus != 'All Status')
                   OutlinedButton.icon(
                     onPressed: () => setState(() {
                       _selectedYear = 'All Years';
@@ -364,9 +410,11 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                       _selectedStatus = 'All Status';
                     }),
                     icon: const Icon(Icons.refresh, size: 14),
-                    label: const Text('Reset All', style: TextStyle(fontSize: 11)),
+                    label:
+                        const Text('Reset All', style: TextStyle(fontSize: 11)),
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
@@ -391,12 +439,18 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                       isDense: true,
                       decoration: const InputDecoration(
                         labelText: 'Year',
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        contentPadding:
+                            EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       ),
-                      items: ['All Years', ...AcademicConstants.academicYears].map((y) {
-                        return DropdownMenuItem(value: y, child: Text(y, style: const TextStyle(fontSize: 12)));
+                      items: ['All Years', ...AcademicConstants.academicYears]
+                          .map((y) {
+                        return DropdownMenuItem(
+                            value: y,
+                            child:
+                                Text(y, style: const TextStyle(fontSize: 12)));
                       }).toList(),
-                      onChanged: (val) => setState(() => _selectedYear = val ?? 'All Years'),
+                      onChanged: (val) =>
+                          setState(() => _selectedYear = val ?? 'All Years'),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -406,12 +460,20 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                       isDense: true,
                       decoration: const InputDecoration(
                         labelText: 'Department',
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        contentPadding:
+                            EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       ),
-                      items: ['All Departments', ...AcademicConstants.departmentCodes].map((d) {
-                        return DropdownMenuItem(value: d, child: Text(d, style: const TextStyle(fontSize: 12)));
+                      items: [
+                        'All Departments',
+                        ...AcademicConstants.departmentCodes
+                      ].map((d) {
+                        return DropdownMenuItem(
+                            value: d,
+                            child:
+                                Text(d, style: const TextStyle(fontSize: 12)));
                       }).toList(),
-                      onChanged: (val) => setState(() => _selectedDept = val ?? 'All Departments'),
+                      onChanged: (val) => setState(
+                          () => _selectedDept = val ?? 'All Departments'),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -421,12 +483,25 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                       isDense: true,
                       decoration: const InputDecoration(
                         labelText: 'Status',
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        contentPadding:
+                            EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       ),
-                      items: ['All Status', 'On Track', 'In Progress', 'Delayed', 'Blocked', 'Inactive', 'Completed'].map((s) {
-                        return DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 12)));
+                      items: [
+                        'All Status',
+                        'On Track',
+                        'In Progress',
+                        'Delayed',
+                        'Blocked',
+                        'Inactive',
+                        'Completed'
+                      ].map((s) {
+                        return DropdownMenuItem(
+                            value: s,
+                            child:
+                                Text(s, style: const TextStyle(fontSize: 12)));
                       }).toList(),
-                      onChanged: (val) => setState(() => _selectedStatus = val ?? 'All Status'),
+                      onChanged: (val) =>
+                          setState(() => _selectedStatus = val ?? 'All Status'),
                     ),
                   ),
                 ],
@@ -447,9 +522,12 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                 ),
                 child: Column(
                   children: [
-                    const Icon(Icons.filter_list_off_rounded, size: 40, color: PulseColors.outline),
+                    const Icon(Icons.filter_list_off_rounded,
+                        size: 40, color: PulseColors.outline),
                     const SizedBox(height: 12),
-                    const Text('No students match the selected filter combination', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const Text(
+                        'No students match the selected filter combination',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                     TextButton(
                       onPressed: () => setState(() {
@@ -496,8 +574,14 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                               radius: 20,
                               backgroundColor: PulseColors.primaryContainer,
                               child: Text(
-                                student['name'].toString().substring(0, 2).toUpperCase(),
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                student['name']
+                                    .toString()
+                                    .substring(0, 2)
+                                    .toUpperCase(),
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -507,12 +591,16 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                                 children: [
                                   Text(
                                     student['name'],
-                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     '${student['studentId']} • ${student['year']} • ${student['deptName']}',
-                                    style: const TextStyle(color: PulseColors.onSurfaceVariant, fontSize: 12),
+                                    style: const TextStyle(
+                                        color: PulseColors.onSurfaceVariant,
+                                        fontSize: 12),
                                   ),
                                 ],
                               ),
@@ -531,15 +619,21 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     'Current Task: ${student['task']}',
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600),
                                   ),
                                   Text(
                                     '${(student['progress'] as double).toInt()}%',
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PulseColors.primary),
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: PulseColors.primary),
                                   ),
                                 ],
                               ),
@@ -547,7 +641,9 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                               LinearProgressIndicator(
                                 value: (student['progress'] as double) / 100,
                                 backgroundColor: PulseColors.surfaceVariant,
-                                color: status == InternshipStatus.blocked ? PulseColors.error : PulseColors.primary,
+                                color: status == InternshipStatus.blocked
+                                    ? PulseColors.error
+                                    : PulseColors.primary,
                               ),
                             ],
                           ),
@@ -558,13 +654,18 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                           children: [
                             Text(
                               'Company: ${student['company']} • Last activity: ${student['lastActivity']}',
-                              style: const TextStyle(fontSize: 11, color: PulseColors.onSurfaceVariant),
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  color: PulseColors.onSurfaceVariant),
                             ),
                             TextButton.icon(
-                              onPressed: () => context.push(AppRoutes.mentorMonitoring),
+                              onPressed: () =>
+                                  context.push(AppRoutes.mentorMonitoring),
                               icon: const Icon(Icons.arrow_forward, size: 14),
-                              label: const Text('Monitor Details', style: TextStyle(fontSize: 12)),
-                              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                              label: const Text('Monitor Details',
+                                  style: TextStyle(fontSize: 12)),
+                              style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact),
                             ),
                           ],
                         ),
@@ -589,9 +690,14 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isSelected ? PulseColors.primary : PulseColors.surfaceContainerLow,
+            color: isSelected
+                ? PulseColors.primary
+                : PulseColors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: isSelected ? PulseColors.primary : PulseColors.outlineVariant),
+            border: Border.all(
+                color: isSelected
+                    ? PulseColors.primary
+                    : PulseColors.outlineVariant),
           ),
           child: Text(
             year,
@@ -618,7 +724,8 @@ class MentorStudentMonitoringScreen extends StatelessWidget {
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Center(
-          child: Text('Detailed Student Progress, Tasks, Daily Updates, Timeline & Feedback (SMVEC)'),
+          child: Text(
+              'Detailed Student Progress, Tasks, Daily Updates, Timeline & Feedback (SMVEC)'),
         ),
       ),
     );
@@ -636,7 +743,8 @@ class MentorAtRiskScreen extends StatelessWidget {
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Center(
-          child: Text('Delayed, Blocked & Inactive Students Triggering Immediate Faculty Action'),
+          child: Text(
+              'Delayed, Blocked & Inactive Students Triggering Immediate Faculty Action'),
         ),
       ),
     );

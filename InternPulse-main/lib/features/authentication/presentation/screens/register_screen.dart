@@ -70,7 +70,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = e.toString()
+        _errorMessage = e
+            .toString()
             .replaceFirst('Exception: ', '')
             .replaceFirst('AuthException: ', '');
       });
@@ -112,7 +113,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-
                     if (_errorMessage != null) ...[
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -123,22 +123,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         child: Text(
                           _errorMessage!,
-                          style: TextStyle(color: Colors.red.shade800, fontSize: 13),
+                          style: TextStyle(
+                              color: Colors.red.shade800, fontSize: 13),
                         ),
                       ),
                       const SizedBox(height: 16),
                     ],
-
                     TextFormField(
                       controller: _nameController,
                       decoration: const InputDecoration(
                         labelText: 'Full Name',
                         prefixIcon: Icon(Icons.person_outline),
                       ),
-                      validator: (val) => val == null || val.trim().isEmpty ? 'Please enter your full name' : null,
+                      validator: (val) => val == null || val.trim().isEmpty
+                          ? 'Please enter your full name'
+                          : null,
                     ),
                     const SizedBox(height: 16),
-
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -147,23 +148,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Please enter your institutional email';
-                        if (!val.contains('@')) return 'Please enter a valid email';
+                        if (val == null || val.trim().isEmpty)
+                          return 'Please enter your institutional email';
+                        if (!val.contains('@'))
+                          return 'Please enter a valid email';
                         return null;
                       },
                     ),
                     const SizedBox(height: 16),
-
                     TextFormField(
                       controller: _studentIdController,
                       decoration: const InputDecoration(
                         labelText: 'Register Number / Student ID',
                         prefixIcon: Icon(Icons.badge_outlined),
                       ),
-                      validator: (val) => val == null || val.trim().isEmpty ? 'Please enter your student ID / roll number' : null,
+                      validator: (val) => val == null || val.trim().isEmpty
+                          ? 'Please enter your student ID / roll number'
+                          : null,
                     ),
                     const SizedBox(height: 16),
-
                     TextFormField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
@@ -171,10 +174,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         labelText: 'Phone Number',
                         prefixIcon: Icon(Icons.phone_outlined),
                       ),
-                      validator: (val) => val == null || val.trim().length < 8 ? 'Please enter a valid phone number' : null,
+                      validator: (val) => val == null || val.trim().length < 8
+                          ? 'Please enter a valid phone number'
+                          : null,
                     ),
                     const SizedBox(height: 16),
-
                     DropdownButtonFormField<String>(
                       value: _selectedDept,
                       decoration: const InputDecoration(
@@ -187,10 +191,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           child: Text('${dept.code} - ${dept.name}'),
                         );
                       }).toList(),
-                      onChanged: (val) => setState(() => _selectedDept = val ?? 'IT'),
+                      onChanged: (val) =>
+                          setState(() => _selectedDept = val ?? 'IT'),
                     ),
                     const SizedBox(height: 16),
-
                     DropdownButtonFormField<String>(
                       value: _selectedYear,
                       decoration: const InputDecoration(
@@ -200,10 +204,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       items: AcademicConstants.academicYears.map((year) {
                         return DropdownMenuItem(value: year, child: Text(year));
                       }).toList(),
-                      onChanged: (val) => setState(() => _selectedYear = val ?? '3rd Year'),
+                      onChanged: (val) =>
+                          setState(() => _selectedYear = val ?? '3rd Year'),
                     ),
                     const SizedBox(height: 16),
-
                     TextFormField(
                       controller: _passwordController,
                       obscureText: true,
@@ -211,10 +215,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         labelText: 'Password',
                         prefixIcon: Icon(Icons.lock_outline),
                       ),
-                      validator: (val) => val == null || val.length < 6 ? 'Password must be at least 6 characters' : null,
+                      validator: (val) => val == null || val.length < 6
+                          ? 'Password must be at least 6 characters'
+                          : null,
                     ),
                     const SizedBox(height: 24),
-
                     ElevatedButton(
                       onPressed: _isLoading ? null : _handleRegister,
                       style: ElevatedButton.styleFrom(
@@ -224,12 +229,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
                             )
                           : const Text('Create Account'),
                     ),
                     const SizedBox(height: 16),
-
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

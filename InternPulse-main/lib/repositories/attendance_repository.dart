@@ -31,4 +31,3 @@ abstract class AttendanceRepository {
   /// Realtime stream of attendance updates for a student
   Stream<List<AttendanceModel>> watchAttendanceHistory(String studentId);
 }
-

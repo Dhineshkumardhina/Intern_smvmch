@@ -17,7 +17,8 @@ class SupabaseInternshipRepository implements InternshipRepository {
   SupabaseClient get _ensureClient {
     final c = _client ?? SupabaseAuthService().client;
     if (c == null) {
-      throw const ServerException('Backend database connection is not available.');
+      throw const ServerException(
+          'Backend database connection is not available.');
     }
     return c;
   }
@@ -57,26 +58,43 @@ class SupabaseInternshipRepository implements InternshipRepository {
       return InternshipModel(
         id: res['id'] ?? '',
         studentId: studentId,
-        companyName: locData?['company_name'] ?? res['company_name'] ?? res['role_title'] ?? 'Host Organization',
+        companyName: locData?['company_name'] ??
+            res['company_name'] ??
+            res['role_title'] ??
+            'Host Organization',
         role: res['role_title'] ?? 'Intern',
         description: res['notes'] ?? 'Institutional Internship Placement',
-        startDate: DateTime.tryParse(res['start_date']?.toString() ?? '') ?? DateTime.now(),
-        endDate: DateTime.tryParse(res['end_date']?.toString() ?? '') ?? DateTime.now().add(const Duration(days: 180)),
+        startDate: DateTime.tryParse(res['start_date']?.toString() ?? '') ??
+            DateTime.now(),
+        endDate: DateTime.tryParse(res['end_date']?.toString() ?? '') ??
+            DateTime.now().add(const Duration(days: 180)),
         mentorId: res['mentor_id'],
-        status: res['status'] == 'active' ? InternshipStatus.onTrack : InternshipStatus.completed,
+        status: res['status'] == 'active'
+            ? InternshipStatus.onTrack
+            : InternshipStatus.completed,
         overallProgress: 0.0,
-        createdAt: DateTime.tryParse(res['created_at']?.toString() ?? '') ?? DateTime.now(),
-        updatedAt: DateTime.tryParse(res['updated_at']?.toString() ?? '') ?? DateTime.now(),
+        createdAt: DateTime.tryParse(res['created_at']?.toString() ?? '') ??
+            DateTime.now(),
+        updatedAt: DateTime.tryParse(res['updated_at']?.toString() ?? '') ??
+            DateTime.now(),
         locationId: res['location_id'],
         locationName: locData?['location_name'],
         locationAddress: locData?['address'],
-        geofenceRadiusMeters: (locData?['geofence_radius_meters'] as num?)?.toDouble() ?? 200.0,
+        geofenceRadiusMeters:
+            (locData?['geofence_radius_meters'] as num?)?.toDouble() ?? 200.0,
         latitude: (locData?['latitude'] as num?)?.toDouble(),
         longitude: (locData?['longitude'] as num?)?.toDouble(),
-        monitoringStartTime: res['monitoring_start_time'] ?? locData?['monitoring_start_time'] ?? '09:00:00',
-        monitoringEndTime: res['monitoring_end_time'] ?? locData?['monitoring_end_time'] ?? '18:00:00',
-        requiredDailyHours: (res['required_daily_hours'] as num?)?.toDouble() ?? 8.0,
-        assignedAt: res['assigned_at'] != null ? DateTime.tryParse(res['assigned_at'].toString()) : null,
+        monitoringStartTime: res['monitoring_start_time'] ??
+            locData?['monitoring_start_time'] ??
+            '09:00:00',
+        monitoringEndTime: res['monitoring_end_time'] ??
+            locData?['monitoring_end_time'] ??
+            '18:00:00',
+        requiredDailyHours:
+            (res['required_daily_hours'] as num?)?.toDouble() ?? 8.0,
+        assignedAt: res['assigned_at'] != null
+            ? DateTime.tryParse(res['assigned_at'].toString())
+            : null,
         assignedBy: res['assigned_by'],
         assignmentStatus: res['status'] ?? 'active',
       );
@@ -113,26 +131,39 @@ class SupabaseInternshipRepository implements InternshipRepository {
         return InternshipModel(
           id: item['id'] ?? '',
           studentId: studentId,
-          companyName: loc?['company_name'] ?? item['role_title'] ?? 'Host Organization',
+          companyName:
+              loc?['company_name'] ?? item['role_title'] ?? 'Host Organization',
           role: item['role_title'] ?? 'Intern',
           description: item['notes'] ?? 'Placement Term',
-          startDate: DateTime.tryParse(item['start_date']?.toString() ?? '') ?? DateTime.now(),
-          endDate: DateTime.tryParse(item['end_date']?.toString() ?? '') ?? DateTime.now(),
+          startDate: DateTime.tryParse(item['start_date']?.toString() ?? '') ??
+              DateTime.now(),
+          endDate: DateTime.tryParse(item['end_date']?.toString() ?? '') ??
+              DateTime.now(),
           mentorId: item['mentor_id'],
-          status: item['status'] == 'active' ? InternshipStatus.onTrack : InternshipStatus.completed,
+          status: item['status'] == 'active'
+              ? InternshipStatus.onTrack
+              : InternshipStatus.completed,
           overallProgress: item['status'] == 'completed' ? 100.0 : 0.0,
-          createdAt: DateTime.tryParse(item['created_at']?.toString() ?? '') ?? DateTime.now(),
-          updatedAt: DateTime.tryParse(item['updated_at']?.toString() ?? '') ?? DateTime.now(),
+          createdAt: DateTime.tryParse(item['created_at']?.toString() ?? '') ??
+              DateTime.now(),
+          updatedAt: DateTime.tryParse(item['updated_at']?.toString() ?? '') ??
+              DateTime.now(),
           locationId: item['location_id'],
           locationName: loc?['location_name'],
           locationAddress: loc?['address'],
-          geofenceRadiusMeters: (loc?['geofence_radius_meters'] as num?)?.toDouble(),
+          geofenceRadiusMeters:
+              (loc?['geofence_radius_meters'] as num?)?.toDouble(),
           latitude: (loc?['latitude'] as num?)?.toDouble(),
           longitude: (loc?['longitude'] as num?)?.toDouble(),
-          monitoringStartTime: item['monitoring_start_time'] ?? loc?['monitoring_start_time'],
-          monitoringEndTime: item['monitoring_end_time'] ?? loc?['monitoring_end_time'],
-          requiredDailyHours: (item['required_daily_hours'] as num?)?.toDouble() ?? 8.0,
-          assignedAt: item['assigned_at'] != null ? DateTime.tryParse(item['assigned_at'].toString()) : null,
+          monitoringStartTime:
+              item['monitoring_start_time'] ?? loc?['monitoring_start_time'],
+          monitoringEndTime:
+              item['monitoring_end_time'] ?? loc?['monitoring_end_time'],
+          requiredDailyHours:
+              (item['required_daily_hours'] as num?)?.toDouble() ?? 8.0,
+          assignedAt: item['assigned_at'] != null
+              ? DateTime.tryParse(item['assigned_at'].toString())
+              : null,
           assignedBy: item['assigned_by'],
           assignmentStatus: item['status'],
         );
@@ -157,7 +188,8 @@ class SupabaseInternshipRepository implements InternshipRepository {
   }
 
   @override
-  Future<List<LocationModel>> getApprovedLocations({String? departmentCode}) async {
+  Future<List<LocationModel>> getApprovedLocations(
+      {String? departmentCode}) async {
     return NetworkRetry.execute(() async {
       final client = _ensureClient;
 
@@ -173,7 +205,9 @@ class SupabaseInternshipRepository implements InternshipRepository {
 
       final res = await query.order('location_name');
       final list = res as List<dynamic>;
-      return list.map((item) => LocationModel.fromMap(item, item['id'] ?? '')).toList();
+      return list
+          .map((item) => LocationModel.fromMap(item, item['id'] ?? ''))
+          .toList();
     }, operationName: 'getApprovedLocations');
   }
 
@@ -186,7 +220,8 @@ class SupabaseInternshipRepository implements InternshipRepository {
           .stream(primaryKey: ['id'])
           .eq('student_id', studentId)
           .asyncMap((list) async {
-            final active = list.where((item) => item['status'] == 'active').toList();
+            final active =
+                list.where((item) => item['status'] == 'active').toList();
             if (active.isEmpty) return null;
             return getActiveAssignment(studentId);
           });
@@ -196,4 +231,3 @@ class SupabaseInternshipRepository implements InternshipRepository {
     }
   }
 }
-

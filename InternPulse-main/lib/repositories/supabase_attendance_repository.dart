@@ -15,7 +15,8 @@ class SupabaseAttendanceRepository implements AttendanceRepository {
   SupabaseClient get _ensureClient {
     final c = _client ?? SupabaseAuthService().client;
     if (c == null) {
-      throw const ServerException('Backend database connection is not available.');
+      throw const ServerException(
+          'Backend database connection is not available.');
     }
     return c;
   }
@@ -35,16 +36,20 @@ class SupabaseAttendanceRepository implements AttendanceRepository {
           .eq('student_id', studentId);
 
       if (startDate != null) {
-        query = query.gte('session_date', startDate.toIso8601String().split('T').first);
+        query = query.gte(
+            'session_date', startDate.toIso8601String().split('T').first);
       }
       if (endDate != null) {
-        query = query.lte('session_date', endDate.toIso8601String().split('T').first);
+        query = query.lte(
+            'session_date', endDate.toIso8601String().split('T').first);
       }
 
       final res = await query.order('session_date', ascending: false);
       final list = res as List<dynamic>;
 
-      return list.map((item) => AttendanceModel.fromMap(item, item['id'] ?? '')).toList();
+      return list
+          .map((item) => AttendanceModel.fromMap(item, item['id'] ?? ''))
+          .toList();
     }, operationName: 'getAttendanceHistory');
   }
 
@@ -133,11 +138,12 @@ class SupabaseAttendanceRepository implements AttendanceRepository {
           .stream(primaryKey: ['id'])
           .eq('student_id', studentId)
           .order('session_date', ascending: false)
-          .map((list) => list.map((item) => AttendanceModel.fromMap(item, item['id'] ?? '')).toList());
+          .map((list) => list
+              .map((item) => AttendanceModel.fromMap(item, item['id'] ?? ''))
+              .toList());
     } catch (e) {
       debugPrint('[SupabaseAttendanceRepository] Stream fallback notice: $e');
       return Stream.fromFuture(getAttendanceHistory(studentId));
     }
   }
 }
-

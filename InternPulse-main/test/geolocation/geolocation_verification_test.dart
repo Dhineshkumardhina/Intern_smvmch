@@ -6,7 +6,8 @@ import 'package:internpulse/core/geolocation/mobile_location_service.dart';
 
 void main() {
   group('GeospatialCalculator Tests', () {
-    test('calculateHaversineDistance returns 0.0 for identical coordinates', () {
+    test('calculateHaversineDistance returns 0.0 for identical coordinates',
+        () {
       final distance = GeospatialCalculator.calculateHaversineDistance(
         lat1: 12.8284,
         lon1: 80.2198,
@@ -16,7 +17,8 @@ void main() {
       expect(distance, 0.0);
     });
 
-    test('calculateHaversineDistance accurately computes geodesic distance', () {
+    test('calculateHaversineDistance accurately computes geodesic distance',
+        () {
       // Siruseri IT Park (12.8284, 80.2198) to SMVEC Madagadipet (11.9139, 79.6334)
       // Known geodesic distance is approximately 119.5 km (~119,500 meters)
       final distance = GeospatialCalculator.calculateHaversineDistance(
@@ -39,7 +41,8 @@ void main() {
       expect(GeospatialCalculator.isAccuracyAdequate(double.nan), false);
     });
 
-    test('computeOffsetCoordinate generates coordinate with specified offset', () {
+    test('computeOffsetCoordinate generates coordinate with specified offset',
+        () {
       final offset = GeospatialCalculator.computeOffsetCoordinate(
         originLat: 12.8284,
         originLon: 80.2198,
@@ -167,7 +170,9 @@ void main() {
       expect(result, VerificationResultState.permissionDenied);
     });
 
-    test('RULE 2: Network unavailable evaluates to NETWORK_UNAVAILABLE (NEVER outsideGeofence)', () {
+    test(
+        'RULE 2: Network unavailable evaluates to NETWORK_UNAVAILABLE (NEVER outsideGeofence)',
+        () {
       final reading = DeviceLocationReading(
         latitude: targetLat,
         longitude: targetLon,
@@ -193,7 +198,9 @@ void main() {
       expect(result != VerificationResultState.outsideGeofence, true);
     });
 
-    test('RULE 3: Location permission denied evaluates to PERMISSION_DENIED (NEVER outsideGeofence)', () {
+    test(
+        'RULE 3: Location permission denied evaluates to PERMISSION_DENIED (NEVER outsideGeofence)',
+        () {
       final reading = DeviceLocationReading(
         latitude: targetLat,
         longitude: targetLon,
@@ -218,7 +225,9 @@ void main() {
       expect(result, VerificationResultState.permissionDenied);
     });
 
-    test('RULE 4: GPS disabled evaluates to GPS_DISABLED (NEVER outsideGeofence)', () {
+    test(
+        'RULE 4: GPS disabled evaluates to GPS_DISABLED (NEVER outsideGeofence)',
+        () {
       final reading = DeviceLocationReading(
         latitude: targetLat,
         longitude: targetLon,
@@ -268,7 +277,9 @@ void main() {
       expect(result, VerificationResultState.locationUnavailable);
     });
 
-    test('RULE 6: Low accuracy (inadequate precision) evaluates to LOW_ACCURACY (NEVER outsideGeofence)', () {
+    test(
+        'RULE 6: Low accuracy (inadequate precision) evaluates to LOW_ACCURACY (NEVER outsideGeofence)',
+        () {
       final reading = DeviceLocationReading(
         latitude: targetLat,
         longitude: targetLon,
@@ -293,7 +304,9 @@ void main() {
       expect(result, VerificationResultState.lowAccuracy);
     });
 
-    test('RULE 7: Student inside workplace boundary evaluates to WITHIN_GEOFENCE', () {
+    test(
+        'RULE 7: Student inside workplace boundary evaluates to WITHIN_GEOFENCE',
+        () {
       // 25 meters from workplace center
       final reading = DeviceLocationReading(
         latitude: targetLat + 0.0001,
@@ -319,7 +332,9 @@ void main() {
       expect(result, VerificationResultState.withinGeofence);
     });
 
-    test('RULE 8: Confirmed position outside radius evaluates to OUTSIDE_GEOFENCE', () {
+    test(
+        'RULE 8: Confirmed position outside radius evaluates to OUTSIDE_GEOFENCE',
+        () {
       // Offset by 10km away from TCS Siruseri
       final reading = DeviceLocationReading(
         latitude: targetLat + 0.1,
@@ -351,16 +366,20 @@ void main() {
       for (final state in VerificationResultState.values) {
         final dbString = state.toDbString();
         final parsed = VerificationResultState.fromDbString(dbString);
-        expect(parsed, state, reason: 'Failed for $state with DB string $dbString');
+        expect(parsed, state,
+            reason: 'Failed for $state with DB string $dbString');
       }
     });
 
     test('Fallback handling for legacy and pending strings', () {
-      expect(VerificationResultState.fromDbString('VERIFIED'), VerificationResultState.withinGeofence);
-      expect(VerificationResultState.fromDbString('OUT_OF_BOUNDS'), VerificationResultState.outsideGeofence);
-      expect(VerificationResultState.fromDbString('TIMEOUT'), VerificationResultState.locationUnavailable);
-      expect(VerificationResultState.fromDbString(null), VerificationResultState.verificationPending);
+      expect(VerificationResultState.fromDbString('VERIFIED'),
+          VerificationResultState.withinGeofence);
+      expect(VerificationResultState.fromDbString('OUT_OF_BOUNDS'),
+          VerificationResultState.outsideGeofence);
+      expect(VerificationResultState.fromDbString('TIMEOUT'),
+          VerificationResultState.locationUnavailable);
+      expect(VerificationResultState.fromDbString(null),
+          VerificationResultState.verificationPending);
     });
   });
 }
-

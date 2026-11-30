@@ -75,7 +75,9 @@ class StudentModel {
       name: map['name'] ?? '',
       email: map['email'] ?? '',
       collegeId: map['collegeId'] ?? '',
-      institutionId: map['institution_id'] ?? map['institutionId'] ?? 'a0000000-0000-0000-0000-000000000001',
+      institutionId: map['institution_id'] ??
+          map['institutionId'] ??
+          'a0000000-0000-0000-0000-000000000001',
       departmentCode: map['departmentCode'] ?? '',
       departmentName: map['departmentName'] ?? '',
       academicYear: map['academicYear'] ?? '1st Year',

@@ -94,8 +94,10 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
       _mentorNameCtrl.text = mentor['name'] as String? ?? '';
       _mentorEmailCtrl.text = mentor['email'] as String? ?? '';
       _mentorPasswordCtrl.clear();
-      _mentorDept = (mentor['departmentCode'] as String?) ?? AcademicConstants.departmentCodes.first;
-      _mentorDesignationCtrl.text = mentor['designation'] as String? ?? 'Assistant Professor';
+      _mentorDept = (mentor['departmentCode'] as String?) ??
+          AcademicConstants.departmentCodes.first;
+      _mentorDesignationCtrl.text =
+          mentor['designation'] as String? ?? 'Assistant Professor';
       _mentorCapacityCtrl.text = '${mentor['capacity'] ?? 15}';
     });
   }
@@ -127,7 +129,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
       _studentPasswordCtrl.clear();
       _studentPhoneCtrl.text = student['phone'] as String? ?? '';
       _studentYear = (student['year'] as String?) ?? '3rd Year';
-      _studentDept = (student['deptCode'] as String?) ?? AcademicConstants.departmentCodes.first;
+      _studentDept = (student['deptCode'] as String?) ??
+          AcademicConstants.departmentCodes.first;
       _selectedMentorId = student['mentorId'] as String?;
       _studentCompanyCtrl.text = student['company'] as String? ?? 'SMVMCH';
     });
@@ -218,7 +221,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Mentor "$name" ($mentorId) added with login credentials ($email).'),
+        content: Text(
+            'Mentor "$name" ($mentorId) added with login credentials ($email).'),
         backgroundColor: PulseColors.success,
       ),
     );
@@ -311,7 +315,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Student "$name" ($regNo) added with login credentials ($email).'),
+        content: Text(
+            'Student "$name" ($regNo) added with login credentials ($email).'),
         backgroundColor: PulseColors.success,
       ),
     );
@@ -329,7 +334,9 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
-            Tab(icon: Icon(Icons.supervisor_account_outlined), text: 'Add Mentor'),
+            Tab(
+                icon: Icon(Icons.supervisor_account_outlined),
+                text: 'Add Mentor'),
             Tab(icon: Icon(Icons.school_outlined), text: 'Add Student'),
           ],
         ),
@@ -374,8 +381,9 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                       hintText: 'e.g. Prof. Anitha Kumar',
                       prefixIcon: Icon(Icons.person_outline),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Enter mentor name' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Enter mentor name'
+                        : null,
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -409,7 +417,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                       ),
                     ),
                     validator: (v) {
-                      if (_editingMentorId != null && (v == null || v.isEmpty)) {
+                      if (_editingMentorId != null &&
+                          (v == null || v.isEmpty)) {
                         return null;
                       }
                       return (v == null || v.length < 6)
@@ -484,7 +493,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
               const SizedBox(height: 20),
               Text(
                 'Added Teachers / Mentors (${_mentors.length})',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
               ..._mentors.map((m) => Card(
@@ -557,8 +567,9 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                       hintText: 'e.g. Dhinesh Kumar R',
                       prefixIcon: Icon(Icons.person_outline),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Enter student name' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Enter student name'
+                        : null,
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -592,7 +603,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                       ),
                     ),
                     validator: (v) {
-                      if (_editingMentorId != null && (v == null || v.isEmpty)) {
+                      if (_editingMentorId != null &&
+                          (v == null || v.isEmpty)) {
                         return null;
                       }
                       return (v == null || v.length < 6)
@@ -618,7 +630,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                           value: _studentYear,
                           decoration: const InputDecoration(labelText: 'Year'),
                           items: AcademicConstants.academicYears
-                              .map((y) => DropdownMenuItem(value: y, child: Text(y)))
+                              .map((y) =>
+                                  DropdownMenuItem(value: y, child: Text(y)))
                               .toList(),
                           onChanged: (v) {
                             if (v != null) setState(() => _studentYear = v);
@@ -629,9 +642,11 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           value: _studentDept,
-                          decoration: const InputDecoration(labelText: 'Department'),
+                          decoration:
+                              const InputDecoration(labelText: 'Department'),
                           items: AcademicConstants.departmentCodes
-                              .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                              .map((d) =>
+                                  DropdownMenuItem(value: d, child: Text(d)))
                               .toList(),
                           onChanged: (v) {
                             if (v != null) setState(() => _studentDept = v);
@@ -690,14 +705,16 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
               const SizedBox(height: 20),
               Text(
                 'Added Students (${_students.length})',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
               ..._students.map((s) => Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
                       title: Text('${s['name']} (${s['studentId']})'),
-                      subtitle: Text('${s['deptCode']} • ${s['year']} • Mentor: ${s['mentor']}'),
+                      subtitle: Text(
+                          '${s['deptCode']} • ${s['year']} • Mentor: ${s['mentor']}'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

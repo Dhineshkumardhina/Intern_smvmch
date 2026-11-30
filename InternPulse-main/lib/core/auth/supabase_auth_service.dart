@@ -93,7 +93,8 @@ class SupabaseAuthService {
       }
 
       final user = c.auth.currentUser ?? session.user;
-      final profile = await fetchAuthoritativeProfile(user.id, user.email ?? '');
+      final profile =
+          await fetchAuthoritativeProfile(user.id, user.email ?? '');
 
       if (profile == null || !profile.isActive) {
         await signOut();
@@ -112,12 +113,14 @@ class SupabaseAuthService {
   }) async {
     final c = client;
     if (c == null) {
-      throw const ServerException('Backend client is not initialized. Please restart the application.');
+      throw const ServerException(
+          'Backend client is not initialized. Please restart the application.');
     }
 
     final query = emailOrId.trim();
     if (query.isEmpty) {
-      throw const ServerException('Please enter your institutional Email or Student ID.');
+      throw const ServerException(
+          'Please enter your institutional Email or Student ID.');
     }
     if (password.isEmpty) {
       throw const ServerException('Please enter your account password.');
@@ -151,21 +154,25 @@ class SupabaseAuthService {
       );
 
       if (res.session == null || res.user == null) {
-        throw const ServerException('Invalid institutional credentials. Please check your email and password.');
+        throw const ServerException(
+            'Invalid institutional credentials. Please check your email and password.');
       }
 
       // 2. Fetch authoritative profile from database (`profiles` table)
-      final profile = await fetchAuthoritativeProfile(res.user!.id, res.user!.email ?? targetEmail);
+      final profile = await fetchAuthoritativeProfile(
+          res.user!.id, res.user!.email ?? targetEmail);
 
       if (profile == null) {
         await signOut();
-        throw const ServerException('Institutional profile record not found. Please contact your Department HOD.');
+        throw const ServerException(
+            'Institutional profile record not found. Please contact your Department HOD.');
       }
 
       // 3. Validate account active status
       if (!profile.isActive) {
         await signOut();
-        throw const ServerException('Your institutional account has been deactivated. Please contact your HOD.');
+        throw const ServerException(
+            'Your institutional account has been deactivated. Please contact your HOD.');
       }
 
       return profile;
@@ -174,7 +181,8 @@ class SupabaseAuthService {
 
   /// Fetches authoritative profile from database `profiles` table
   /// Role is never inferred from email, username, or client claims.
-  Future<UserModel?> fetchAuthoritativeProfile(String userId, String email) async {
+  Future<UserModel?> fetchAuthoritativeProfile(
+      String userId, String email) async {
     final c = client;
     if (c == null) return null;
 
@@ -191,7 +199,8 @@ class SupabaseAuthService {
         return _cachedProfile;
       }
     } catch (e) {
-      debugPrint('[SupabaseAuthService] Error fetching authoritative profile: $e');
+      debugPrint(
+          '[SupabaseAuthService] Error fetching authoritative profile: $e');
     }
 
     return null;
@@ -231,7 +240,8 @@ class SupabaseAuthService {
       );
 
       if (res.user == null) {
-        throw const ServerException('Registration failed. Please verify credentials and try again.');
+        throw const ServerException(
+            'Registration failed. Please verify credentials and try again.');
       }
 
       // 2. Insert into `profiles` table
@@ -274,7 +284,8 @@ class SupabaseAuthService {
     }
     final cleanEmail = email.trim();
     if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
-      throw const ServerException('Please provide a valid institutional email address.');
+      throw const ServerException(
+          'Please provide a valid institutional email address.');
     }
     await NetworkRetry.execute(
       () => c.auth.resetPasswordForEmail(cleanEmail),
@@ -357,7 +368,8 @@ class SupabaseAuthService {
       );
 
       if (profile == null || !profile.isActive) {
-        return const Unauthenticated('Account inactive or institutional profile not found.');
+        return const Unauthenticated(
+            'Account inactive or institutional profile not found.');
       }
 
       return Authenticated(profile);

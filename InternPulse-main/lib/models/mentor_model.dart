@@ -58,8 +58,10 @@ class MentorModel {
       email: map['email'] ?? '',
       phone: map['phone'] ?? '',
       collegeId: map['collegeId'] ?? 'smvec_puducherry_main',
-      departmentCodes: List<String>.from(map['departmentCodes'] ?? (map['departmentCode'] != null ? [map['departmentCode']] : ['IT'])),
-      academicYears: List<String>.from(map['academicYears'] ?? ['3rd Year', '4th Year']),
+      departmentCodes: List<String>.from(map['departmentCodes'] ??
+          (map['departmentCode'] != null ? [map['departmentCode']] : ['IT'])),
+      academicYears:
+          List<String>.from(map['academicYears'] ?? ['3rd Year', '4th Year']),
       designation: map['designation'] ?? 'Faculty Mentor',
       profilePhoto: map['profilePhoto'],
       assignedStudentsCount: map['assignedStudentsCount'] ?? 0,

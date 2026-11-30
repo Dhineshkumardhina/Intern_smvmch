@@ -94,7 +94,8 @@ class VerificationScheduleModel {
   bool get isOpen => status == ScheduleStatus.open;
   bool get isVerified => status == ScheduleStatus.verified;
   bool get isMissed => status == ScheduleStatus.missed;
-  bool get canRetry => status == ScheduleStatus.locationUnavailable && retryCount < maxRetries;
+  bool get canRetry =>
+      status == ScheduleStatus.locationUnavailable && retryCount < maxRetries;
 
   Map<String, dynamic> toMap() {
     return {
@@ -116,14 +117,17 @@ class VerificationScheduleModel {
     };
   }
 
-  factory VerificationScheduleModel.fromMap(Map<String, dynamic> map, String id) {
+  factory VerificationScheduleModel.fromMap(
+      Map<String, dynamic> map, String id) {
     return VerificationScheduleModel(
       id: id,
       assignmentId: map['assignment_id'] ?? map['assignmentId'] ?? '',
       studentId: map['student_id'] ?? map['studentId'] ?? '',
       targetDate: map['target_date'] ?? map['targetDate'] ?? '',
-      windowStart: DateTime.tryParse(map['window_start']?.toString() ?? '') ?? DateTime.now(),
-      windowEnd: DateTime.tryParse(map['window_end']?.toString() ?? '') ?? DateTime.now(),
+      windowStart: DateTime.tryParse(map['window_start']?.toString() ?? '') ??
+          DateTime.now(),
+      windowEnd: DateTime.tryParse(map['window_end']?.toString() ?? '') ??
+          DateTime.now(),
       status: ScheduleStatus.fromDbString(map['status']?.toString()),
       verificationId: map['verification_id'] ?? map['verificationId'],
       submissionTimestamp: map['submission_timestamp'] != null
@@ -136,8 +140,8 @@ class VerificationScheduleModel {
       maxRetries: (map['max_retries'] as num?)?.toInt() ?? 3,
       missedReason: map['missed_reason'],
       timezone: map['timezone'] ?? 'Asia/Kolkata',
-      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '') ??
+          DateTime.now(),
     );
   }
 }
-

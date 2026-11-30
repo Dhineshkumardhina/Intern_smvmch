@@ -27,7 +27,8 @@ class AppUpdateService {
 
   static Future<AppUpdateInfo?> checkForUpdate() async {
     try {
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 5);
       final req = await client.getUrl(Uri.parse(_latestReleaseApi));
       req.headers.set('Accept', 'application/vnd.github+json');
       req.headers.set('User-Agent', 'InternPulse-Mobile');
@@ -42,7 +43,8 @@ class AppUpdateService {
           ? rawTag.substring(1)
           : rawTag;
 
-      if (latestVersion.isEmpty || !_isNewerVersion(latestVersion, currentVersion)) {
+      if (latestVersion.isEmpty ||
+          !_isNewerVersion(latestVersion, currentVersion)) {
         return null;
       }
 
@@ -53,7 +55,8 @@ class AppUpdateService {
         if (asset is Map<String, dynamic>) {
           final name = (asset['name'] as String? ?? '').toLowerCase();
           if (name.endsWith('.apk')) {
-            downloadUrl = asset['browser_download_url'] as String? ?? downloadUrl;
+            downloadUrl =
+                asset['browser_download_url'] as String? ?? downloadUrl;
             break;
           }
         }
@@ -61,7 +64,9 @@ class AppUpdateService {
 
       return AppUpdateInfo(
         latestVersion: latestVersion,
-        releaseNotes: (json['body'] as String? ?? 'A new version of InternPulse is available.').trim(),
+        releaseNotes: (json['body'] as String? ??
+                'A new version of InternPulse is available.')
+            .trim(),
         downloadUrl: downloadUrl,
       );
     } catch (e) {
@@ -71,10 +76,13 @@ class AppUpdateService {
   }
 
   static bool _isNewerVersion(String latest, String current) {
-    final latestParts = latest.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final currentParts = current.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final maxLen =
-        latestParts.length > currentParts.length ? latestParts.length : currentParts.length;
+    final latestParts =
+        latest.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final currentParts =
+        current.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final maxLen = latestParts.length > currentParts.length
+        ? latestParts.length
+        : currentParts.length;
     for (int i = 0; i < maxLen; i++) {
       final l = i < latestParts.length ? latestParts[i] : 0;
       final c = i < currentParts.length ? currentParts[i] : 0;
@@ -114,7 +122,8 @@ class AppUpdateService {
               info.releaseNotes,
               maxLines: 5,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: PulseColors.onSurfaceVariant),
+              style: const TextStyle(
+                  fontSize: 12, color: PulseColors.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             SelectableText(

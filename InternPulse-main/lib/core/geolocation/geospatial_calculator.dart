@@ -36,9 +36,14 @@ class GeospatialCalculator {
     final deltaLambda = degreesToRadians(lon2 - lon1);
 
     final a = math.sin(deltaPhi / 2.0) * math.sin(deltaPhi / 2.0) +
-        math.cos(phi1) * math.cos(phi2) * math.sin(deltaLambda / 2.0) * math.sin(deltaLambda / 2.0);
+        math.cos(phi1) *
+            math.cos(phi2) *
+            math.sin(deltaLambda / 2.0) *
+            math.sin(deltaLambda / 2.0);
 
-    final c = 2.0 * math.atan2(math.sqrt(math.min(1.0, a)), math.sqrt(math.max(0.0, 1.0 - a)));
+    final c = 2.0 *
+        math.atan2(
+            math.sqrt(math.min(1.0, a)), math.sqrt(math.max(0.0, 1.0 - a)));
 
     final distance = earthRadiusMeters * c;
     return (distance * 100).round() / 100.0; // 2 decimal precision
@@ -72,7 +77,8 @@ class GeospatialCalculator {
     final sinDelta = math.sin(delta);
     final cosDelta = math.cos(delta);
 
-    final phi2 = math.asin(sinPhi1 * cosDelta + cosPhi1 * sinDelta * math.cos(theta));
+    final phi2 =
+        math.asin(sinPhi1 * cosDelta + cosPhi1 * sinDelta * math.cos(theta));
     final lambda2 = lambda1 +
         math.atan2(
           math.sin(theta) * sinDelta * cosPhi1,
@@ -85,4 +91,3 @@ class GeospatialCalculator {
     };
   }
 }
-

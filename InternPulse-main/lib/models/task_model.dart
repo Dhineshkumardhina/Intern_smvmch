@@ -123,8 +123,10 @@ class TaskModel {
       progress: (map['progress'] as num?)?.toDouble() ?? 0.0,
       deadline: DateTime.tryParse(map['deadline'].toString()) ?? DateTime.now(),
       blockerReason: map['blockerReason'],
-      createdAt: DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(map['updatedAt'].toString()) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now(),
+      updatedAt:
+          DateTime.tryParse(map['updatedAt'].toString()) ?? DateTime.now(),
     );
   }
 }

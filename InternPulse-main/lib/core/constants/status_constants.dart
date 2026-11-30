@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Standard Status System for InternPulse
-/// 
+///
 /// Supported statuses:
 /// - onTrack
 /// - inProgress

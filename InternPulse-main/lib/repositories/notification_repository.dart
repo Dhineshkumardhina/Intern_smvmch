@@ -19,4 +19,3 @@ abstract class NotificationRepository {
   /// Realtime stream of notifications for instant alerts
   Stream<List<NotificationModel>> watchNotifications(String recipientId);
 }
-

@@ -16,7 +16,8 @@ void main() {
       expect(executions, 1);
     });
 
-    test('recovers after transient TimeoutException within maxAttempts', () async {
+    test('recovers after transient TimeoutException within maxAttempts',
+        () async {
       int executions = 0;
       final result = await NetworkRetry.execute(() async {
         executions++;
@@ -30,12 +31,15 @@ void main() {
       expect(executions, 2);
     });
 
-    test('maps non-transient 404 PostgrestException to DataNotFoundException immediately', () async {
+    test(
+        'maps non-transient 404 PostgrestException to DataNotFoundException immediately',
+        () async {
       int executions = 0;
       expect(
         () async => await NetworkRetry.execute(() async {
           executions++;
-          throw const PostgrestException(message: 'Record not found', code: 'PGRST116');
+          throw const PostgrestException(
+              message: 'Record not found', code: 'PGRST116');
         }, maxAttempts: 3, delay: const Duration(milliseconds: 10)),
         throwsA(isA<DataNotFoundException>()),
       );
@@ -43,12 +47,14 @@ void main() {
       expect(executions, 1);
     });
 
-    test('maps 401 AuthException to AuthExpiredException immediately', () async {
+    test('maps 401 AuthException to AuthExpiredException immediately',
+        () async {
       int executions = 0;
       expect(
         () async => await NetworkRetry.execute(() async {
           executions++;
-          throw const AuthException('Invalid or expired JWT token', statusCode: '401');
+          throw const AuthException('Invalid or expired JWT token',
+              statusCode: '401');
         }, maxAttempts: 3, delay: const Duration(milliseconds: 10)),
         throwsA(isA<AuthExpiredException>()),
       );

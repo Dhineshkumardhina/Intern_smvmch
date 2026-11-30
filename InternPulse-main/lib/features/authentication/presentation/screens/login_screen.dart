@@ -18,7 +18,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
-  
+
   bool _obscurePassword = true;
   String? _errorMessage;
 
@@ -41,7 +41,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final input = _identifierController.text.trim();
     final password = _passwordController.text;
 
-    final success = await ref.read(authProvider.notifier).login(input, password);
+    final success =
+        await ref.read(authProvider.notifier).login(input, password);
 
     if (!mounted) return;
 
@@ -156,11 +157,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               decoration: BoxDecoration(
                                 color: PulseColors.errorContainer,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: PulseColors.error.withValues(alpha: 0.3)),
+                                border: Border.all(
+                                    color: PulseColors.error
+                                        .withValues(alpha: 0.3)),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.error_outline_rounded, size: 18, color: PulseColors.error),
+                                  const Icon(Icons.error_outline_rounded,
+                                      size: 18, color: PulseColors.error),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
@@ -202,13 +206,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             decoration: InputDecoration(
                               labelText: 'Password',
                               hintText: '••••••••',
-                              prefixIcon: const Icon(Icons.lock_outline_rounded),
+                              prefixIcon:
+                                  const Icon(Icons.lock_outline_rounded),
                               suffixIcon: IconButton(
                                 icon: Icon(
-                                  _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                  _obscurePassword
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
                                   size: 20,
                                 ),
-                                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword),
                               ),
                             ),
                             validator: (value) {
@@ -226,7 +234,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: TextButton(
-                              onPressed: () => context.push(AppRoutes.forgotPassword),
+                              onPressed: () =>
+                                  context.push(AppRoutes.forgotPassword),
                               child: const Text('Forgot Password?'),
                             ),
                           ),
@@ -244,7 +253,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     width: 20,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                          Colors.white),
                                     ),
                                   )
                                 : const Text('Sign In to InternPulse'),
@@ -257,7 +267,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             children: [
                               const Text(
                                 "New student intern? ",
-                                style: TextStyle(fontSize: 12, color: PulseColors.onSurfaceVariant),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: PulseColors.onSurfaceVariant),
                               ),
                               GestureDetector(
                                 onTap: () => context.push(AppRoutes.register),
@@ -289,7 +301,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.shield_outlined, size: 18, color: PulseColors.primary),
+                        const Icon(Icons.shield_outlined,
+                            size: 18, color: PulseColors.primary),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(

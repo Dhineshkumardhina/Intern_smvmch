@@ -608,22 +608,23 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
         this.mentors = Array.from(mentorMap.values());
       }
 
-      // 3. Fetch HODs from Supabase
+      // 3. Fetch HODs from Supabase profiles (role = 'hod')
       const { data: dbHods, error: hErr } = await client
-        .from('hods')
-        .select('*');
+        .from('profiles')
+        .select('*')
+        .eq('role', 'hod');
 
       if (hErr) {
         console.warn('Supabase hods query note:', hErr.message);
-      } else if (Array.isArray(dbHods)) {
-        this.hods = dbHods.map((h: DbHod) => ({
-          id: h.hod_id || h.id || 'HOD_001',
-          hodId: h.hod_id || 'HOD_001',
-          name: h.name,
+      } else if (Array.isArray(dbHods) && dbHods.length > 0) {
+        this.hods = dbHods.map((h: any) => ({
+          id: h.id || 'HOD_001',
+          hodId: 'HOD_' + (h.department_code || 'CSEBS').toUpperCase(),
+          name: h.full_name || h.email,
           email: h.email,
           departmentCode: (h.department_code || 'CSEBS').toUpperCase(),
-          phone: h.phone,
-          officeLocation: h.office_location,
+          phone: h.phone || '',
+          officeLocation: 'SMVEC Campus',
         }));
       }
 

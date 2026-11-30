@@ -82,7 +82,10 @@ class AppRoutes {
 
   /// Verifies if a role has permission to access a target path
   static bool canAccessRoute(UserRole? role, String location) {
-    if (location == login || location == register || location == forgotPassword || location == accessDenied) {
+    if (location == login ||
+        location == register ||
+        location == forgotPassword ||
+        location == accessDenied) {
       return true;
     }
 
@@ -115,9 +118,9 @@ final appRouter = GoRouter(
     final isAuthenticated = session != null && session.user != null;
 
     final loc = state.matchedLocation;
-    final isPublicRoute = loc == AppRoutes.login || 
-                          loc == AppRoutes.register || 
-                          loc == AppRoutes.forgotPassword;
+    final isPublicRoute = loc == AppRoutes.login ||
+        loc == AppRoutes.register ||
+        loc == AppRoutes.forgotPassword;
 
     // 1. Unauthenticated users cannot access protected screens
     if (!isAuthenticated && !isPublicRoute) {
@@ -127,15 +130,19 @@ final appRouter = GoRouter(
     // 2. Authenticated user attempting to visit login/register
     if (isAuthenticated && isPublicRoute) {
       // Role is derived from authoritative cached profile first, then user metadata
-      final roleStr = session.user.appMetadata['role'] ?? session.user.userMetadata?['role'];
-      final role = authService.cachedProfile?.role ?? UserRole.fromString(roleStr);
+      final roleStr = session.user.appMetadata['role'] ??
+          session.user.userMetadata?['role'];
+      final role =
+          authService.cachedProfile?.role ?? UserRole.fromString(roleStr);
       return AppRoutes.getInitialRouteForRole(role);
     }
 
     // 3. Role-Based Access Control checks
     if (isAuthenticated) {
-      final roleStr = session.user.appMetadata['role'] ?? session.user.userMetadata?['role'];
-      final role = authService.cachedProfile?.role ?? UserRole.fromString(roleStr);
+      final roleStr = session.user.appMetadata['role'] ??
+          session.user.userMetadata?['role'];
+      final role =
+          authService.cachedProfile?.role ?? UserRole.fromString(roleStr);
 
       if (!AppRoutes.canAccessRoute(role, loc)) {
         return AppRoutes.accessDenied;
@@ -183,7 +190,9 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.studentInternshipDetail,
       builder: (context, state) => StudentInternshipDetailScreen(
-        internship: state.extra is InternshipModel ? state.extra as InternshipModel : null,
+        internship: state.extra is InternshipModel
+            ? state.extra as InternshipModel
+            : null,
       ),
     ),
     GoRoute(

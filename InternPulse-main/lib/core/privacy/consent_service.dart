@@ -28,9 +28,11 @@ class ConsentService {
   ConsentService._internal();
 
   final Map<String, UserConsentRecord> _store = {};
-  final _consentStreamController = StreamController<UserConsentRecord>.broadcast();
+  final _consentStreamController =
+      StreamController<UserConsentRecord>.broadcast();
 
-  Stream<UserConsentRecord> get onConsentChanged => _consentStreamController.stream;
+  Stream<UserConsentRecord> get onConsentChanged =>
+      _consentStreamController.stream;
 
   /// Records affirmative informed consent
   Future<UserConsentRecord> recordConsent({
@@ -77,4 +79,3 @@ class ConsentService {
     _store.clear();
   }
 }
-

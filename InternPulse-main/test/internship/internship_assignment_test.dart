@@ -4,7 +4,9 @@ import 'package:internpulse/models/internship_model.dart';
 
 void main() {
   group('Internship Assignment & Geofence Model Tests', () {
-    test('deserializes complete internship assignment record with geofence bounds', () {
+    test(
+        'deserializes complete internship assignment record with geofence bounds',
+        () {
       final now = DateTime.now();
       final startDate = now.subtract(const Duration(days: 30));
       final endDate = now.add(const Duration(days: 60));
@@ -86,13 +88,14 @@ void main() {
 
     test('InternshipStatus enum parses status string variants correctly', () {
       expect(InternshipStatus.fromString('onTrack'), InternshipStatus.onTrack);
-      expect(InternshipStatus.fromString('inProgress'), InternshipStatus.inProgress);
+      expect(InternshipStatus.fromString('inProgress'),
+          InternshipStatus.inProgress);
       expect(InternshipStatus.fromString('delayed'), InternshipStatus.delayed);
       expect(InternshipStatus.fromString('blocked'), InternshipStatus.blocked);
-      expect(InternshipStatus.fromString('completed'), InternshipStatus.completed);
+      expect(
+          InternshipStatus.fromString('completed'), InternshipStatus.completed);
       // Fallback for null or unmapped
       expect(InternshipStatus.fromString(null), InternshipStatus.onTrack);
     });
   });
 }
-

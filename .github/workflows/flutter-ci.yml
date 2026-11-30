@@ -31,7 +31,13 @@ jobs:
           cache-dependency-path: 'InternPulse-main/package-lock.json'
 
       - name: Install Dependencies (npm ci)
-        run: npm ci
+        run: |
+          npm ci --include=optional
+          if [ ! -d "node_modules/@rollup/rollup-linux-x64-gnu" ]; then
+            echo "Detected missing Linux Rollup binary (npm/cli#4828); reinstalling optional dependencies..."
+            rm -rf node_modules
+            npm install --no-save --no-audit --no-fund
+          fi
 
       - name: TypeScript Type Check (npm run lint)
         run: npm run lint

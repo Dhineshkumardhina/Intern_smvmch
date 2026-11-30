@@ -43,14 +43,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() {
         _isLoading = false;
         _isSuccess = true;
-        _message = 'Password reset instructions dispatched by Supabase Auth to $email.';
+        _message =
+            'Password reset instructions dispatched by Supabase Auth to $email.';
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
         _isSuccess = false;
-        _message = e.toString().replaceFirst('Exception: ', '').replaceFirst('AuthException: ', '');
+        _message = e
+            .toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('AuthException: ', '');
       });
     }
   }
@@ -72,7 +76,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.lock_reset, size: 64, color: PulseColors.primary),
+                  const Icon(Icons.lock_reset,
+                      size: 64, color: PulseColors.primary),
                   const SizedBox(height: 16),
                   const Text(
                     'Password Recovery',
@@ -90,16 +95,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: _isSuccess ? Colors.green.shade50 : Colors.red.shade50,
+                        color: _isSuccess
+                            ? Colors.green.shade50
+                            : Colors.red.shade50,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: _isSuccess ? Colors.green.shade300 : Colors.red.shade300,
+                          color: _isSuccess
+                              ? Colors.green.shade300
+                              : Colors.red.shade300,
                         ),
                       ),
                       child: Text(
                         _message!,
                         style: TextStyle(
-                          color: _isSuccess ? Colors.green.shade800 : Colors.red.shade800,
+                          color: _isSuccess
+                              ? Colors.green.shade800
+                              : Colors.red.shade800,
                           fontSize: 13,
                         ),
                       ),
@@ -121,7 +132,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
                           )
                         : const Text('Send Reset Link'),
                   ),

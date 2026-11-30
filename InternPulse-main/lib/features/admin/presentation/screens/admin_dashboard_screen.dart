@@ -23,7 +23,8 @@ class AdminDashboardScreen extends StatelessWidget {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   title: const Text('Log Out'),
-                  content: const Text('Are you sure you want to log out of InternPulse?'),
+                  content: const Text(
+                      'Are you sure you want to log out of InternPulse?'),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx, false),
@@ -31,7 +32,8 @@ class AdminDashboardScreen extends StatelessWidget {
                     ),
                     FilledButton(
                       onPressed: () => Navigator.pop(ctx, true),
-                      style: FilledButton.styleFrom(backgroundColor: PulseColors.error),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: PulseColors.error),
                       child: const Text('Log Out'),
                     ),
                   ],
@@ -77,7 +79,8 @@ class AdminDashboardScreen extends StatelessWidget {
                       title: 'Faculty Mentors',
                       value: '36',
                       icon: Icons.supervisor_account_outlined,
-                      onTap: () => context.push(AppRoutes.adminMentorAssignment),
+                      onTap: () =>
+                          context.push(AppRoutes.adminMentorAssignment),
                     ),
                     const PulseStatCard(
                       title: 'Departments Active',
@@ -108,7 +111,8 @@ class AdminDashboardScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => context.push(AppRoutes.adminMentorAssignment),
+                    onPressed: () =>
+                        context.push(AppRoutes.adminMentorAssignment),
                     icon: const Icon(Icons.group_add_outlined),
                     label: const Text('Mentor Assignment Matrix'),
                   ),
@@ -130,7 +134,8 @@ class AdminStudentManagementScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: PulseColors.background,
       appBar: AppBar(title: const Text('Student Management')),
-      body: const Center(child: Text('Department Filter & Student Status Table')),
+      body:
+          const Center(child: Text('Department Filter & Student Status Table')),
     );
   }
 }

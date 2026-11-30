@@ -52,7 +52,8 @@ class LocationVerificationModel {
   });
 
   bool get isVerified =>
-      verificationResult == VerificationResultState.withinGeofence || status == 'verified';
+      verificationResult == VerificationResultState.withinGeofence ||
+      status == 'verified';
 
   bool get isViolation =>
       verificationResult == VerificationResultState.outsideGeofence ||
@@ -87,7 +88,8 @@ class LocationVerificationModel {
     };
   }
 
-  factory LocationVerificationModel.fromMap(Map<String, dynamic> map, String id) {
+  factory LocationVerificationModel.fromMap(
+      Map<String, dynamic> map, String id) {
     final rawResult = map['verification_result']?.toString();
     final parsedResult = rawResult != null
         ? VerificationResultState.fromDbString(rawResult)
@@ -106,26 +108,40 @@ class LocationVerificationModel {
       studentId: map['student_id'] ?? map['studentId'] ?? '',
       locationId: map['location_id'] ?? map['locationId'],
       eventType: map['event_type'] ?? map['eventType'] ?? 'check_in',
-      requestedAt: DateTime.tryParse(map['requested_at']?.toString() ?? '') ?? DateTime.now(),
-      respondedAt: map['responded_at'] != null ? DateTime.tryParse(map['responded_at'].toString()) : null,
-      capturedLatitude: (map['captured_latitude'] as num?)?.toDouble() ?? (map['latitude'] as num?)?.toDouble(),
-      capturedLongitude: (map['captured_longitude'] as num?)?.toDouble() ?? (map['longitude'] as num?)?.toDouble(),
-      accuracyMeters: (map['accuracy_meters'] as num?)?.toDouble() ?? (map['accuracy'] as num?)?.toDouble(),
-      distanceToCenterMeters: (map['distance_to_center_meters'] as num?)?.toDouble() ??
-          (map['distance_from_assigned_location'] as num?)?.toDouble(),
-      geofenceRadiusMeters: (map['geofence_radius_meters'] as num?)?.toDouble() ??
-          (map['geofence_radius'] as num?)?.toDouble(),
-      isWithinGeofence: map['is_within_geofence'] ?? (parsedResult == VerificationResultState.withinGeofence),
+      requestedAt: DateTime.tryParse(map['requested_at']?.toString() ?? '') ??
+          DateTime.now(),
+      respondedAt: map['responded_at'] != null
+          ? DateTime.tryParse(map['responded_at'].toString())
+          : null,
+      capturedLatitude: (map['captured_latitude'] as num?)?.toDouble() ??
+          (map['latitude'] as num?)?.toDouble(),
+      capturedLongitude: (map['captured_longitude'] as num?)?.toDouble() ??
+          (map['longitude'] as num?)?.toDouble(),
+      accuracyMeters: (map['accuracy_meters'] as num?)?.toDouble() ??
+          (map['accuracy'] as num?)?.toDouble(),
+      distanceToCenterMeters:
+          (map['distance_to_center_meters'] as num?)?.toDouble() ??
+              (map['distance_from_assigned_location'] as num?)?.toDouble(),
+      geofenceRadiusMeters:
+          (map['geofence_radius_meters'] as num?)?.toDouble() ??
+              (map['geofence_radius'] as num?)?.toDouble(),
+      isWithinGeofence: map['is_within_geofence'] ??
+          (parsedResult == VerificationResultState.withinGeofence),
       isMockLocation: map['is_mock_location'] ?? false,
-      status: map['status'] ?? (parsedResult == VerificationResultState.withinGeofence ? 'verified' : 'pending'),
+      status: map['status'] ??
+          (parsedResult == VerificationResultState.withinGeofence
+              ? 'verified'
+              : 'pending'),
       verificationResult: parsedResult,
-      connectivityStatus: ConnectivityStatus.fromDbString(map['connectivity_status']?.toString()),
-      batteryOptimizationStatus:
-          BatteryOptimizationStatus.fromDbString(map['battery_optimization_status']?.toString()),
+      connectivityStatus: ConnectivityStatus.fromDbString(
+          map['connectivity_status']?.toString()),
+      batteryOptimizationStatus: BatteryOptimizationStatus.fromDbString(
+          map['battery_optimization_status']?.toString()),
       consentVerified: map['consent_verified'] ?? true,
       withinMonitoringWindow: map['within_monitoring_window'] ?? true,
       remarks: map['remarks'],
-      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '') ??
+          DateTime.now(),
     );
   }
 }

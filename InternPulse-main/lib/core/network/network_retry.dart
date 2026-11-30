@@ -16,22 +16,32 @@ sealed class AppException implements Exception {
 }
 
 class NetworkException extends AppException {
-  const NetworkException([String message = 'Network connection unavailable. Please check your internet connection.', String? details])
+  const NetworkException(
+      [String message =
+          'Network connection unavailable. Please check your internet connection.',
+      String? details])
       : super(message, details);
 }
 
 class AuthExpiredException extends AppException {
-  const AuthExpiredException([String message = 'Your session has expired. Please sign in again.', String? details])
+  const AuthExpiredException(
+      [String message = 'Your session has expired. Please sign in again.',
+      String? details])
       : super(message, details);
 }
 
 class ServerException extends AppException {
-  const ServerException([String message = 'Unable to reach the institutional server. Please try again.', String? details])
+  const ServerException(
+      [String message =
+          'Unable to reach the institutional server. Please try again.',
+      String? details])
       : super(message, details);
 }
 
 class DataNotFoundException extends AppException {
-  const DataNotFoundException([String message = 'Requested institutional record not found.', String? details])
+  const DataNotFoundException(
+      [String message = 'Requested institutional record not found.',
+      String? details])
       : super(message, details);
 }
 
@@ -58,7 +68,8 @@ class NetworkRetry {
         final isRetryable = _isTransientError(e);
 
         if (kDebugMode) {
-          debugPrint('[NetworkRetry] ${operationName ?? "Operation"} attempt $attempt/$maxAttempts failed: $e (retryable: $isRetryable)');
+          debugPrint(
+              '[NetworkRetry] ${operationName ?? "Operation"} attempt $attempt/$maxAttempts failed: $e (retryable: $isRetryable)');
         }
 
         // If not retryable or max attempts exhausted, map to clean exception
@@ -82,11 +93,17 @@ class NetworkRetry {
     if (error is PostgrestException) {
       final code = error.code;
       // 5xx or connection termination codes
-      if (code == '57P01' || code == '57P02' || code == '57P03' || code == '08006' || code == '08001') {
+      if (code == '57P01' ||
+          code == '57P02' ||
+          code == '57P03' ||
+          code == '08006' ||
+          code == '08001') {
         return true;
       }
       final msg = error.message.toLowerCase();
-      if (msg.contains('timeout') || msg.contains('connection refused') || msg.contains('network')) {
+      if (msg.contains('timeout') ||
+          msg.contains('connection refused') ||
+          msg.contains('network')) {
         return true;
       }
       return false;
@@ -99,8 +116,8 @@ class NetworkRetry {
     }
 
     final str = error.toString().toLowerCase();
-    if (str.contains('connection reset') || 
-        str.contains('failed host lookup') || 
+    if (str.contains('connection reset') ||
+        str.contains('failed host lookup') ||
         str.contains('network is unreachable') ||
         str.contains('connection timed out')) {
       return true;
@@ -114,16 +131,20 @@ class NetworkRetry {
     if (error is AppException) return error;
 
     if (error is TimeoutException) {
-      return const NetworkException('Connection timed out while reaching the backend. Please check your network.');
+      return const NetworkException(
+          'Connection timed out while reaching the backend. Please check your network.');
     }
     if (error is SocketException) {
-      return const NetworkException('No internet connection. Please verify your WiFi or mobile data.');
+      return const NetworkException(
+          'No internet connection. Please verify your WiFi or mobile data.');
     }
 
     if (error is AuthException) {
       final msg = error.message.toLowerCase();
-      if (msg.contains('invalid login credentials') || msg.contains('invalid email or password')) {
-        return const ServerException('Invalid institutional email or password.');
+      if (msg.contains('invalid login credentials') ||
+          msg.contains('invalid email or password')) {
+        return const ServerException(
+            'Invalid institutional email or password.');
       }
       if (msg.contains('expired') || msg.contains('token is expired')) {
         return const AuthExpiredException();
@@ -137,15 +158,18 @@ class NetworkRetry {
         return const AuthExpiredException();
       }
       if (error.code == 'PGRST116') {
-        return const DataNotFoundException('No record found matching the request.');
+        return const DataNotFoundException(
+            'No record found matching the request.');
       }
-      if (msg.contains('permission denied') || msg.contains('violates row-level security')) {
-        return const ServerException('Access denied by institutional security policy.');
+      if (msg.contains('permission denied') ||
+          msg.contains('violates row-level security')) {
+        return const ServerException(
+            'Access denied by institutional security policy.');
       }
       return ServerException(error.message);
     }
 
-    return ServerException('An unexpected error occurred: ${error.toString().split("\n").first}');
+    return ServerException(
+        'An unexpected error occurred: ${error.toString().split("\n").first}');
   }
 }
-

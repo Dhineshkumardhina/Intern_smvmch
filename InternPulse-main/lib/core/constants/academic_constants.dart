@@ -7,7 +7,8 @@ library;
 class AcademicConstants {
   AcademicConstants._();
 
-  static const String collegeName = 'Sri Manakula Vinayagar Engineering College';
+  static const String collegeName =
+      'Sri Manakula Vinayagar Engineering College';
   static const String collegeCode = 'SMVEC';
   static const String collegeId = 'smvec_puducherry_main';
 
@@ -80,7 +81,8 @@ class AcademicConstants {
   }
 
   /// Get list of all department codes
-  static List<String> get departmentCodes => departments.map((d) => d.code).toList();
+  static List<String> get departmentCodes =>
+      departments.map((d) => d.code).toList();
 }
 
 class DepartmentInfo {

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 /// Base Repository Interface establishing Stream-based Realtime Architecture
-/// 
+///
 /// All domain repositories in InternPulse expose Stream<T> to adhere to
 /// Firestore real-time snapshot listeners rather than polling.
 abstract class BaseRepository<T> {

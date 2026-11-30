@@ -38,28 +38,34 @@ abstract class BaseLocationPlatformService {
   Future<bool> isGpsAvailable();
   Future<ConnectivityStatus> checkConnectivity();
   Future<BatteryOptimizationStatus> checkBatteryOptimization();
-  Future<DeviceLocationReading> getCurrentLocation({Duration timeout = const Duration(seconds: 10)});
+  Future<DeviceLocationReading> getCurrentLocation(
+      {Duration timeout = const Duration(seconds: 10)});
   Stream<LocationPermissionStatus> watchPermissionChanges();
   Stream<ConnectivityStatus> watchConnectivity();
 }
 
 /// Production Mobile Geolocation Service
 class MobileLocationService implements BaseLocationPlatformService {
-  static final MobileLocationService _instance = MobileLocationService._internal();
+  static final MobileLocationService _instance =
+      MobileLocationService._internal();
   factory MobileLocationService() => _instance;
   MobileLocationService._internal();
 
   // Internal state caches
-  LocationPermissionStatus _currentPermission = LocationPermissionStatus.granted;
+  LocationPermissionStatus _currentPermission =
+      LocationPermissionStatus.granted;
   bool _gpsAvailable = true;
   ConnectivityStatus _currentConnectivity = ConnectivityStatus.wifi;
-  BatteryOptimizationStatus _batteryOptimization = BatteryOptimizationStatus.optimized;
+  BatteryOptimizationStatus _batteryOptimization =
+      BatteryOptimizationStatus.optimized;
 
   // Test Simulation Hook for headless/CI test environments
   DeviceLocationReading? _simulatedReading;
 
-  final _permissionStreamController = StreamController<LocationPermissionStatus>.broadcast();
-  final _connectivityStreamController = StreamController<ConnectivityStatus>.broadcast();
+  final _permissionStreamController =
+      StreamController<LocationPermissionStatus>.broadcast();
+  final _connectivityStreamController =
+      StreamController<ConnectivityStatus>.broadcast();
 
   /// Sets a simulated reading for headless tests or unit tests
   @visibleForTesting
@@ -92,7 +98,8 @@ class MobileLocationService implements BaseLocationPlatformService {
   }
 
   /// Validates telemetry timestamp freshness to prevent replay attacks
-  static bool isTimestampFresh(DateTime timestamp, {Duration maxAge = const Duration(minutes: 5)}) {
+  static bool isTimestampFresh(DateTime timestamp,
+      {Duration maxAge = const Duration(minutes: 5)}) {
     final now = DateTime.now();
     final difference = now.difference(timestamp);
     // Disallow future timestamps (>60s clock skew) and stale timestamps (>maxAge)
@@ -113,7 +120,8 @@ class MobileLocationService implements BaseLocationPlatformService {
   }
 
   @override
-  Future<LocationPermissionStatus> requestPermission({bool requestBackground = false}) async {
+  Future<LocationPermissionStatus> requestPermission(
+      {bool requestBackground = false}) async {
     try {
       var perm = await geo.Geolocator.checkPermission();
       if (perm == geo.LocationPermission.denied) {
@@ -266,7 +274,8 @@ class MobileLocationService implements BaseLocationPlatformService {
         isMockLocation: mockDetected,
       );
     } catch (e) {
-      debugPrint('[MobileLocationService] Genuine GPS fix unavailable or timed out: $e');
+      debugPrint(
+          '[MobileLocationService] Genuine GPS fix unavailable or timed out: $e');
     }
 
     // When hardware GPS query fails or times out, NEVER return fake/hardcoded coordinates!
@@ -283,7 +292,8 @@ class MobileLocationService implements BaseLocationPlatformService {
     );
   }
 
-  LocationPermissionStatus _mapGeolocatorPermission(geo.LocationPermission permission) {
+  LocationPermissionStatus _mapGeolocatorPermission(
+      geo.LocationPermission permission) {
     switch (permission) {
       case geo.LocationPermission.always:
       case geo.LocationPermission.whileInUse:
@@ -310,7 +320,8 @@ class MobileLocationService implements BaseLocationPlatformService {
     String? monitoringEndTime,
     DateTime? startDate,
     DateTime? endDate,
-    double maxAccuracyThreshold = GeospatialCalculator.defaultMaxAccuracyThresholdMeters,
+    double maxAccuracyThreshold =
+        GeospatialCalculator.defaultMaxAccuracyThresholdMeters,
   }) {
     // 0. Mock Location Provider Check (Anti-Tampering Guard)
     if (reading.isMockLocation) {
@@ -318,7 +329,8 @@ class MobileLocationService implements BaseLocationPlatformService {
     }
 
     // 1. Consent Check (Anti-Surveillance)
-    if (!AntiSurveillanceGuard.verifyConsent(consentGiven: consentGiven, consentTimestamp: consentTimestamp)) {
+    if (!AntiSurveillanceGuard.verifyConsent(
+        consentGiven: consentGiven, consentTimestamp: consentTimestamp)) {
       return VerificationResultState.permissionDenied;
     }
 
@@ -360,7 +372,8 @@ class MobileLocationService implements BaseLocationPlatformService {
 
     // 7. Accuracy Threshold Check
     // CRITICAL SAFETY RULE: Low accuracy MUST NEVER be OUTSIDE_GEOFENCE
-    if (!GeospatialCalculator.isAccuracyAdequate(reading.accuracyMeters, threshold: maxAccuracyThreshold)) {
+    if (!GeospatialCalculator.isAccuracyAdequate(reading.accuracyMeters,
+        threshold: maxAccuracyThreshold)) {
       return VerificationResultState.lowAccuracy;
     }
 
@@ -392,9 +405,11 @@ class MobileLocationService implements BaseLocationPlatformService {
     String monitoringEndTime = '18:00:00',
     DateTime? startDate,
     DateTime? endDate,
-    double maxAccuracyThreshold = GeospatialCalculator.defaultMaxAccuracyThresholdMeters,
+    double maxAccuracyThreshold =
+        GeospatialCalculator.defaultMaxAccuracyThresholdMeters,
   }) {
-    final clampedRadius = radiusMeters.clamp(kSMVMCHMinRadiusMeters, kSMVMCHMaxRadiusMeters);
+    final clampedRadius =
+        radiusMeters.clamp(kSMVMCHMinRadiusMeters, kSMVMCHMaxRadiusMeters);
     return evaluateVerification(
       reading: reading,
       targetLat: kSMVMCHCanonicalLatitude,
@@ -434,4 +449,3 @@ class MobileLocationService implements BaseLocationPlatformService {
     }
   }
 }
-

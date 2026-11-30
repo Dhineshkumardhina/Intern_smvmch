@@ -48,7 +48,8 @@ class HodMentorsScreen extends StatelessWidget {
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Center(
-          child: Text('Faculty Mentors, Assigned Capacity, At-Risk Counts & Progress'),
+          child: Text(
+              'Faculty Mentors, Assigned Capacity, At-Risk Counts & Progress'),
         ),
       ),
     );
@@ -66,7 +67,8 @@ class HodAtRiskScreen extends StatelessWidget {
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Center(
-          child: Text('Delayed, Blocked & Inactive Students Across All Departments'),
+          child: Text(
+              'Delayed, Blocked & Inactive Students Across All Departments'),
         ),
       ),
     );
