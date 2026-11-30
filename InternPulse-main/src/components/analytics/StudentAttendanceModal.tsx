@@ -2,14 +2,7 @@ import React from 'react';
 import { 
   X, 
   Calendar, 
-  Clock, 
-  MapPin, 
-  CheckCircle2, 
-  AlertTriangle, 
-  UserCheck, 
-  Building2, 
-  ShieldCheck, 
-  FileText 
+  ShieldCheck
 } from 'lucide-react';
 import { StudentRecord } from '../../data/initialData';
 import { internshipRepository } from '../../core/repository/internshipRepository';

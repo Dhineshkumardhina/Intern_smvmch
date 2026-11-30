@@ -5,7 +5,6 @@ import {
   fiveCheckAttendanceEngine,
   FiveCheckSessionProgress,
   GeofenceVerificationOutput,
-  CANONICAL_SMVMCH_ID,
 } from '../../core/attendance/fiveCheckAttendanceEngine';
 
 interface FiveCheckVerificationCardProps {

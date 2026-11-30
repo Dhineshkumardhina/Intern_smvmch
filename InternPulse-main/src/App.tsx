@@ -1,12 +1,6 @@
-import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { 
-  Zap, 
   LogOut, 
-  RefreshCw,
-  Database,
-  ShieldCheck,
-  UserCheck,
-  ImageIcon,
   ShieldAlert,
   SlidersHorizontal,
   LayoutDashboard
@@ -17,6 +11,7 @@ import { RegisterPage } from './components/RegisterPage';
 import { InternshipSetupPage } from './components/InternshipSetupPage';
 import { AccessDeniedPage } from './components/AccessDeniedPage';
 import { ForgotPasswordModal } from './components/ForgotPasswordModal';
+import { LogoUploadModal } from './components/LogoUploadModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppLogo } from './components/AppLogo';
 import { UpdateBanner } from './components/UpdateBanner';
@@ -25,7 +20,6 @@ const StudentDashboard = lazy(() => import('./components/StudentDashboard').then
 const MentorDashboard = lazy(() => import('./components/MentorDashboard').then(m => ({ default: m.MentorDashboard })));
 const HodDashboard = lazy(() => import('./components/HodDashboard').then(m => ({ default: m.HodDashboard })));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
-const LogoUploadModal = lazy(() => import('./components/LogoUploadModal').then(m => ({ default: m.LogoUploadModal })));
 import { authService } from './core/auth/authService';
 import { AuthUser, RegisterStudentParams, InternshipSetupParams, UserRole } from './core/auth/authUser';
 import { internshipRepository } from './core/repository/internshipRepository';
@@ -783,12 +777,10 @@ export default function App() {
       </main>
 
       {/* App Logo Customization Modal */}
-      <Suspense fallback={null}>
-        <LogoUploadModal
-          isOpen={isLogoModalOpen}
-          onClose={() => setIsLogoModalOpen(false)}
-        />
-      </Suspense>
+      <LogoUploadModal
+        isOpen={isLogoModalOpen}
+        onClose={() => setIsLogoModalOpen(false)}
+      />
     </div>
   );
 }

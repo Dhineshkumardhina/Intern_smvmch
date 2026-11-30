@@ -22,12 +22,12 @@ void callbackDispatcher() {
             debugPrint(
                 '[Workmanager] Background geofence check completed (gpsAvailable=${reading.gpsAvailable}, hasCoords=${reading.latitude != null && reading.longitude != null})');
           }
-          return Future.value(true);
+          return true;
         } catch (e) {
           if (kDebugMode) {
             debugPrint('[Workmanager] Error in background geofence task: $e');
           }
-          return Future.value(false);
+          return false;
         }
 
       case kWindowSyncTask:

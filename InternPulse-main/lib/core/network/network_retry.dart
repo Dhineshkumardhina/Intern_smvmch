@@ -16,33 +16,33 @@ sealed class AppException implements Exception {
 }
 
 class NetworkException extends AppException {
-  const NetworkException(
-      [String message =
-          'Network connection unavailable. Please check your internet connection.',
-      String? details])
-      : super(message, details);
+  const NetworkException([
+    super.message =
+        'Network connection unavailable. Please check your internet connection.',
+    super.details,
+  ]);
 }
 
 class AuthExpiredException extends AppException {
-  const AuthExpiredException(
-      [String message = 'Your session has expired. Please sign in again.',
-      String? details])
-      : super(message, details);
+  const AuthExpiredException([
+    super.message = 'Your session has expired. Please sign in again.',
+    super.details,
+  ]);
 }
 
 class ServerException extends AppException {
-  const ServerException(
-      [String message =
-          'Unable to reach the institutional server. Please try again.',
-      String? details])
-      : super(message, details);
+  const ServerException([
+    super.message =
+        'Unable to reach the institutional server. Please try again.',
+    super.details,
+  ]);
 }
 
 class DataNotFoundException extends AppException {
-  const DataNotFoundException(
-      [String message = 'Requested institutional record not found.',
-      String? details])
-      : super(message, details);
+  const DataNotFoundException([
+    super.message = 'Requested institutional record not found.',
+    super.details,
+  ]);
 }
 
 /// Robust Network Retry Engine with Exponential Backoff

@@ -148,10 +148,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty)
+                        if (val == null || val.trim().isEmpty) {
                           return 'Please enter your institutional email';
-                        if (!val.contains('@'))
+                        }
+                        if (!val.contains('@')) {
                           return 'Please enter a valid email';
+                        }
                         return null;
                       },
                     ),

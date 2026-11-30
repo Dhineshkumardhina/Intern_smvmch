@@ -62,7 +62,7 @@ class SupabaseAuthService {
   /// Determines if a session currently exists and is unexpired
   bool get isAuthenticated {
     final session = client?.auth.currentSession;
-    if (session == null || session.user == null) return false;
+    if (session == null) return false;
     return !session.isExpired;
   }
 
@@ -73,7 +73,7 @@ class SupabaseAuthService {
 
     return NetworkRetry.execute(() async {
       final session = c.auth.currentSession;
-      if (session == null || session.user == null) {
+      if (session == null) {
         return null;
       }
 
@@ -358,7 +358,7 @@ class SupabaseAuthService {
 
     return c.auth.onAuthStateChange.asyncMap((data) async {
       final session = data.session;
-      if (session == null || session.user == null || session.isExpired) {
+      if (session == null || session.isExpired) {
         return const Unauthenticated();
       }
 

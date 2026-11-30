@@ -3,18 +3,10 @@ import {
   ShieldCheck, 
   Users, 
   Building2, 
-  Building, 
-  Briefcase, 
-  TrendingUp, 
-  AlertTriangle, 
-  UserPlus, 
   FileSpreadsheet, 
   Download, 
   Search, 
   CheckCircle2, 
-  Clock, 
-  Plus, 
-  Filter,
   Upload
 } from 'lucide-react';
 import { StudentRecord } from '../data/initialData';
@@ -22,7 +14,6 @@ import { AuthUser } from '../core/auth/authUser';
 import { internshipRepository } from '../core/repository/internshipRepository';
 import { StudentBulkImportModal } from './onboarding/StudentBulkImportModal';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
-import { institutionalAnalyticsService } from '../core/analytics/institutionalAnalyticsService';
 import { CsvSecurity } from '../core/utils/csvSecurity';
 
 interface AdminDashboardProps {
