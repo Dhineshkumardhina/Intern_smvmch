@@ -7,8 +7,10 @@ import '../../../../core/constants/status_constants.dart';
 import '../../../../core/geolocation/geolocation_types.dart';
 import '../../../../core/geolocation/mobile_location_service.dart';
 import '../../../../core/theme/color_schemes.dart';
+import '../../../../core/update/app_update_service.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
+import '../../../../shared/widgets/update_banner.dart';
 import '../providers/student_dashboard_provider.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
@@ -29,8 +31,11 @@ class _StudentDashboardScreenState
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkAndPromptPermissions();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _checkAndPromptPermissions();
+      if (mounted) {
+        await AppUpdateService.showUpdateDialogIfAvailable(context);
+      }
     });
   }
 
@@ -248,6 +253,8 @@ class _StudentDashboardScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const AppUpdateBanner(),
+
                 // Profile Header Card (Dynamic from Supabase profiles)
                 _buildProfileHeaderCard(data),
 
@@ -852,8 +859,10 @@ class _StudentDashboardScreenState
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 600;
+        final isCompact = constraints.maxWidth < 360;
         return GridView.count(
           crossAxisCount: isWide ? 4 : 2,
+          childAspectRatio: isWide ? 1.25 : (isCompact ? 1.15 : 1.35),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
           shrinkWrap: true,

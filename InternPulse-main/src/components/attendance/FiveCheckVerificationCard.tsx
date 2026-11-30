@@ -182,7 +182,7 @@ export const FiveCheckVerificationCard: React.FC<FiveCheckVerificationCardProps>
     <div className="bg-white rounded-2xl border border-neutral-200 p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-neutral-100 pb-3.5">
         <div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#3A4482]" />
             <h3 className="text-sm font-bold text-neutral-900">
               Daily Attendance Checks
@@ -193,7 +193,7 @@ export const FiveCheckVerificationCard: React.FC<FiveCheckVerificationCardProps>
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-neutral-200 bg-neutral-50 text-neutral-800">
             {progress.attendanceStatus === 'IN_PROGRESS'
               ? 'In Progress'
@@ -230,7 +230,7 @@ export const FiveCheckVerificationCard: React.FC<FiveCheckVerificationCardProps>
               : 'bg-rose-50/70 border-rose-200 text-rose-900'
           }`}
         >
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             {zoneBanner.resultState === 'WITHIN_GEOFENCE' ? (
               <CheckCircle2 className="w-4 h-4 shrink-0" />
             ) : zoneBanner.isTechnicalFailure ? (
@@ -257,7 +257,7 @@ export const FiveCheckVerificationCard: React.FC<FiveCheckVerificationCardProps>
       )}
 
       {/* Five Checks Progress List (Future check times intentionally hidden) */}
-      <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
         {progress.checks.map((chk) => {
           let label = 'Scheduled';
           let badgeClass = 'bg-neutral-50 border-neutral-200 text-neutral-600';

@@ -1,0 +1,179 @@
+name: InternPulse Mobile Release Publisher
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Semantic version to publish (e.g. 1.0.1 — without leading v)'
+        required: true
+        type: string
+      release_notes:
+        description: 'Release notes shown inside mobile update popup'
+        required: false
+        default: 'Bug fixes, performance improvements, and latest SMVEC InternPulse enhancements.'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish-mobile-release:
+    name: Build & Publish Android Release APK + GitHub Release
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: InternPulse-main
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Resolve Release Version & Tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            RAW_VER="${{ inputs.version }}"
+          else
+            RAW_VER="${GITHUB_REF_NAME}"
+          fi
+          CLEAN_VER="${RAW_VER#v}"
+          CLEAN_VER="${CLEAN_VER#V}"
+          if ! echo "$CLEAN_VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'; then
+            echo "::error::Invalid semantic version '$RAW_VER'. Expected e.g. 1.0.1 or v1.0.1"
+            exit 1
+          fi
+          TAG="v${CLEAN_VER}"
+          BUILD_NUM="${{ github.run_number }}"
+          echo "version=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java 21 Development Kit
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Set up Flutter SDK (Stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Cache Flutter Pub Dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+            InternPulse-main/.dart_tool
+          key: ${{ runner.os }}-pub-${{ hashFiles('InternPulse-main/pubspec.yaml', 'InternPulse-main/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Configure Gradle Maven Central Mirror & Network Resilience
+        run: |
+          chmod +x android/gradlew
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                  google()
+                  gradlePluginPortal()
+                  mavenCentral()
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+              }
+          }
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                  }
+              }
+          }
+          EOF
+          echo "GRADLE_OPTS=-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000" >> "$GITHUB_ENV"
+
+      - name: Verify Formatting, Analysis & Tests Before Release
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib/ test/
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+
+      - name: Configure Optional Release Keystore
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/release-keystore.jks
+            cat << EOF > android/key.properties
+          storePassword=$KEYSTORE_PASS
+          keyPassword=$KEY_PASS
+          keyAlias=$KEY_ALIAS
+          storeFile=release-keystore.jks
+          EOF
+            echo "signed=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=debug" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release keystore secrets not set; building debug-signed APKs."
+          fi
+
+      - name: Build Universal APK, ABI-Split APKs & AAB (v${{ steps.meta.outputs.version }})
+        run: |
+          VER="${{ steps.meta.outputs.version }}"
+          BN="${{ steps.meta.outputs.build_number }}"
+          flutter build apk --release \
+            --build-name="$VER" \
+            --build-number="$BN" \
+            --dart-define="INTERNPULSE_APP_VERSION=$VER"
+          cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/InternPulse-v${VER}.apk"
+
+          flutter build apk --release --split-per-abi \
+            --build-name="$VER" \
+            --build-number="$BN" \
+            --dart-define="INTERNPULSE_APP_VERSION=$VER"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "build/app/outputs/flutter-apk/InternPulse-v${VER}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "build/app/outputs/flutter-apk/InternPulse-v${VER}-armeabi-v7a.apk"
+
+          flutter build appbundle --release \
+            --build-name="$VER" \
+            --build-number="$BN" \
+            --dart-define="INTERNPULSE_APP_VERSION=$VER"
+          cp build/app/outputs/bundle/release/app-release.aab "build/app/outputs/bundle/release/InternPulse-v${VER}.aab"
+
+      - name: Clean Ephemeral Signing Files
+        if: always()
+        run: |
+          rm -f android/app/release-keystore.jks android/key.properties
+
+      - name: Publish GitHub Release (${{ steps.meta.outputs.tag }})
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: InternPulse ${{ steps.meta.outputs.tag }}
+          make_latest: true
+          body: |
+            ${{ inputs.release_notes || 'InternPulse mobile release for Sri Manakula Vinayagar Engineering College.' }}
+
+            **Signing Mode:** ${{ steps.signing.outputs.signed }}
+            **Downloads:**
+            - `InternPulse-v${{ steps.meta.outputs.version }}.apk` — Universal Android installer (recommended for direct mobile installation)
+            - `InternPulse-v${{ steps.meta.outputs.version }}-arm64-v8a.apk` — Compact 64-bit ARM APK
+            - `InternPulse-v${{ steps.meta.outputs.version }}.aab` — Google Play App Bundle
+          files: |
+            InternPulse-main/build/app/outputs/flutter-apk/InternPulse-v${{ steps.meta.outputs.version }}.apk
+            InternPulse-main/build/app/outputs/flutter-apk/InternPulse-v${{ steps.meta.outputs.version }}-arm64-v8a.apk
+            InternPulse-main/build/app/outputs/flutter-apk/InternPulse-v${{ steps.meta.outputs.version }}-armeabi-v7a.apk
+            InternPulse-main/build/app/outputs/bundle/release/InternPulse-v${{ steps.meta.outputs.version }}.aab

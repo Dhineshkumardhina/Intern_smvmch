@@ -403,7 +403,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
             />
           </div>
 
-          <div className="flex items-center space-x-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
@@ -434,7 +434,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
       {/* Additional Locations Grid (excludes permanent SMVMCH card already shown above) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {locations.length === 0 ? (
-          <div className="col-span-2 p-10 text-center bg-white rounded-xl border border-dashed border-neutral-200">
+          <div className="md:col-span-2 p-8 sm:p-10 text-center bg-white rounded-xl border border-dashed border-neutral-200">
             <MapPin className="w-8 h-8 text-neutral-900 mx-auto mb-2" />
             <h3 className="font-semibold text-sm text-neutral-900">No Locations Added Yet</h3>
             <p className="text-xs text-neutral-500 mt-1 max-w-md mx-auto">

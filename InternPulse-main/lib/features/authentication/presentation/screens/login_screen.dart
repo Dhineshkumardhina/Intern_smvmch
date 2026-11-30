@@ -6,6 +6,7 @@ import '../../../../core/auth/auth_provider.dart';
 import '../../../../core/auth/auth_state.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../models/user_role.dart';
+import '../../../../shared/widgets/update_banner.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -79,6 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const AppUpdateBanner(),
                   // InternPulse Main Logo
                   Center(
                     child: Image.asset(

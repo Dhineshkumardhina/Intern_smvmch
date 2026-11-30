@@ -217,7 +217,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
           aria-label="Department Navigation"
         >
           <nav
-            className="flex flex-row lg:flex-col gap-1.5 lg:gap-1 overflow-x-auto bg-white lg:bg-transparent p-2 lg:p-0 rounded-xl border border-neutral-200 lg:border-0"
+            className="flex flex-row lg:flex-col gap-1.5 lg:gap-1 overflow-x-auto no-scrollbar bg-white lg:bg-transparent p-2 lg:p-0 rounded-xl border border-neutral-200 lg:border-0"
             aria-label="Department Views Navigation"
           >
             {/* 1. Student & Mentor Directory */}
@@ -399,7 +399,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                 batches.map((batch) => (
                   <div key={batch.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-neutral-50/50 transition-colors">
                     <div className="space-y-1">
-                      <div className="flex items-center space-x-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-bold text-sm text-neutral-900">{batch.batchName}</span>
                         <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border ${
                           batch.status === 'active'
@@ -421,7 +421,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                     </div>
 
                     <div className="flex items-center space-x-4">
-                      <div className="text-right">
+                      <div className="text-left md:text-right">
                         <div className="text-xs font-semibold text-neutral-900">
                           {batch.enrolledStudentCount} / {batch.maxCapacity || 60} Students
                         </div>
@@ -575,17 +575,17 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                 {missingPermissionAlerts.map(({ student, missing }) => (
                   <div
                     key={student.studentId}
-                    className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex items-center justify-between text-xs"
+                    className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
-                    <div>
-                      <div className="font-semibold text-neutral-900">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-neutral-900 break-words">
                         {student.studentName} <span className="font-mono text-neutral-500">({student.studentId})</span>
                       </div>
                       <div className="text-[11px] text-neutral-600 mt-0.5">
                         Missing: <strong className="text-neutral-900">{missing.join(', ')}</strong>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-[#FCF6E8] text-[#7A5910] border border-[#DBA328]/40 text-[10px] font-semibold">
+                    <span className="shrink-0 px-2 py-0.5 rounded bg-[#FCF6E8] text-[#7A5910] border border-[#DBA328]/40 text-[10px] font-semibold">
                       Action Needed
                     </span>
                   </div>
@@ -593,10 +593,10 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                 {notConnectedStudents.map((student) => (
                   <div
                     key={`nc-${student.studentId}`}
-                    className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex items-center justify-between text-xs"
+                    className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
-                    <div>
-                      <div className="font-semibold text-neutral-900">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-neutral-900 break-words">
                         {student.studentName} <span className="font-mono text-neutral-500">({student.studentId})</span>
                       </div>
                       <div className="text-[11px] text-neutral-600 mt-0.5">
@@ -623,7 +623,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               <p className="text-xs text-neutral-500 max-w-md mx-auto">
                 Start by adding your department&apos;s faculty mentors and student interns with their login credentials.
               </p>
-              <div className="pt-2 flex items-center justify-center space-x-3">
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setHodActiveTab('people')}

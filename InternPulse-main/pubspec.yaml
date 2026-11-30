@@ -36,6 +36,9 @@ dependencies:
   # Profile Photo Picker (Phase 44)
   image_picker: ^1.1.2
 
+  # External browser launch for in-app APK updates
+  url_launcher: ^6.3.1
+
   # Push Notifications & Background Scheduling (Phase 20C)
   firebase_core: ^3.0.0
   firebase_messaging: ^15.0.0

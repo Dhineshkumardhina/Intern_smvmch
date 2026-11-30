@@ -19,6 +19,15 @@
     <!-- Note: Battery optimization exemption is restricted to managed institutional enterprise distributions -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Android 11+ visibility query so url_launcher can open HTTPS GitHub Release / APK links -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:label="InternPulse"
         android:name="${applicationName}"

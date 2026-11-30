@@ -315,14 +315,14 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
           </p>
         </div>
 
-        <div className="flex bg-neutral-100 p-1 rounded-xl text-xs font-semibold self-start sm:self-auto">
+        <div className="flex bg-neutral-100 p-1 rounded-xl text-xs font-semibold w-full sm:w-auto overflow-x-auto no-scrollbar whitespace-nowrap">
           <button
             type="button"
             onClick={() => {
               setActiveSubTab('mentor');
               setFeedback(null);
             }}
-            className={`px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
+            className={`shrink-0 px-3.5 sm:px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
               activeSubTab === 'mentor'
                 ? 'bg-white text-[#3A4482] shadow-2xs'
                 : 'text-neutral-600 hover:text-neutral-900'
@@ -337,7 +337,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               setActiveSubTab('student');
               setFeedback(null);
             }}
-            className={`px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
+            className={`shrink-0 px-3.5 sm:px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
               activeSubTab === 'student'
                 ? 'bg-white text-[#3A4482] shadow-2xs'
                 : 'text-neutral-600 hover:text-neutral-900'
@@ -370,7 +370,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
       {/* Main Content: Form + Live List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Form */}
-        <div className="lg:col-span-6 bg-white rounded-xl border border-neutral-200 p-6">
+        <div className="lg:col-span-6 bg-white rounded-xl border border-neutral-200 p-4 sm:p-6">
           {activeSubTab === 'mentor' ? (
             <form onSubmit={handleSaveMentor} className="space-y-4 text-xs">
               <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
@@ -445,7 +445,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
                     Mentor ID
@@ -481,7 +481,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
                     Designation
@@ -537,7 +537,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
                     Register Number <span className="text-neutral-900">*</span>
@@ -584,7 +584,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
                     Email <span className="text-neutral-900">*</span>
@@ -641,7 +641,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
                     Department
@@ -678,7 +678,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
                     Host Organization
@@ -725,7 +725,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         </div>
 
         {/* Right: Current Teachers / Students List with Edit & Delete */}
-        <div className="lg:col-span-6 bg-white rounded-xl border border-neutral-200 p-6">
+        <div className="lg:col-span-6 bg-white rounded-xl border border-neutral-200 p-4 sm:p-6">
           {activeSubTab === 'mentor' ? (
             <div>
               <h3 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-3 mb-4">

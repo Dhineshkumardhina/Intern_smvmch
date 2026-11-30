@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/update/app_update_service.dart';
 
 class ProfileSettingsScreen extends StatefulWidget {
   const ProfileSettingsScreen({super.key});
@@ -376,6 +377,26 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           OutlinedButton(
             onPressed: _signOutOthers,
             child: const Text('Sign Out Other Devices'),
+          ),
+          const Divider(height: 32),
+          const Text(
+            'App Version & Updates',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Installed Version: v${AppUpdateService.currentVersion}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => AppUpdateService.showUpdateDialogIfAvailable(
+              context,
+              forceRefresh: true,
+              showUpToDateMessage: true,
+            ),
+            icon: const Icon(Icons.system_update_rounded, size: 18),
+            label: const Text('Check for Updates'),
           ),
         ],
       ),

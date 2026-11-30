@@ -144,7 +144,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <div className="flex items-center space-x-1.5 bg-neutral-100 p-1 rounded-xl w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar whitespace-nowrap">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`shrink-0 px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all ${
               activeTab === 'overview'
                 ? 'bg-white text-neutral-900 shadow-xs'
                 : 'text-neutral-600 hover:text-neutral-900'
@@ -154,7 +154,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('log')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 ${
+            className={`shrink-0 px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 ${
               activeTab === 'log'
                 ? 'bg-white text-neutral-900 shadow-xs'
                 : 'text-neutral-600 hover:text-neutral-900'
@@ -165,7 +165,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('profile')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 ${
+            className={`shrink-0 px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 ${
               activeTab === 'profile'
                 ? 'bg-white text-neutral-900 shadow-xs'
                 : 'text-neutral-600 hover:text-neutral-900'
@@ -176,7 +176,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center space-x-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setIsExportModalOpen(true)}
             className="px-3.5 py-1.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-xs"
@@ -216,9 +216,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <div className="w-14 h-14 rounded-2xl bg-neutral-50 text-neutral-800 flex items-center justify-center font-bold text-xl border border-neutral-100">
                 {studentData.studentName.slice(0, 2).toUpperCase()}
               </div>
-              <div>
-                <div className="flex items-center space-x-2.5">
-                  <h2 className="text-xl font-bold text-neutral-900">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg sm:text-xl font-bold text-neutral-900 break-words">
                     {studentData.studentName}
                   </h2>
                   <span className="text-xs text-neutral-500 font-mono">({studentData.studentId})</span>
@@ -284,8 +284,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           />
 
           {/* Placement & Geofence Details */}
-          <div className="bg-white rounded-xl p-6 border border-neutral-200/80 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+          <div className="bg-white rounded-xl p-4 sm:p-6 border border-neutral-200/80 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
               <div className="flex items-center space-x-3">
                 <div className="w-9 h-9 rounded-lg bg-neutral-50 text-neutral-900 flex items-center justify-center font-bold">
                   <Building2 className="w-5 h-5" />
@@ -359,10 +359,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           {/* Activity Stream */}
-          <div className="bg-white rounded-xl p-6 border border-neutral-200/80 shadow-xs">
+          <div className="bg-white rounded-xl p-4 sm:p-6 border border-neutral-200/80 shadow-xs">
             <h3 className="font-bold text-sm text-neutral-900 mb-3">Latest Logged Activity</h3>
             <div className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center space-x-2">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusConfig.bg} border ${statusConfig.border}`}>
                     {statusConfig.label}
@@ -385,7 +385,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
       {/* VIEW 3: LOG DAILY WORK */}
       {activeTab === 'log' && (
-        <div className="bg-white p-7 rounded-xl border border-neutral-200/80 shadow-xs max-w-2xl mx-auto space-y-5">
+        <div className="bg-white p-5 sm:p-7 rounded-xl border border-neutral-200/80 shadow-xs max-w-2xl mx-auto space-y-5">
           <div>
             <h3 className="font-bold text-lg text-neutral-900">Submit Daily Work Log</h3>
             <p className="text-xs text-neutral-500 mt-0.5">
@@ -408,7 +408,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 mb-1.5">Status</label>
                 <select

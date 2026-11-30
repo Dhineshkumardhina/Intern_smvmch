@@ -358,9 +358,10 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 700;
+                final isCompact = constraints.maxWidth < 360;
                 return GridView.count(
                   crossAxisCount: isWide ? 6 : 2,
-                  childAspectRatio: isWide ? 1.05 : 1.45,
+                  childAspectRatio: isWide ? 1.08 : (isCompact ? 1.18 : 1.38),
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
                   shrinkWrap: true,

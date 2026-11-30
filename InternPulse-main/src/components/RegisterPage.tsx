@@ -130,15 +130,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         </div>
 
         {/* Registration Card */}
-        <div className="bg-white rounded-xl p-8 border border-neutral-200 shadow-md">
-          <div className="flex items-center justify-between border-b border-neutral-200 pb-4 mb-6">
+        <div className="bg-white rounded-xl p-5 sm:p-8 border border-neutral-200 shadow-md">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-neutral-200 pb-4 mb-6">
             <div>
               <h2 className="text-xl font-bold text-[#1A1B22]">Student Registration</h2>
               <p className="text-xs text-[#57657A] mt-0.5">
                 Create your student account to register your internship and log daily progress
               </p>
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-800 bg-neutral-50 px-3 py-1 rounded-full border border-neutral-200">
+            <span className="self-start sm:self-auto shrink-0 text-[11px] font-bold uppercase tracking-wider text-neutral-800 bg-neutral-50 px-3 py-1 rounded-full border border-neutral-200">
               Student Portal Only
             </span>
           </div>

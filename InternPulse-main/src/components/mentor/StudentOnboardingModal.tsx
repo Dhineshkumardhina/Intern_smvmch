@@ -134,8 +134,8 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
-      <div className="bg-white w-full max-w-xl rounded-xl shadow-lg border border-neutral-200 overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
+      <div className="bg-white w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl shadow-lg border border-neutral-200 flex flex-col">
         
         {/* Header */}
         <div className="p-6 bg-white border-b border-neutral-200 flex items-center justify-between">

@@ -5,8 +5,10 @@ import '../../../../core/auth/supabase_auth_service.dart';
 import '../../../../core/constants/academic_constants.dart';
 import '../../../../core/constants/status_constants.dart';
 import '../../../../core/theme/color_schemes.dart';
+import '../../../../core/update/app_update_service.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
+import '../../../../shared/widgets/update_banner.dart';
 
 class MentorDashboardScreen extends StatefulWidget {
   const MentorDashboardScreen({super.key});
@@ -28,6 +30,9 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
   void initState() {
     super.initState();
     _loadPermissionAlerts();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppUpdateService.showUpdateDialogIfAvailable(context);
+    });
   }
 
   Future<void> _loadPermissionAlerts() async {
@@ -140,6 +145,8 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const AppUpdateBanner(),
+
             // Student Permission Alerts (Location / GPS / Notifications denied)
             if (_permissionAlerts.isNotEmpty) ...[
               Container(
@@ -190,9 +197,10 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 700;
+                final isCompact = constraints.maxWidth < 360;
                 return GridView.count(
                   crossAxisCount: isWide ? 6 : 2,
-                  childAspectRatio: isWide ? 1.05 : 1.45,
+                  childAspectRatio: isWide ? 1.08 : (isCompact ? 1.18 : 1.38),
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
                   shrinkWrap: true,

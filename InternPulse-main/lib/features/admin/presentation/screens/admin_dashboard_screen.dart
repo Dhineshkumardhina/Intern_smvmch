@@ -4,6 +4,7 @@ import '../../../../app/router.dart';
 import '../../../../core/auth/supabase_auth_service.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
+import '../../../../shared/widgets/update_banner.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
   const AdminDashboardScreen({super.key});
@@ -54,6 +55,7 @@ class AdminDashboardScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const AppUpdateBanner(),
             const Text(
               'Institution Monitoring (SMVEC)',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
@@ -62,8 +64,10 @@ class AdminDashboardScreen extends StatelessWidget {
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 600;
+                final isCompact = constraints.maxWidth < 360;
                 return GridView.count(
                   crossAxisCount: isWide ? 4 : 2,
+                  childAspectRatio: isWide ? 1.25 : (isCompact ? 1.15 : 1.35),
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                   shrinkWrap: true,
@@ -99,25 +103,48 @@ class AdminDashboardScreen extends StatelessWidget {
               },
             ),
             const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => context.push(AppRoutes.adminStudents),
-                    icon: const Icon(Icons.manage_accounts_outlined),
-                    label: const Text('Student Directory & Status'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () =>
-                        context.push(AppRoutes.adminMentorAssignment),
-                    icon: const Icon(Icons.group_add_outlined),
-                    label: const Text('Mentor Assignment Matrix'),
-                  ),
-                ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 480) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () => context.push(AppRoutes.adminStudents),
+                        icon: const Icon(Icons.manage_accounts_outlined),
+                        label: const Text('Student Directory & Status'),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            context.push(AppRoutes.adminMentorAssignment),
+                        icon: const Icon(Icons.group_add_outlined),
+                        label: const Text('Mentor Assignment Matrix'),
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => context.push(AppRoutes.adminStudents),
+                        icon: const Icon(Icons.manage_accounts_outlined),
+                        label: const Text('Student Directory & Status'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            context.push(AppRoutes.adminMentorAssignment),
+                        icon: const Icon(Icons.group_add_outlined),
+                        label: const Text('Mentor Assignment Matrix'),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ],
         ),

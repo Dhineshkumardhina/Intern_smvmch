@@ -183,7 +183,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             {missingPermissionAlerts.map(({ student, missing }) => (
               <div
                 key={student.studentId}
-                className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex items-center justify-between text-xs"
+                className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs"
               >
                 <div>
                   <div className="font-semibold text-neutral-900">
@@ -206,7 +206,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       <div className="flex items-center space-x-1.5 bg-neutral-100 p-1 rounded-xl border border-neutral-200/60 w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar whitespace-nowrap">
         <button
           onClick={() => setMentorActiveTab('stream')}
-          className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
+          className={`shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
             mentorActiveTab === 'stream'
               ? 'bg-white text-neutral-900 shadow-xs'
               : 'text-neutral-600 hover:text-neutral-900'
@@ -221,7 +221,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
         <button
           onClick={() => setMentorActiveTab('management')}
-          className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
+          className={`shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
             mentorActiveTab === 'management'
               ? 'bg-white text-neutral-900 shadow-xs'
               : 'text-neutral-600 hover:text-neutral-900'
@@ -236,7 +236,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
         <button
           onClick={() => setMentorActiveTab('attendance')}
-          className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
+          className={`shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
             mentorActiveTab === 'attendance'
               ? 'bg-white text-neutral-900 shadow-xs'
               : 'text-neutral-600 hover:text-neutral-900'
@@ -251,7 +251,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
         <button
           onClick={() => setMentorActiveTab('profile')}
-          className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
+          className={`shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center space-x-2 ${
             mentorActiveTab === 'profile'
               ? 'bg-white text-neutral-900 shadow-xs'
               : 'text-neutral-600 hover:text-neutral-900'
@@ -298,7 +298,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       {mentorActiveTab === 'stream' && (
         <div className="space-y-6">
           {/* Stat Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
             <div 
               onClick={() => { setFilterYear('All Years'); setFilterDept('All Departments'); setFilterStatus('All Status'); }}
               className={`p-4 rounded-xl border bg-white shadow-xs cursor-pointer transition-all ${filterStatus === 'All Status' ? 'border-neutral-900 ring-2 ring-neutral-700/10' : 'border-neutral-200 hover:border-neutral-300'}`}
@@ -405,22 +405,22 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 const config = STATUS_CONFIG[st.status] || STATUS_CONFIG.onTrack;
                 const Icon = config.icon;
                 return (
-                  <div key={st.id} className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs hover:border-neutral-300 transition-all space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center space-x-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-neutral-50 text-neutral-800 flex items-center justify-center font-bold text-sm border border-neutral-100">
+                  <div key={st.id} className="bg-white p-4 sm:p-5 rounded-xl border border-neutral-200/80 shadow-xs hover:border-neutral-300 transition-all space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-start space-x-3 min-w-0 flex-1">
+                        <div className="w-10 h-10 shrink-0 rounded-xl bg-neutral-50 text-neutral-800 flex items-center justify-center font-bold text-sm border border-neutral-100">
                           {st.studentName.slice(0, 2).toUpperCase()}
                         </div>
-                        <div>
-                          <div className="flex items-center space-x-2">
-                            <h4 className="font-bold text-sm text-neutral-900">{st.studentName}</h4>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h4 className="font-bold text-sm text-neutral-900 break-words">{st.studentName}</h4>
                             <span className="text-xs text-neutral-400 font-mono">({st.studentId})</span>
-                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${config.bg} border ${config.border} flex items-center space-x-1`}>
-                              <Icon className="w-3 h-3" />
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${config.bg} border ${config.border} inline-flex items-center space-x-1`}>
+                              <Icon className="w-3 h-3 shrink-0" />
                               <span>{config.label}</span>
                             </span>
                           </div>
-                          <p className="text-xs text-neutral-500 mt-1 flex items-center space-x-2">
+                          <p className="text-xs text-neutral-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                             <span>{st.dept} Dept ({st.year})</span>
                             <span>•</span>
                             <span className="font-medium text-neutral-700">Host: {st.company}</span>
@@ -430,12 +430,12 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         </div>
                       </div>
 
-                      <span className="text-xs text-neutral-400">{st.time || 'Today'}</span>
+                      <span className="text-xs text-neutral-400 shrink-0">{st.time || 'Today'}</span>
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-neutral-50/70 border border-neutral-200/70 text-xs text-neutral-800">
                       <div className="font-medium text-neutral-500 mb-1">Latest Logged Update:</div>
-                      <p className="leading-relaxed">{st.work}</p>
+                      <p className="leading-relaxed break-words">{st.work}</p>
                       {st.blocker && (
                         <div className="mt-2.5 p-2 rounded-lg bg-neutral-50 border border-neutral-200 text-neutral-800 font-medium flex items-center space-x-2">
                           <AlertTriangle className="w-3.5 h-3.5 text-neutral-900 shrink-0" />
@@ -444,9 +444,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-neutral-500 pt-1">
-                      <div className="flex items-center space-x-3 w-1/2">
-                        <span className="font-medium">Progress: {st.progress}%</span>
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-500 pt-1">
+                      <div className="flex items-center space-x-3 flex-1 min-w-[140px]">
+                        <span className="font-medium shrink-0">Progress: {st.progress}%</span>
                         <div className="w-full bg-neutral-100 h-1.5 rounded-full overflow-hidden">
                           <div 
                             className={`h-full rounded-full transition-all duration-300 ${st.status === 'blocked' ? 'bg-neutral-900' : 'bg-neutral-900'}`} 
@@ -460,7 +460,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           setReviewModalStudent(st);
                           setReviewRemarks('');
                         }}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-neutral-900 text-white hover:bg-neutral-800 transition-colors flex items-center space-x-1.5 shadow-xs"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-neutral-900 text-white hover:bg-neutral-800 transition-colors flex items-center space-x-1.5 shadow-xs shrink-0"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span>Review & Feedback</span>
@@ -476,8 +476,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
       {/* Review Feedback Modal */}
       {reviewModalStudent && (
-        <div className="fixed inset-0 bg-neutral-900/40  flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl p-6 max-w-lg w-full border border-neutral-200 shadow-md space-y-4">
+        <div className="fixed inset-0 bg-neutral-900/40 flex items-center justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-neutral-200 shadow-md space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
               <h3 className="text-base font-bold text-neutral-900">
                 Provide Feedback for {reviewModalStudent.studentName}

@@ -165,7 +165,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-semibold text-neutral-900">Institutional Administration Console</h2>
               <span className="text-[11px] font-medium bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded-full">
                 Deanery Level
@@ -206,7 +206,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {adminTab === 'overview' && (
         <div className="space-y-6">
           {/* Institutional KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div className="bg-white p-4 rounded-xl border border-neutral-200/80 shadow-2xs">
               <div className="text-xs font-medium text-neutral-500">Total Students</div>
               <div className="text-2xl font-semibold text-neutral-900 mt-1">{students.length}</div>
@@ -278,19 +278,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   return (
                     <div
                       key={dept.code}
-                      className="p-3 rounded-xl border border-neutral-200/80 bg-white flex items-center justify-between text-xs hover:border-neutral-300 transition-all"
+                      className="p-3 rounded-xl border border-neutral-200/80 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs hover:border-neutral-300 transition-all"
                     >
-                      <div className="w-1/3">
+                      <div className="sm:w-1/3">
                         <span className="font-semibold text-neutral-900">{dept.code}</span>
                         <p className="text-[11px] text-neutral-500 truncate">{dept.name}</p>
                       </div>
-                      <div className="text-center w-1/4">
+                      <div className="text-left sm:text-center sm:w-1/4">
                         <span className="font-medium text-neutral-800">{deptStudents.length} Interns</span>
                         <div className="text-[11px] text-neutral-800">
                           {activeCount} Active {blockedCount > 0 && <span className="text-neutral-900 font-medium">• {blockedCount} Delayed</span>}
                         </div>
                       </div>
-                      <div className="w-1/3 flex items-center space-x-2">
+                      <div className="sm:w-1/3 flex items-center space-x-2">
                         <div className="w-full bg-neutral-100 h-2 rounded-full overflow-hidden">
                           <div
                             className="bg-neutral-900 h-full rounded-full"
@@ -500,7 +500,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {dynamicMentors.map((m) => (
                 <div key={m.name} className="bg-white p-5 rounded-2xl border border-neutral-200/80 shadow-xs space-y-3">
                   <div className="flex items-start justify-between">
@@ -604,7 +604,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {dynamicCompanies.map((comp) => (
                 <div key={comp.name} className="bg-white p-5 rounded-2xl border border-neutral-200/80 shadow-xs space-y-3">
                   <div className="flex items-start justify-between">
@@ -732,8 +732,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* RE-ASSIGN FACULTY MENTOR MODAL */}
       {selectedStudentForMentor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/50 ">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-md border border-neutral-200 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-md border border-neutral-200 animate-in fade-in zoom-in-95 duration-150">
             <h3 className="font-semibold text-base text-neutral-900 mb-1">Re-assign Faculty Mentor</h3>
             <p className="text-xs text-neutral-500 mb-4">
               Update assigned faculty guide for <strong>{selectedStudentForMentor.studentName}</strong> ({selectedStudentForMentor.studentId}).

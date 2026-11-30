@@ -80,8 +80,8 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
-      <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-lg border border-neutral-200 animate-in fade-in zoom-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
+      <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-lg border border-neutral-200 animate-in fade-in zoom-in duration-200">
         
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
