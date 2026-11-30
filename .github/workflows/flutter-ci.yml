@@ -33,12 +33,28 @@ jobs:
       - name: Install Dependencies (npm ci)
         run: |
           npm ci --include=optional
-          if [ ! -d "node_modules/@rollup/rollup-linux-x64-gnu" ] || [ ! -d "node_modules/@tailwindcss/oxide-linux-x64-gnu" ] || [ ! -d "node_modules/@esbuild/linux-x64" ]; then
-            echo "Detected missing Linux optional native binaries (npm/cli#4828); installing pinned Linux x64 binaries..."
-            npm install --no-save --no-audit --no-fund \
-              @rollup/rollup-linux-x64-gnu@4.67.5 \
-              @tailwindcss/oxide-linux-x64-gnu@4.3.4 \
-              @esbuild/linux-x64@0.25.12
+          ALL_LINUX_SPECS=$(node -e '
+            const fs = require("fs");
+            const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+            const entries = [];
+            for (const [pkgPath, meta] of Object.entries(lock.packages || {})) {
+              if (!pkgPath.startsWith("node_modules/") || pkgPath.includes("/node_modules/")) continue;
+              const hasLinux = Array.isArray(meta.os) && meta.os.includes("linux");
+              const okCpu = !meta.cpu || meta.cpu.includes("x64");
+              const okLibc = !meta.libc || meta.libc.includes("glibc");
+              if (meta.optional && hasLinux && okCpu && okLibc) {
+                const pkgName = pkgPath.slice("node_modules/".length);
+                entries.push({ pkgPath, spec: `${pkgName}@${meta.version}` });
+              }
+            }
+            const missing = entries.filter((e) => !fs.existsSync(e.pkgPath));
+            if (missing.length > 0) {
+              console.log(entries.map((e) => e.spec).join(" "));
+            }
+          ')
+          if [ -n "$ALL_LINUX_SPECS" ]; then
+            echo "Detected missing Linux x64 optional native binaries (npm/cli#4828); installing all pinned Linux binaries: $ALL_LINUX_SPECS"
+            npm install --no-save --no-package-lock --no-audit --no-fund $ALL_LINUX_SPECS
           fi
 
       - name: TypeScript Type Check (npm run lint)
