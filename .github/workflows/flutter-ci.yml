@@ -33,8 +33,8 @@ jobs:
       - name: Install Dependencies (npm ci)
         run: |
           npm ci --include=optional
-          if ! node -e "import('rollup').then(() => process.exit(0)).catch(() => process.exit(1))"; then
-            echo "Detected missing Linux Rollup binary (npm/cli#4828); installing Linux native optional binaries..."
+          if ! node -e "require.resolve('@rollup/rollup-linux-x64-gnu')" >/dev/null 2>&1; then
+            echo "Detected missing @rollup/rollup-linux-x64-gnu (npm/cli#4828); installing Linux native optional binaries..."
             npm install --no-save --no-audit --no-fund @rollup/rollup-linux-x64-gnu@4.67.5 @tailwindcss/oxide-linux-x64-gnu
           fi
 
@@ -156,6 +156,11 @@ jobs:
         run: |
           echo "Resolving dependencies for InternPulse mobile application..."
           flutter pub get
+
+      - name: Verify Dart Formatting
+        run: |
+          echo "Checking Dart code formatting..."
+          dart format --output=none --set-exit-if-changed lib/ test/
 
       - name: Run Static Analysis (flutter analyze)
         run: |
