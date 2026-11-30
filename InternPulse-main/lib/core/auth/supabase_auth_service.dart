@@ -13,6 +13,9 @@ class SupabaseAuthService {
   SupabaseAuthService._internal();
 
   SupabaseClient? _client;
+  UserModel? _cachedProfile;
+
+  UserModel? get cachedProfile => _cachedProfile;
 
   /// Initialize Supabase Flutter SDK with PKCE flow and session persistence
   Future<void> initialize({
@@ -184,7 +187,8 @@ class SupabaseAuthService {
           .maybeSingle();
 
       if (res != null) {
-        return UserModel.fromMap(res, res['id'] ?? userId);
+        _cachedProfile = UserModel.fromMap(res, res['id'] ?? userId);
+        return _cachedProfile;
       }
     } catch (e) {
       debugPrint('[SupabaseAuthService] Error fetching authoritative profile: $e');
@@ -323,6 +327,7 @@ class SupabaseAuthService {
 
   /// Revokes session and signs out cleanly
   Future<void> signOut() async {
+    _cachedProfile = null;
     final c = client;
     if (c != null) {
       try {

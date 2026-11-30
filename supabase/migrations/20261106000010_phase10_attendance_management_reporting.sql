@@ -303,7 +303,7 @@ BEGIN
     IF v_hours < (COALESCE(v_session.required_hours, 8.0) / 2.0) THEN
         v_status := 'half_day';
     ELSIF v_status = 'late' THEN
-        v_status := 'late'; // Preserved
+        v_status := 'late'; -- Preserved
     ELSIF v_hours >= COALESCE(v_session.required_hours, 8.0) THEN
         v_status := 'present';
     END IF;

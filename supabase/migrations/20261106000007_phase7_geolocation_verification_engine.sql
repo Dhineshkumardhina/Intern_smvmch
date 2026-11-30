@@ -18,6 +18,8 @@
 -- 5. Historical Record Immutability & Audit Trail Preservation
 -- ==============================================================================
 
+SET search_path TO public, extensions;
+
 -- 1. Enhance location_verifications table with Phase 7 fields
 DO $$
 BEGIN

@@ -207,8 +207,10 @@ BEGIN
         -- Escalate to HOD if student has 3 or more missed windows today
         IF v_missed_total >= 3 AND v_rec.department_code IS NOT NULL THEN
             SELECT id INTO v_hod_id
-            FROM public.hods
-            WHERE department_code = v_rec.department_code
+            FROM public.profiles
+            WHERE role = 'hod'
+              AND is_active = true
+              AND department_code = v_rec.department_code
             LIMIT 1;
 
             IF v_hod_id IS NOT NULL THEN
@@ -301,7 +303,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
-GRANT EXECUTE ON FUNCTION public.process_window_transitions TO authenticated;
+GRANT EXECUTE ON FUNCTION public.process_window_transitions(TIMESTAMPTZ) TO authenticated;
 
 -- 3. Configure pg_cron Schedule (1-Minute Cadence)
 -- Uses safe conditional execution block so environments without pg_cron install smoothly
@@ -325,7 +327,7 @@ BEGIN
             PERFORM cron.schedule(
                 'internpulse_window_transitions_cron',
                 '* * * * *',
-                $$SELECT public.process_window_transitions();$$
+                'SELECT public.process_window_transitions();'
             );
 
             RAISE NOTICE 'pg_cron schedule internpulse_window_transitions_cron configured successfully.';

@@ -126,16 +126,16 @@ final appRouter = GoRouter(
 
     // 2. Authenticated user attempting to visit login/register
     if (isAuthenticated && isPublicRoute) {
-      // Role is derived from user metadata or profile
+      // Role is derived from authoritative cached profile first, then user metadata
       final roleStr = session.user.appMetadata['role'] ?? session.user.userMetadata?['role'];
-      final role = UserRole.fromString(roleStr);
+      final role = authService.cachedProfile?.role ?? UserRole.fromString(roleStr);
       return AppRoutes.getInitialRouteForRole(role);
     }
 
     // 3. Role-Based Access Control checks
     if (isAuthenticated) {
       final roleStr = session.user.appMetadata['role'] ?? session.user.userMetadata?['role'];
-      final role = UserRole.fromString(roleStr);
+      final role = authService.cachedProfile?.role ?? UserRole.fromString(roleStr);
 
       if (!AppRoutes.canAccessRoute(role, loc)) {
         return AppRoutes.accessDenied;

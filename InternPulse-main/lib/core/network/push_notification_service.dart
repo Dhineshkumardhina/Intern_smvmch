@@ -43,6 +43,11 @@ class PushNotificationService {
         debugPrint('[PushNotificationService] Firebase.initializeApp note: $e');
       }
 
+      if (Firebase.apps.isEmpty) {
+        debugPrint('[PushNotificationService] Firebase not configured (no google-services.json); skipping FCM setup.');
+        return;
+      }
+
       _messaging = FirebaseMessaging.instance;
 
       // 2. Request Notification Permissions (iOS & Android 13+)

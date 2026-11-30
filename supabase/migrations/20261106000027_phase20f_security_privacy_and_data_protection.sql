@@ -52,7 +52,7 @@ CREATE POLICY "students_view_own_parental_consent" ON public.parental_consents
                     AND EXISTS (
                         SELECT 1 FROM public.internship_assignments a
                         WHERE a.student_id = parental_consents.student_id
-                          AND a.faculty_mentor_id = auth.uid()
+                          AND a.mentor_id = auth.uid()
                     )
                 )
                 OR (

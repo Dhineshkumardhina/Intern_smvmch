@@ -7,12 +7,12 @@ class SupabaseConfig {
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://gvnakdxtjjnfcjkcnavz.supabase.co',
+    defaultValue: 'https://xedjnvuhdpaeskbezyop.supabase.co',
   );
 
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue: 'sb_publishable_9rHXjELSfv1I-BH8o3_qLQ_o212kYfQ',
+    defaultValue: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhlZGpudnVoZHBhZXNrYmV6eW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjY0ODQsImV4cCI6MjExMTU0MjQ4NH0.dCB1C-r0ytxOqNW9KEogwbvIJuQlj0g8Xiq5TEclttM',
   );
 
   /// Network timeout duration in milliseconds

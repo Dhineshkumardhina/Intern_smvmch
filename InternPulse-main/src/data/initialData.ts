@@ -567,17 +567,6 @@ export const DEFAULT_HODS: HodRecord[] = [
     phone: '+91 94432 11001',
     officeLocation: 'Main Block, Floor 2, Room 204',
   },
-  {
-    id: 'hod-it-01',
-    hodId: 'HOD_IT',
-    name: 'Dr. M. Auxilia',
-    email: 'hod.it@smvec.ac.in',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    institutionCode: 'SMVEC',
-    departmentCode: 'IT',
-    phone: '+91 94432 11002',
-    officeLocation: 'Tech Tower, Floor 1, Room 102',
-  },
 ];
 
 export const DEFAULT_INSTITUTIONS: InstitutionRecord[] = [
@@ -663,68 +652,9 @@ export const DEFAULT_INSTITUTIONS: InstitutionRecord[] = [
   },
 ];
 
-export const INITIAL_REGISTRATION_REQUESTS: InstitutionRegistrationRequestRecord[] = [
-  // Only SMVMCH — the provisioned institution; no fake pending requests
-  {
-    id: 'req-00000000-0000-0000-0000-000000000001',
-    institutionName: 'Sri Manakula Vinayagar Medical College and Hospital',
-    institutionCode: 'SMVMCH',
-    institutionType: 'medical',
-    domain: 'smvmch.ac.in',
-    address: 'Kalitheerthalkuppam, Madagadipet',
-    city: 'Puducherry',
-    state: 'Puducherry',
-    country: 'India',
-    postalCode: '605107',
-    contactEmail: 'dean@smvmch.ac.in',
-    contactPhone: '+91 413 264 3000',
-    website: 'https://smvmch.ac.in',
-    adminName: 'Dr. SMVMCH Dean',
-    adminEmail: 'dean@smvmch.ac.in',
-    adminPhone: '+91 413 264 3001',
-    adminDesignation: 'Dean & Medical Superintendent',
-    status: 'approved',
-    reviewedById: 'sysops-root-01',
-    reviewedByName: 'Platform Operator Root',
-    reviewedAt: '2026-11-01T10:00:00Z',
-    provisioningStatus: 'provisioned',
-    provisionedInstitutionId: 'a0000000-0000-0000-0000-000000000002',
-    createdAt: '2026-11-01T09:00:00Z',
-    updatedAt: '2026-11-01T10:00:00Z',
-  },
-];
+export const INITIAL_REGISTRATION_REQUESTS: InstitutionRegistrationRequestRecord[] = [];
 
-export const INITIAL_PLATFORM_AUDIT_LOGS: PlatformAuditLogRecord[] = [
-  {
-    id: 'p-audit-001',
-    action: 'REGISTRATION_REQUEST_APPROVED',
-    performedById: 'sysops-root-01',
-    performedByName: 'Platform Operator Root',
-    performedByRole: 'platform_super_admin',
-    targetInstitutionId: 'a0000000-0000-0000-0000-000000000002',
-    targetInstitutionCode: 'SMVMCH',
-    details: {
-      institutionName: 'Sri Manakula Vinayagar Medical College and Hospital',
-      domain: 'smvmch.ac.in',
-      adminEmail: 'dean@smvmch.ac.in',
-    },
-    createdAt: '2026-11-01T10:00:00Z',
-  },
-  {
-    id: 'p-audit-002',
-    action: 'INSTITUTION_PROVISIONED',
-    performedById: 'sysops-root-01',
-    performedByName: 'Platform Operator Root',
-    performedByRole: 'platform_super_admin',
-    targetInstitutionId: 'a0000000-0000-0000-0000-000000000002',
-    targetInstitutionCode: 'SMVMCH',
-    details: {
-      departmentsInitialized: ['COMM_MED', 'GEN_MED'],
-      status: 'active',
-    },
-    createdAt: '2026-11-01T10:05:00Z',
-  },
-];
+export const INITIAL_PLATFORM_AUDIT_LOGS: PlatformAuditLogRecord[] = [];
 
 export function canonicalizeInstitutionId(id?: string): string {
   if (!id) return 'a0000000-0000-0000-0000-000000000001';

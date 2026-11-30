@@ -544,7 +544,7 @@ INSERT INTO public.institution_subscriptions (
     start_date, expiry_date, renewal_date, auto_renew,
     contract_reference, is_grandfathered, grandfathered_terms
 ) VALUES (
-    'sub-smvec-0000-0000-0000-000000000001'::uuid,
+    '50000000-0000-0000-0000-000000000001'::uuid,
     'a0000000-0000-0000-0000-000000000001'::uuid,
     '00000000-0000-0000-0000-000000000005'::uuid, -- UNIV_ENTERPRISE
     'ACTIVE',
@@ -569,7 +569,7 @@ INSERT INTO public.license_entitlements (
     feature_flags, is_hard_capped
 ) VALUES (
     'a0000000-0000-0000-0000-000000000001'::uuid,
-    'sub-smvec-0000-0000-0000-000000000001'::uuid,
+    '50000000-0000-0000-0000-000000000001'::uuid,
     3000,
     300, -- 10% buffer
     -1,  -- Unlimited departments
@@ -587,9 +587,9 @@ INSERT INTO public.subscription_invoices (
     billing_period_start, billing_period_end, subtotal_inr, cgst_amount_inr,
     sgst_amount_inr, igst_amount_inr, total_amount_inr, issue_date, due_date, paid_date, notes
 ) VALUES (
-    'inv-smvec-0000-0000-0000-000000000001'::uuid,
+    '60000000-0000-0000-0000-000000000001'::uuid,
     'a0000000-0000-0000-0000-000000000001'::uuid,
-    'sub-smvec-0000-0000-0000-000000000001'::uuid,
+    '50000000-0000-0000-0000-000000000001'::uuid,
     'INV-2026-SMVEC-001',
     'TAX_INVOICE',
     'PAID',
@@ -617,7 +617,7 @@ INSERT INTO public.institution_subscriptions (
     start_date, expiry_date, renewal_date, auto_renew,
     contract_reference, is_grandfathered, grandfathered_terms
 ) VALUES (
-    'sub-smvmch-0000-0000-0000-000000000002'::uuid,
+    '50000000-0000-0000-0000-000000000002'::uuid,
     'a0000000-0000-0000-0000-000000000002'::uuid,
     '00000000-0000-0000-0000-000000000001'::uuid, -- PILOT_50
     'ACTIVE',
@@ -642,7 +642,7 @@ INSERT INTO public.license_entitlements (
     feature_flags, is_hard_capped
 ) VALUES (
     'a0000000-0000-0000-0000-000000000002'::uuid,
-    'sub-smvmch-0000-0000-0000-000000000002'::uuid,
+    '50000000-0000-0000-0000-000000000002'::uuid,
     50,
     10,
     2,

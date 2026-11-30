@@ -33,6 +33,8 @@ EXCEPTION
         CREATE EXTENSION IF NOT EXISTS postgis;
 END $$;
 
+SET search_path TO public, extensions;
+
 -- ------------------------------------------------------------------------------
 -- 2. INSTITUTIONS TABLE (Multi-Institution Root Anchor)
 -- ------------------------------------------------------------------------------

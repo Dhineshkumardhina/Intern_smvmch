@@ -6,6 +6,23 @@
 -- Date: 2026-11-06
 -- =====================================================================================
 
+-- 0. PLATFORM SUPER ADMIN HELPER
+CREATE OR REPLACE FUNCTION public.is_platform_super_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.profiles
+        WHERE id = auth.uid()
+          AND is_active = true
+          AND role IN ('platform_super_admin', 'super_admin')
+    );
+$$;
+
 -- 1. INSTITUTION RESOURCE QUOTAS TABLE
 CREATE TABLE IF NOT EXISTS public.institution_quotas (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -29,8 +29,8 @@ const isTestRuntime =
   typeof process !== 'undefined' &&
   (process.env?.VITEST === 'true' || process.env?.NODE_ENV === 'test');
 const isStagingOrTest = appEnv === 'staging' || appEnv === 'test' || isTestRuntime;
-const defaultUrl = isStagingOrTest ? '' : 'https://gvnakdxtjjnfcjkcnavz.supabase.co';
-const defaultKey = isStagingOrTest ? '' : 'sb_publishable_9rHXjELSfv1I-BH8o3_qLQ_o212kYfQ';
+const defaultUrl = isStagingOrTest ? '' : 'https://xedjnvuhdpaeskbezyop.supabase.co';
+const defaultKey = isStagingOrTest ? '' : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhlZGpudnVoZHBhZXNrYmV6eW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjY0ODQsImV4cCI6MjExMTU0MjQ4NH0.dCB1C-r0ytxOqNW9KEogwbvIJuQlj0g8Xiq5TEclttM';
 
 const supabaseUrl = getEnvVar('VITE_SUPABASE_URL', defaultUrl);
 const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY', defaultKey);

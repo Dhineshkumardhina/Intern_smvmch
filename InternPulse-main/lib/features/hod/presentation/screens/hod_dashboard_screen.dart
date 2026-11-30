@@ -33,9 +33,74 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
   void initState() {
     super.initState();
     _loadPermissionAlerts();
+    _loadCollegeRegistry();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) AppUpdateService.showUpdateDialogIfAvailable(context);
     });
+  }
+
+  Future<void> _loadCollegeRegistry() async {
+    try {
+      final client = SupabaseAuthService().client;
+      if (client == null) return;
+
+      final studentsRes = await client
+          .from('students')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(200);
+      final mentorsRes = await client
+          .from('mentors')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(100);
+
+      final loadedStudents = (studentsRes as List<dynamic>).map((row) {
+        final m = Map<String, dynamic>.from(row as Map);
+        final statusStr = (m['status'] as String?) ?? 'onTrack';
+        final parsedStatus = InternshipStatus.values.firstWhere(
+          (e) => e.name.toLowerCase() == statusStr.toLowerCase(),
+          orElse: () => InternshipStatus.onTrack,
+        );
+        return <String, dynamic>{
+          'studentId': (m['student_id'] ?? m['register_number'] ?? '').toString(),
+          'name': (m['student_name'] ?? m['full_name'] ?? 'Student').toString(),
+          'email': (m['email'] ?? '').toString(),
+          'phone': (m['phone'] ?? '').toString(),
+          'year': (m['academic_year'] ?? '3rd Year').toString(),
+          'deptCode': (m['department_code'] ?? 'CSEBS').toString(),
+          'mentorId': (m['mentor_id'] ?? '').toString(),
+          'mentor': (m['mentor_name'] ?? 'Unassigned').toString(),
+          'company': (m['company'] ?? 'SMVMCH').toString(),
+          'progress': ((m['progress'] as num?) ?? 0).toDouble() / 100.0,
+          'status': parsedStatus,
+          'lastActivity': (m['work'] ?? 'Synced from database').toString(),
+        };
+      }).where((s) => (s['studentId'] as String).isNotEmpty).toList();
+
+      final loadedMentors = (mentorsRes as List<dynamic>).map((row) {
+        final m = Map<String, dynamic>.from(row as Map);
+        return <String, dynamic>{
+          'id': (m['mentor_id'] ?? m['id'] ?? '').toString(),
+          'name': (m['name'] ?? m['full_name'] ?? 'Mentor').toString(),
+          'email': (m['email'] ?? '').toString(),
+          'departmentCode': (m['department_code'] ?? 'CSEBS').toString(),
+        };
+      }).where((m) => (m['id'] as String).isNotEmpty).toList();
+
+      if (mounted) {
+        setState(() {
+          _collegeStudents
+            ..clear()
+            ..addAll(loadedStudents);
+          _mentors
+            ..clear()
+            ..addAll(loadedMentors);
+        });
+      }
+    } catch (e) {
+      debugPrint('[HodDashboardScreen] Registry load note: $e');
+    }
   }
 
   Future<void> _loadPermissionAlerts() async {

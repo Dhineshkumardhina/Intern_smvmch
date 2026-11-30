@@ -16,7 +16,7 @@ DECLARE
   v_caller_inst UUID;
   v_reason TEXT;
 BEGIN
-  IF OLD.is_permanent_institutional = TRUE OR OLD.id = 'loc-smvmch-permanent-001' THEN
+  IF OLD.is_permanent_institutional = TRUE OR OLD.id = 'c0000000-0000-0000-0000-000000000099' THEN
     -- Block any mutation of canonical coordinates, identity, maps_url, or active status
     IF ABS(NEW.latitude - 11.9213856) > 0.0000001 OR
        ABS(NEW.longitude - 79.6282350) > 0.0000001 OR
@@ -117,13 +117,13 @@ CREATE OR REPLACE FUNCTION public.fn_prevent_duplicate_permanent_geofence()
 RETURNS TRIGGER AS $$
 BEGIN
   IF NEW.is_permanent_institutional = TRUE OR
-     NEW.id = 'loc-smvmch-permanent-001' OR
+     NEW.id = 'c0000000-0000-0000-0000-000000000099' OR
      NEW.institution_id = 'a0000000-0000-0000-0000-000000000002' THEN
     IF EXISTS (
       SELECT 1 FROM public.internship_locations
       WHERE (
         is_permanent_institutional = TRUE
-        OR id = 'loc-smvmch-permanent-001'
+        OR id = 'c0000000-0000-0000-0000-000000000099'
         OR institution_id = 'a0000000-0000-0000-0000-000000000002'
       )
       AND id != COALESCE(NEW.id, '')
@@ -199,7 +199,7 @@ BEGIN
   SET geofence_radius_meters = p_new_radius,
       updated_by = v_uid,
       updated_at = NOW()
-  WHERE id = 'loc-smvmch-permanent-001'
+  WHERE id = 'c0000000-0000-0000-0000-000000000099'
   RETURNING * INTO v_updated;
 
   IF NOT FOUND THEN
@@ -220,7 +220,7 @@ ON public.internship_locations
 AS RESTRICTIVE
 FOR DELETE
 TO authenticated
-USING (is_permanent_institutional = FALSE AND id != 'loc-smvmch-permanent-001');
+USING (is_permanent_institutional = FALSE AND id != 'c0000000-0000-0000-0000-000000000099');
 
 DROP POLICY IF EXISTS "locations_permanent_smvmch_hod_only_update" ON public.internship_locations;
 CREATE POLICY "locations_permanent_smvmch_hod_only_update"
@@ -229,7 +229,7 @@ AS RESTRICTIVE
 FOR UPDATE
 TO authenticated
 USING (
-  (is_permanent_institutional = FALSE AND id != 'loc-smvmch-permanent-001')
+  (is_permanent_institutional = FALSE AND id != 'c0000000-0000-0000-0000-000000000099')
   OR EXISTS (
     SELECT 1 FROM public.profiles p
     WHERE p.id = auth.uid()
@@ -238,7 +238,7 @@ USING (
   )
 )
 WITH CHECK (
-  (is_permanent_institutional = FALSE AND id != 'loc-smvmch-permanent-001')
+  (is_permanent_institutional = FALSE AND id != 'c0000000-0000-0000-0000-000000000099')
   OR EXISTS (
     SELECT 1 FROM public.profiles p
     WHERE p.id = auth.uid()

@@ -335,22 +335,25 @@ class ProductionSupabaseAuthService implements IAuthService {
   private getLocalDemoProfile(emailOrId: string): AuthUser | null {
     const q = emailOrId.trim().toLowerCase();
 
-    // Keep only HOD login for local/offline bootstrap so HOD can add teachers and students
-    if (q === 'hod@smvec.ac.in' || q === 'hod') {
-      return {
-        id: 'HOD_SMVEC',
-        name: 'Dr. K. Premkumar',
-        email: 'hod@smvec.ac.in',
-        role: 'hod',
-        dept: 'CSEBS Department',
-        departmentCode: 'CSEBS',
-        institutionId: 'a0000000-0000-0000-0000-000000000002',
-        institutionCode: 'SMVMCH',
-        college: COLLEGE_NAME,
-        phone: '+91 94432 11000',
-        isActive: true,
-        setupComplete: true,
-      };
+    // Keep only the single HOD login for local/offline bootstrap so HOD can add teachers and students
+    if (q === 'hod' || q === 'hod.csebs@smvec.ac.in') {
+      const primaryHod = DEFAULT_HODS[0];
+      if (primaryHod) {
+        return {
+          id: primaryHod.hodId,
+          name: primaryHod.name,
+          email: primaryHod.email,
+          role: 'hod',
+          dept: `${primaryHod.departmentCode} Department`,
+          departmentCode: primaryHod.departmentCode,
+          institutionId: primaryHod.institutionId,
+          institutionCode: primaryHod.institutionCode,
+          college: COLLEGE_NAME,
+          phone: primaryHod.phone,
+          isActive: true,
+          setupComplete: true,
+        };
+      }
     }
 
     // Check HODs

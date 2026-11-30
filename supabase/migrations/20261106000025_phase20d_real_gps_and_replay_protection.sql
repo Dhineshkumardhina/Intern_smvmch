@@ -10,6 +10,8 @@
 -- 5. Strict Historical Audit Trail Immutability
 -- ==============================================================================
 
+SET search_path TO public, extensions;
+
 -- 1. Ensure is_mock_location exists on location_verifications
 DO $$
 BEGIN
@@ -306,4 +308,4 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Grant execution permissions
-GRANT EXECUTE ON FUNCTION public.verify_student_geofence TO authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_student_geofence(UUID, UUID, DOUBLE PRECISION, DOUBLE PRECISION, DOUBLE PRECISION, TIMESTAMPTZ, VARCHAR, BOOLEAN, BOOLEAN, BOOLEAN, VARCHAR, VARCHAR, UUID, BOOLEAN) TO authenticated;

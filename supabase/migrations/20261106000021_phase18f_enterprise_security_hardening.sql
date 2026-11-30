@@ -108,7 +108,8 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.purge_expired_location_coordinates TO authenticated;
+DROP FUNCTION IF EXISTS public.purge_expired_location_coordinates(INT, UUID);
+GRANT EXECUTE ON FUNCTION public.purge_expired_location_coordinates(INT, UUID, UUID) TO authenticated;
 
 -- -------------------------------------------------------------------------------------
 -- 2. HARDEN process_window_transitions (VULN-18F-03 Remediation)
@@ -220,7 +221,7 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.process_window_transitions TO authenticated;
+GRANT EXECUTE ON FUNCTION public.process_window_transitions(TIMESTAMPTZ, UUID) TO authenticated;
 
 -- -------------------------------------------------------------------------------------
 -- 3. HARDEN invalidate_expired_device_token WITH TENANT ISOLATION
@@ -254,7 +255,7 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.invalidate_expired_device_token TO authenticated;
+GRANT EXECUTE ON FUNCTION public.invalidate_expired_device_token(TEXT, TEXT) TO authenticated;
 
 -- -------------------------------------------------------------------------------------
 -- 4. HARDEN student_consents RLS POLICIES (Mentor Auditing & WITH CHECK)

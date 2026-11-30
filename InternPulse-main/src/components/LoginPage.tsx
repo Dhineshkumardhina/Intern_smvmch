@@ -163,22 +163,33 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
           </form>
 
-          {/* Clean Footer Actions */}
+          {/* Sample Logins: 1 HOD, 1 Mentor, 1 Student */}
           <div className="mt-6 pt-5 border-t border-neutral-100">
-            {/* HOD Login */}
-            <div>
-              <p className="text-[11px] text-neutral-400 text-center mb-2 font-medium">
-                HOD Login:
-              </p>
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => handleFillDemo('hod.csebs@smvec.ac.in', 'password123')}
-                  className="w-full py-2 px-3 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-50 hover:border-neutral-300 text-neutral-700 text-xs font-medium transition-all text-center"
-                >
-                  HOD Login (hod.csebs@smvec.ac.in)
-                </button>
-              </div>
+            <p className="text-[11px] text-neutral-400 text-center mb-2.5 font-medium">
+              Sample Logins (Password: password123):
+            </p>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => handleFillDemo('hod.csebs@smvec.ac.in', 'password123')}
+                className="w-full py-2 px-3 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 hover:border-neutral-300 text-neutral-700 text-xs font-medium transition-all text-center"
+              >
+                HOD Login (hod.csebs@smvec.ac.in)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFillDemo('mentor.csebs@smvec.ac.in', 'password123')}
+                className="w-full py-2 px-3 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 hover:border-neutral-300 text-neutral-700 text-xs font-medium transition-all text-center"
+              >
+                Mentor Login (mentor.csebs@smvec.ac.in)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFillDemo('student.csebs@smvec.ac.in', 'password123')}
+                className="w-full py-2 px-3 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 hover:border-neutral-300 text-neutral-700 text-xs font-medium transition-all text-center"
+              >
+                Student Login (student.csebs@smvec.ac.in)
+              </button>
             </div>
           </div>
         </div>

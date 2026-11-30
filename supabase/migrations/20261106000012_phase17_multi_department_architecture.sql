@@ -657,6 +657,7 @@ CREATE POLICY "mentors_update_scoped" ON public.mentors
 -- E. INTERNSHIP ASSIGNMENTS POLICIES (DEPARTMENT-SCOPED HOD ACCESS)
 -- ==============================================================================
 DROP POLICY IF EXISTS "assignments_select_policy" ON public.internship_assignments;
+DROP POLICY IF EXISTS "assignments_select_scoped" ON public.internship_assignments;
 DROP POLICY IF EXISTS "assignments_insert_scoped" ON public.internship_assignments;
 DROP POLICY IF EXISTS "assignments_update_scoped" ON public.internship_assignments;
 

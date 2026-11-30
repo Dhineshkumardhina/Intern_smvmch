@@ -113,13 +113,13 @@ BEGIN
            is_permanent_institutional, is_locked, status, updated_at
     INTO v_loc
     FROM public.internship_locations
-    WHERE id = 'loc-smvmch-permanent-001' OR is_permanent_institutional = TRUE
+    WHERE id = 'c0000000-0000-0000-0000-000000000099' OR is_permanent_institutional = TRUE
     ORDER BY is_permanent_institutional DESC
     LIMIT 1;
 
     IF NOT FOUND THEN
         RETURN jsonb_build_object(
-            'id', 'loc-smvmch-permanent-001',
+            'id', 'c0000000-0000-0000-0000-000000000099',
             'location_name', 'Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)',
             'latitude', 11.9213856,
             'longitude', 79.6282350,
@@ -396,7 +396,7 @@ BEGIN
         -- Fetch authoritative SMVMCH permanent geofence radius
         SELECT geofence_radius_meters INTO v_radius_meters
         FROM public.internship_locations
-        WHERE id = 'loc-smvmch-permanent-001' OR is_permanent_institutional = TRUE
+        WHERE id = 'c0000000-0000-0000-0000-000000000099' OR is_permanent_institutional = TRUE
         ORDER BY is_permanent_institutional DESC
         LIMIT 1;
         v_radius_meters := COALESCE(v_radius_meters, 150.0);

@@ -136,9 +136,9 @@ CREATE POLICY "schedules_select_scoped" ON public.verification_schedules
         OR EXISTS (
             SELECT 1 FROM public.internship_assignments a
             JOIN public.students s ON s.id = a.student_id
-            JOIN public.hods h ON h.department_code = s.department_code
+            JOIN public.profiles h ON h.id = auth.uid() AND h.role = 'hod' AND h.is_active = true
             WHERE a.id = verification_schedules.assignment_id
-              AND h.id = auth.uid()
+              AND (h.department_id = s.department_id OR h.department_id IS NULL)
         )
         -- Admins can audit all schedules
         OR public.get_auth_user_role() = 'admin'

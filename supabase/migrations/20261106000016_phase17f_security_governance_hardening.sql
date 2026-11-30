@@ -84,7 +84,8 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.purge_expired_location_coordinates TO authenticated;
+DROP FUNCTION IF EXISTS public.purge_expired_location_coordinates(INT);
+GRANT EXECUTE ON FUNCTION public.purge_expired_location_coordinates(INT, UUID) TO authenticated;
 
 -- 2. HARDEN REPORT EXPORT LOGS RLS POLICY FOR HOD ISOLATION
 -- Ensures HOD can ONLY inspect export logs for their own department code.

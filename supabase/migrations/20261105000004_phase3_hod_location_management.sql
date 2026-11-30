@@ -9,6 +9,20 @@
 --   - Scoped RLS policies for HOD management & audit logging
 -- ==============================================================================
 
+SET search_path TO public, extensions;
+
+DO $$
+BEGIN
+    ALTER FUNCTION public.sync_location_geofence() SET search_path = public, extensions;
+EXCEPTION WHEN OTHERS THEN NULL;
+END $$;
+
+DO $$
+BEGIN
+    ALTER FUNCTION public.sync_verification_geofence() SET search_path = public, extensions;
+EXCEPTION WHEN OTHERS THEN NULL;
+END $$;
+
 -- ------------------------------------------------------------------------------
 -- 1. ADD PHASE 3 LOCATION METADATA COLUMNS (NON-DESTRUCTIVE)
 -- ------------------------------------------------------------------------------

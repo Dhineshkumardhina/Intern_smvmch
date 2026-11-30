@@ -1,13 +1,15 @@
 -- ==============================================================================
 -- Migration: 20261106000028_smvmch_permanent_immutable_geofence.sql
 -- Description: Permanent Immutable Institutional Geofence for SMVMCH
+-- Canonical Geofence ID: loc-smvmch-permanent-001 (UUID: c0000000-0000-0000-0000-000000000099)
 -- Canonical Coordinates: Latitude 11.9213856, Longitude 79.6282350
 -- Canonical Maps URL: https://maps.app.goo.gl/mscJ9XW8PCtCVoFj7
 -- Platform: InternPulse (SMVMCH / SMVEC)
 -- ==============================================================================
 
 -- 1. Ensure PostGIS Extension is available
-CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA extensions;
+SET search_path TO public, extensions;
 
 -- 2. Ensure schema columns exist on internship_locations
 DO $$
@@ -110,7 +112,7 @@ INSERT INTO internship_locations (
   created_at,
   updated_at
 ) VALUES (
-  'loc-smvmch-permanent-001',
+  'c0000000-0000-0000-0000-000000000099',
   'a0000000-0000-0000-0000-000000000002',
   'Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)',
   'Sri Manakula Vinayagar Medical College and Hospital',
@@ -149,7 +151,7 @@ ON CONFLICT (id) DO UPDATE SET
 CREATE OR REPLACE FUNCTION fn_protect_permanent_geofence_deletion()
 RETURNS TRIGGER AS $$
 BEGIN
-  IF OLD.is_permanent_institutional = TRUE OR OLD.id = 'loc-smvmch-permanent-001' THEN
+  IF OLD.is_permanent_institutional = TRUE OR OLD.id = 'c0000000-0000-0000-0000-000000000099' THEN
     RAISE EXCEPTION 'CANNOT_DELETE_PERMANENT_GEOFENCE: Permanent institutional geofence for Sri Manakula Vinayagar Medical College and Hospital (SMVMCH) cannot be deleted under any circumstances.';
   END IF;
   RETURN OLD;
@@ -166,7 +168,7 @@ EXECUTE FUNCTION fn_protect_permanent_geofence_deletion();
 CREATE OR REPLACE FUNCTION fn_protect_permanent_geofence_update()
 RETURNS TRIGGER AS $$
 BEGIN
-  IF OLD.is_permanent_institutional = TRUE OR OLD.id = 'loc-smvmch-permanent-001' THEN
+  IF OLD.is_permanent_institutional = TRUE OR OLD.id = 'c0000000-0000-0000-0000-000000000099' THEN
     -- Check if coordinates, identity, maps_url, or active status are altered
     IF ABS(NEW.latitude - 11.9213856) > 0.0000001 OR 
        ABS(NEW.longitude - 79.6282350) > 0.0000001 OR 
