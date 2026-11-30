@@ -8,3 +8,14 @@ coverage/
 !.env.example
 .gradle/
 android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+ios/Pods/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Flutter/ephemeral/

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx scripts/setup-tests.ts && vitest run"
+    "test": "tsx scripts/setup-tests.ts && vitest run",
+    "test:ci": "vitest run src/core/auth/__tests__/smvmchPermanentGeofence.test.ts src/core/auth/__tests__/phase27SmvmchGeofenceHardening.test.ts src/core/auth/__tests__/phase30AttendanceIntegration.test.ts src/core/auth/__tests__/phase31NotificationAndScheduler.test.ts src/core/auth/__tests__/phase31NotificationAndSchedulerReliability.test.ts src/core/auth/__tests__/phase41AuthAndRoleRouting.test.ts src/core/auth/__tests__/phase42StudentGeofenceAttendance.test.ts src/core/auth/__tests__/phase43SmvecInstitutionIdentity.test.ts src/core/auth/__tests__/phase44ProfileAccountManagement.test.ts src/core/auth/__tests__/productionAuth.test.ts src/core/auth/__tests__/productionNotificationSystem.test.ts src/core/auth/__tests__/rlsSecurityPolicies.test.ts src/core/auth/__tests__/rbacAuthorization.test.ts src/core/auth/__tests__/rolePermissions.test.ts src/core/auth/__tests__/securityPrivacyRemediation.test.ts src/core/infrastructure/__tests__/backupRestoreDrill.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
