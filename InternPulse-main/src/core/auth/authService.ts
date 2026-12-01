@@ -1,7 +1,7 @@
 import { AuthUser, RegisterStudentParams, InternshipSetupParams, AuthResponse, UserRole } from './authUser';
-import { COLLEGE_NAME, isDemoAccountAccessPermitted } from './demoAccounts';
-import { DEFAULT_INSTITUTIONS, DEFAULT_HODS } from '../../data/initialData';
-import { getSupabaseClient, createEphemeralSupabaseClient, isSupabaseConfigured, DbProfile } from '../../lib/supabase';
+import { COLLEGE_NAME, INSTITUTION_CODE } from './demoAccounts';
+import { DEFAULT_INSTITUTIONS, canonicalizeInstitutionId } from '../../data/initialData';
+import { getNeonClient, createEphemeralNeonClient, DbProfile } from '../../lib/neonClient';
 import { internshipRepository } from '../repository/internshipRepository';
 import { SecureStorage } from '../security/secureStorage';
 
@@ -11,6 +11,7 @@ export interface IAuthService {
   completeInternshipSetup(studentId: string, details: InternshipSetupParams): Promise<AuthResponse>;
   resetPassword(email: string): Promise<{ success: boolean; message: string }>;
   updatePassword(newPassword: string): Promise<{ success: boolean; message: string }>;
+  completeRequiredPasswordChange(newPassword: string): Promise<AuthResponse>;
   logout(): Promise<void>;
   getCurrentUser(): AuthUser | null;
   isAuthenticated(): boolean;
@@ -18,15 +19,6 @@ export interface IAuthService {
   restoreSession(): Promise<AuthUser | null>;
   initAuthListener(onStateChange?: (user: AuthUser | null) => void): () => void;
   provisionSupabaseAccount(email: string, password: string, role: UserRole, metadata: Partial<AuthUser>): Promise<AuthResponse>;
-}
-
-const PROVISIONED_ACCOUNTS_KEY = 'internpulse_provisioned_accounts_v1';
-
-interface ProvisionedLocalAccount {
-  email: string;
-  id: string;
-  password: string;
-  user: AuthUser;
 }
 
 class ProductionSupabaseAuthService implements IAuthService {
@@ -58,7 +50,7 @@ class ProductionSupabaseAuthService implements IAuthService {
    * Rejects expired, tampered, or unauthenticated states.
    */
   public async restoreSession(): Promise<AuthUser | null> {
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) {
       this.currentUser = null;
       return null;
@@ -67,15 +59,6 @@ class ProductionSupabaseAuthService implements IAuthService {
     try {
       const { data: sessionData, error: sessionError } = await client.auth.getSession();
       if (sessionError || !sessionData.session || !sessionData.session.user) {
-        // Offline / Dev session restoration fallback
-        if (isDemoAccountAccessPermitted()) {
-          const u = SecureStorage.getItem<AuthUser>('internpulse_dev_session');
-          if (u && u.isActive !== false) {
-            this.currentUser = u;
-            this.notifyAuthChange();
-            return this.currentUser;
-          }
-        }
         this.currentUser = null;
         return null;
       }
@@ -96,15 +79,6 @@ class ProductionSupabaseAuthService implements IAuthService {
       return this.currentUser;
     } catch (err) {
       console.warn('Error during session restoration:', err);
-      // Offline / Dev session restoration fallback on network failure
-      if (isDemoAccountAccessPermitted()) {
-        const u = SecureStorage.getItem<AuthUser>('internpulse_dev_session');
-        if (u && u.isActive !== false) {
-          this.currentUser = u;
-          this.notifyAuthChange();
-          return this.currentUser;
-        }
-      }
       this.currentUser = null;
       return null;
     } finally {
@@ -123,7 +97,7 @@ class ProductionSupabaseAuthService implements IAuthService {
       onStateChange(this.currentUser);
     }
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) {
       return () => {
         if (onStateChange) this.authListeners.delete(onStateChange);
@@ -136,18 +110,6 @@ class ProductionSupabaseAuthService implements IAuthService {
         SecureStorage.clearSensitiveData();
         this.notifyAuthChange();
       } else if (!session?.user) {
-        // In offline / dev mode, preserve local active session and do not invalidate on remote null event
-        if (isDemoAccountAccessPermitted() && this.currentUser) {
-          return;
-        }
-        if (isDemoAccountAccessPermitted()) {
-          const u = SecureStorage.getItem<AuthUser>('internpulse_dev_session');
-          if (u && u.isActive !== false) {
-            this.currentUser = u;
-            this.notifyAuthChange();
-            return;
-          }
-        }
         this.currentUser = null;
         this.notifyAuthChange();
       } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
@@ -176,7 +138,7 @@ class ProductionSupabaseAuthService implements IAuthService {
    * Eliminates role inference from emails, usernames, or client assertions.
    */
   private async fetchAuthoritativeProfile(userId: string, email: string): Promise<AuthUser | null> {
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) return null;
 
     const queryEmail = email.trim().toLowerCase();
@@ -195,14 +157,14 @@ class ProductionSupabaseAuthService implements IAuthService {
         if (!p.role || !VALID_ROLES.includes(p.role as UserRole)) {
           return null;
         }
-        const deptCode = (p.department_code || 'CSEBS').toUpperCase();
+        const deptCode = (p.department_code || 'UNASSIGNED').toUpperCase();
         const role = p.role as UserRole;
-        const instId = p.institution_id || 'a0000000-0000-0000-0000-000000000001';
+        const instId = canonicalizeInstitutionId(p.institution_id);
 
         const defaultInst = DEFAULT_INSTITUTIONS.find(i => i.id === instId);
         const collegeName = defaultInst ? defaultInst.name : COLLEGE_NAME;
-        const instCode = defaultInst ? defaultInst.code : 'SMVEC';
-        const instDomain = defaultInst ? defaultInst.domain : 'smvec.ac.in';
+        const instCode = defaultInst ? defaultInst.code : INSTITUTION_CODE;
+        const instDomain = defaultInst ? defaultInst.domain : 'smvmch.ac.in';
 
         return {
           id: p.id || userId,
@@ -211,7 +173,7 @@ class ProductionSupabaseAuthService implements IAuthService {
           name: p.full_name,
           email: p.email,
           role: role,
-          dept: `${deptCode} Department`,
+          dept: deptCode === 'UNASSIGNED' ? 'Unassigned Department' : `${deptCode} Department`,
           departmentCode: deptCode,
           institutionId: instId,
           institutionCode: instCode,
@@ -220,6 +182,7 @@ class ProductionSupabaseAuthService implements IAuthService {
           institutionalSettings: defaultInst?.institutionalSettings,
           phone: p.phone || undefined,
           college: collegeName,
+          mustChangePassword: Boolean(p.must_change_password),
           isActive: p.is_active ?? true,
           setupComplete: true,
         };
@@ -236,7 +199,7 @@ class ProductionSupabaseAuthService implements IAuthService {
 
       if (hodData && hodData.length > 0) {
         const h = hodData[0];
-        const dept = (h.department_code || 'CSEBS').toUpperCase();
+        const dept = (h.department_code || 'ADMIN').toUpperCase();
         return {
           id: h.id || userId,
           name: h.full_name || h.email,
@@ -244,8 +207,11 @@ class ProductionSupabaseAuthService implements IAuthService {
           role: 'hod',
           dept: `${dept} Department`,
           departmentCode: dept,
+          institutionId: canonicalizeInstitutionId(h.institution_id),
+          institutionCode: INSTITUTION_CODE,
           college: COLLEGE_NAME,
           phone: h.phone,
+          mustChangePassword: Boolean(h.must_change_password),
           isActive: true,
           setupComplete: true,
         };
@@ -260,7 +226,7 @@ class ProductionSupabaseAuthService implements IAuthService {
 
       if (mentorData && mentorData.length > 0) {
         const m = mentorData[0];
-        const dept = (m.department_code || 'CSEBS').toUpperCase();
+        const dept = (m.department_code || 'UNASSIGNED').toUpperCase();
         return {
           id: m.mentor_id || m.id || userId,
           name: m.name,
@@ -268,6 +234,8 @@ class ProductionSupabaseAuthService implements IAuthService {
           role: 'mentor',
           dept: `${dept} Department`,
           departmentCode: dept,
+          institutionId: canonicalizeInstitutionId(m.institution_id),
+          institutionCode: INSTITUTION_CODE,
           college: COLLEGE_NAME,
           phone: m.phone,
           isActive: true,
@@ -284,7 +252,7 @@ class ProductionSupabaseAuthService implements IAuthService {
 
       if (studentData && studentData.length > 0) {
         const st = studentData[0];
-        const dept = (st.department_code || 'CSEBS').toUpperCase();
+        const dept = (st.department_code || 'UNASSIGNED').toUpperCase();
         return {
           id: st.student_id || st.id || userId,
           studentId: st.student_id || st.id,
@@ -294,6 +262,8 @@ class ProductionSupabaseAuthService implements IAuthService {
           role: 'student',
           dept: `${dept} Department`,
           departmentCode: dept,
+          institutionId: canonicalizeInstitutionId(st.institution_id),
+          institutionCode: INSTITUTION_CODE,
           year: st.academic_year || '3rd Year',
           college: COLLEGE_NAME,
           company: st.company,
@@ -309,90 +279,14 @@ class ProductionSupabaseAuthService implements IAuthService {
     return null;
   }
 
-  private getProvisionedLocalAccounts(): ProvisionedLocalAccount[] {
-    try {
-      const stored = SecureStorage.getItem<ProvisionedLocalAccount[]>(PROVISIONED_ACCOUNTS_KEY);
-      return Array.isArray(stored) ? stored : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private saveProvisionedLocalAccount(account: ProvisionedLocalAccount): void {
-    const existing = this.getProvisionedLocalAccounts().filter(
-      a => a.email.toLowerCase() !== account.email.toLowerCase()
-    );
-    existing.unshift(account);
-    SecureStorage.setItem(PROVISIONED_ACCOUNTS_KEY, existing);
-  }
-
-  private findProvisionedAccount(emailOrId: string): ProvisionedLocalAccount | null {
-    const q = emailOrId.trim().toLowerCase();
-    return this.getProvisionedLocalAccounts().find(
-      a => a.email.toLowerCase() === q || a.id.toLowerCase() === q
-    ) || null;
-  }
-
-  private getLocalDemoProfile(emailOrId: string): AuthUser | null {
-    const q = emailOrId.trim().toLowerCase();
-
-    // Keep only the single HOD login for local/offline bootstrap so HOD can add teachers and students
-    if (q === 'hod' || q === 'hod.csebs@smvec.ac.in') {
-      const primaryHod = DEFAULT_HODS[0];
-      if (primaryHod) {
-        return {
-          id: primaryHod.hodId,
-          name: primaryHod.name,
-          email: primaryHod.email,
-          role: 'hod',
-          dept: `${primaryHod.departmentCode} Department`,
-          departmentCode: primaryHod.departmentCode,
-          institutionId: primaryHod.institutionId,
-          institutionCode: primaryHod.institutionCode,
-          college: COLLEGE_NAME,
-          phone: primaryHod.phone,
-          isActive: true,
-          setupComplete: true,
-        };
-      }
-    }
-
-    // Check HODs
-    const hod = DEFAULT_HODS.find(h =>
-      h.email.toLowerCase() === q ||
-      h.hodId.toLowerCase() === q ||
-      (h.id && h.id.toLowerCase() === q)
-    );
-    if (hod) {
-      const dept = (hod.departmentCode || 'CSEBS').toUpperCase();
-      return {
-        id: hod.hodId || hod.id || 'HOD_CSEBS',
-        name: hod.name,
-        email: hod.email,
-        role: 'hod',
-        dept: `${dept} Department`,
-        departmentCode: dept,
-        institutionId: hod.institutionId || 'a0000000-0000-0000-0000-000000000002',
-        institutionCode: hod.institutionCode || 'SMVMCH',
-        college: COLLEGE_NAME,
-        phone: hod.phone,
-        isActive: true,
-        setupComplete: true,
-      };
-    }
-
-    return null;
-  }
-
   /**
    * Production Login:
    * Strictly verifies credentials against Supabase Auth.
-   * Completely eliminates simulated authentication and unauthenticated table fallback bypasses.
+   * Completely eliminates simulated authentication, hardcoded demo credentials, and offline bypasses.
    * Validates account status (`is_active`).
-   * Ensures authentication failures cannot create application sessions.
    */
   public async login(emailOrId: string, password: string): Promise<AuthResponse> {
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     const query = emailOrId.trim();
 
     if (!client) {
@@ -413,30 +307,18 @@ class ProductionSupabaseAuthService implements IAuthService {
 
     let targetEmail = query;
 
-    // If identifier is an ID (e.g. 23CSEBS001, MENTOR_CSEBS_01, HOD_CSEBS_01), resolve the email
+    // Resolve registration / mentor ID to email via database lookup
     if (!query.includes('@')) {
-      const provisionedMatch = this.findProvisionedAccount(query);
-      if (provisionedMatch?.email) {
-        targetEmail = provisionedMatch.email;
-      } else if (isDemoAccountAccessPermitted()) {
-        const demo = this.getLocalDemoProfile(query);
-        if (demo && demo.email) {
-          targetEmail = demo.email;
-        }
-      }
-
-      if (targetEmail === query) {
-        try {
-          const { data: prof } = await client
-            .from('profiles')
-            .select('email')
-            .or(`student_id.ilike.${query},mentor_id.ilike.${query}`)
-            .limit(1);
+      try {
+        const { data: prof } = await client
+          .from('profiles')
+          .select('email')
+          .or(`student_id.ilike.${query},mentor_id.ilike.${query}`)
+          .limit(1);
 
         if (prof && prof.length > 0 && prof[0].email) {
           targetEmail = prof[0].email;
         } else {
-          // Check legacy tables for ID lookup
           const { data: st } = await client
             .from('students')
             .select('email')
@@ -460,7 +342,6 @@ class ProductionSupabaseAuthService implements IAuthService {
         console.warn('Identifier to email resolution note:', e);
       }
     }
-  }
 
     // 1. Authenticate strictly with Supabase Auth
     let authData: any = null;
@@ -477,73 +358,7 @@ class ProductionSupabaseAuthService implements IAuthService {
       authError = networkErr;
     }
 
-    // Offline / Dev Fallback: If cloud Supabase fails DNS resolution or network throws "Failed to fetch"
-    const isFetchFailure = authError && (
-      authError.message === 'Failed to fetch' ||
-      authError.message?.toLowerCase().includes('failed to fetch') ||
-      authError.message?.toLowerCase().includes('fetch failed') ||
-      authError.message?.toLowerCase().includes('network') ||
-      authError.message?.toLowerCase().includes('enotfound') ||
-      authError.message?.toLowerCase().includes('getaddrinfo') ||
-      authError.status === 0
-    );
-
-    if (isFetchFailure && isDemoAccountAccessPermitted()) {
-      // Check HOD-provisioned local accounts first with exact password verification
-      const provisioned = this.findProvisionedAccount(emailOrId) || this.findProvisionedAccount(targetEmail);
-      if (provisioned) {
-        if (provisioned.password === password) {
-          this.currentUser = provisioned.user;
-          SecureStorage.setItem('internpulse_dev_session', provisioned.user);
-          this.notifyAuthChange();
-          return {
-            success: true,
-            user: provisioned.user,
-          };
-        } else {
-          return {
-            success: false,
-            message: 'Invalid password for this account.',
-          };
-        }
-      }
-
-      const demoUser = this.getLocalDemoProfile(emailOrId) || this.getLocalDemoProfile(targetEmail);
-      if (demoUser) {
-        // Accept password123, any case-insensitive demo password, or passwords >= 6 chars in offline dev mode
-        const pLower = password.toLowerCase();
-        if (password === 'password123' || pLower.includes('demo') || pLower.includes('password') || password.length >= 6) {
-          this.currentUser = demoUser;
-          // Minimize cached profile: store essential identity attributes only
-          SecureStorage.setItem('internpulse_dev_session', {
-            id: demoUser.id,
-            studentId: demoUser.studentId,
-            name: demoUser.name,
-            email: demoUser.email,
-            role: demoUser.role,
-            departmentCode: demoUser.departmentCode,
-            institutionId: demoUser.institutionId,
-            institutionCode: demoUser.institutionCode,
-            dept: demoUser.dept,
-            college: demoUser.college,
-            mentorId: demoUser.mentorId,
-            isActive: demoUser.isActive,
-          });
-          this.notifyAuthChange();
-          return {
-            success: true,
-            user: demoUser,
-          };
-        } else {
-          return {
-            success: false,
-            message: 'Invalid password. (Local offline demo accounts require password: password123)',
-          };
-        }
-      }
-    }
-
-    // 2. Reject failure: DO NOT fallback to unauthenticated bypass or grant fake sessions!
+    // 2. Reject failure: DO NOT fallback to unauthenticated bypass or hardcoded demo passwords!
     if (authError || !authData?.session || !authData?.user) {
       this.currentUser = null;
       this.notifyAuthChange();
@@ -564,6 +379,11 @@ class ProductionSupabaseAuthService implements IAuthService {
         success: false,
         message: 'No institutional profile found for this account. Please contact the Head of Department.',
       };
+    }
+
+    // Propagate user_metadata.mustChangePassword if profile flag wasn't populated yet
+    if (!userProfile.mustChangePassword && authData.user.user_metadata?.mustChangePassword === true) {
+      userProfile.mustChangePassword = true;
     }
 
     // 4. Validate account status (Requirement 10)
@@ -594,7 +414,7 @@ class ProductionSupabaseAuthService implements IAuthService {
    * Prevents unauthorized role escalation during registration.
    */
   public async registerStudent(params: RegisterStudentParams): Promise<AuthResponse> {
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) {
       return {
         success: false,
@@ -604,8 +424,8 @@ class ProductionSupabaseAuthService implements IAuthService {
 
     const email = params.email.trim().toLowerCase();
     const studentId = params.studentId.trim().toUpperCase();
-    const instId = params.institutionId || 'a0000000-0000-0000-0000-000000000001';
-    const instCode = params.institutionCode || 'SMVEC';
+    const instId = canonicalizeInstitutionId(params.institutionId);
+    const instCode = params.institutionCode || INSTITUTION_CODE;
     const defaultInst = DEFAULT_INSTITUTIONS.find(i => i.id === instId || i.code === instCode);
     const collegeName = defaultInst ? defaultInst.name : COLLEGE_NAME;
 
@@ -740,8 +560,8 @@ class ProductionSupabaseAuthService implements IAuthService {
       email: updatedUser.email,
       academicYear: updatedUser.year || '3rd Year',
       year: updatedUser.year || '3rd Year',
-      departmentCode: updatedUser.departmentCode || 'CSEBS',
-      dept: updatedUser.departmentCode || 'CSEBS',
+      departmentCode: updatedUser.departmentCode || 'UNASSIGNED',
+      dept: updatedUser.departmentCode || 'UNASSIGNED',
       company: updatedUser.company || 'Not Assigned',
       mentorId: updatedUser.mentorId || '',
       mentor: 'Unassigned',
@@ -753,7 +573,7 @@ class ProductionSupabaseAuthService implements IAuthService {
       time: 'Just now',
     });
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.auth.updateUser({
@@ -778,7 +598,7 @@ class ProductionSupabaseAuthService implements IAuthService {
    * Password reset request via Supabase Auth
    */
   public async resetPassword(email: string): Promise<{ success: boolean; message: string }> {
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) {
       return { success: false, message: 'Supabase client is not initialized.' };
     }
@@ -802,7 +622,7 @@ class ProductionSupabaseAuthService implements IAuthService {
    * Password update (e.g. after receiving reset link or inside account settings)
    */
   public async updatePassword(newPassword: string): Promise<{ success: boolean; message: string }> {
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) {
       return { success: false, message: 'Supabase client is not initialized.' };
     }
@@ -826,9 +646,52 @@ class ProductionSupabaseAuthService implements IAuthService {
   }
 
   /**
-   * Provision account into Supabase Auth with database profile.
-   * Also stores local credential entry in dev/offline mode so HOD-created
-   * mentors and students can sign in immediately without losing HOD session.
+   * Enforced first-login password rotation for temporary provisioned credentials.
+   */
+  public async completeRequiredPasswordChange(newPassword: string): Promise<AuthResponse> {
+    const client = getNeonClient();
+    if (!client || !this.currentUser) {
+      return { success: false, message: 'Active authenticated session required.' };
+    }
+
+    if (!newPassword || newPassword.length < 8) {
+      return { success: false, message: 'Password must be at least 8 characters long.' };
+    }
+
+    const { error } = await client.auth.updateUser({
+      password: newPassword,
+      data: { mustChangePassword: false },
+    });
+
+    if (error) {
+      return { success: false, message: error.message };
+    }
+
+    try {
+      await client.rpc('complete_initial_password_change');
+    } catch {
+      // Fallback to direct self-profile update if RPC is not deployed yet
+      await client
+        .from('profiles')
+        .update({ must_change_password: false })
+        .eq('id', this.currentUser.id);
+    }
+
+    this.currentUser = {
+      ...this.currentUser,
+      mustChangePassword: false,
+    };
+    this.notifyAuthChange();
+
+    return {
+      success: true,
+      user: this.currentUser,
+      message: 'Permanent password configured successfully.',
+    };
+  }
+
+  /**
+   * Provision account into Supabase Auth with authoritative database profile.
    */
   public async provisionSupabaseAccount(
     email: string,
@@ -838,8 +701,9 @@ class ProductionSupabaseAuthService implements IAuthService {
   ): Promise<AuthResponse> {
     const cleanEmail = email.trim().toLowerCase();
     const targetRole: UserRole = role === 'admin' ? 'hod' : role;
-    const deptCode = (metadata.departmentCode || 'CSEBS').toUpperCase();
+    const deptCode = (metadata.departmentCode || 'UNASSIGNED').toUpperCase();
     const accountId = metadata.studentId || metadata.mentorId || metadata.id || cleanEmail;
+    const requirePasswordChange = metadata.mustChangePassword ?? true;
 
     const provisionedUser: AuthUser = {
       id: accountId,
@@ -854,32 +718,24 @@ class ProductionSupabaseAuthService implements IAuthService {
       phone: metadata.phone,
       company: metadata.company,
       internshipRole: metadata.internshipRole,
+      institutionId: canonicalizeInstitutionId(metadata.institutionId),
+      institutionCode: metadata.institutionCode || INSTITUTION_CODE,
       college: COLLEGE_NAME,
+      mustChangePassword: requirePasswordChange,
       isActive: true,
       setupComplete: true,
     };
 
-    // Persist locally for offline/dev testing
-    if (isDemoAccountAccessPermitted()) {
-      this.saveProvisionedLocalAccount({
-        email: cleanEmail,
-        id: accountId,
-        password,
-        user: provisionedUser,
-      });
-    }
-
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) {
       return {
-        success: true,
-        user: provisionedUser,
-        message: `Login credentials created for ${cleanEmail}.`,
+        success: false,
+        message: 'Supabase connection is required to provision institutional accounts.',
       };
     }
 
     try {
-      const authClient = createEphemeralSupabaseClient() || client;
+      const authClient = createEphemeralNeonClient() || client;
       const { data, error } = await authClient.auth.signUp({
         email: cleanEmail,
         password: password,
@@ -890,27 +746,21 @@ class ProductionSupabaseAuthService implements IAuthService {
             departmentCode: deptCode,
             studentId: metadata.studentId,
             mentorId: metadata.mentorId,
-            institutionId: metadata.institutionId,
+            institutionId: provisionedUser.institutionId,
+            institutionCode: provisionedUser.institutionCode,
+            mustChangePassword: requirePasswordChange,
             ...metadata,
           },
         },
       });
 
       if (error || !data.user) {
-        // If network unreachable in dev mode, local credential was already saved
-        if (isDemoAccountAccessPermitted()) {
-          return {
-            success: true,
-            user: provisionedUser,
-            message: `Local login credentials created for ${cleanEmail}.`,
-          };
-        }
         return { success: false, message: error?.message || 'Provisioning failed' };
       }
 
       // Resolve authoritative department_id & institution_id from Supabase so RLS policies match immediately
       let resolvedDeptId: string | null = null;
-      let resolvedInstId: string | null = metadata.institutionId || null;
+      let resolvedInstId: string | null = provisionedUser.institutionId || null;
       try {
         const { data: deptRow } = await client
           .from('departments')
@@ -939,7 +789,7 @@ class ProductionSupabaseAuthService implements IAuthService {
         // Non-fatal fallback
       }
 
-      // Insert/upsert into `profiles` using the authenticated HOD client (or provisioning client) and verify no error
+      // Insert/upsert into `profiles` using the authenticated HOD client
       const profilePayload: Record<string, any> = {
         id: data.user.id,
         role: targetRole,
@@ -951,6 +801,7 @@ class ProductionSupabaseAuthService implements IAuthService {
         student_id: metadata.studentId || null,
         mentor_id: metadata.mentorId || null,
         institution_id: resolvedInstId,
+        must_change_password: requirePasswordChange,
         is_active: true,
       };
       const { error: profileUpsertErr } = await client
@@ -988,16 +839,9 @@ class ProductionSupabaseAuthService implements IAuthService {
       return {
         success: true,
         user: { ...provisionedUser, id: data.user.id },
-        message: `Account for ${cleanEmail} created in Supabase Auth!`,
+        message: `Account for ${cleanEmail} created in Supabase Auth! Temporary password change will be required on first login.`,
       };
     } catch (err: any) {
-      if (isDemoAccountAccessPermitted()) {
-        return {
-          success: true,
-          user: provisionedUser,
-          message: `Local login credentials created for ${cleanEmail}.`,
-        };
-      }
       return { success: false, message: err?.message || 'Provisioning failed' };
     }
   }
@@ -1007,7 +851,7 @@ class ProductionSupabaseAuthService implements IAuthService {
    * Revokes Supabase Auth session token, clears internal state, and notifies listeners.
    */
   public async logout(): Promise<void> {
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.auth.signOut();

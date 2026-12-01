@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Institutional color palette derived from the official SMVEC/InternPulse logo
+/// Institutional color palette derived from the official SMVMCH/InternPulse logo
 /// Primary Blue: #3A4482 | Accent Gold: #DBA328
 class PulseColors {
   PulseColors._();

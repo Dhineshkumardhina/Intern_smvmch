@@ -26,3 +26,54 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes internpulse-ring {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
+@keyframes internpulse-logo-float {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes internpulse-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-internpulse-ring {
+  animation: internpulse-ring 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-internpulse-logo {
+  animation: internpulse-logo-float 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-internpulse-shimmer {
+  animation: internpulse-shimmer 1.25s ease-in-out infinite;
+}

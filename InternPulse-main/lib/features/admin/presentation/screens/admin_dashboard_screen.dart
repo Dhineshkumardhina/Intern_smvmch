@@ -1,21 +1,83 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
-import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/auth/neon_auth_service.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/update_banner.dart';
 
-class AdminDashboardScreen extends StatelessWidget {
+class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
+
+  @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  int _studentCount = 0;
+  int _mentorCount = 0;
+  int _departmentCount = 0;
+  int _attendanceRate = 0;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMetrics();
+  }
+
+  Future<void> _loadMetrics() async {
+    try {
+      final client = NeonAuthService().client;
+      if (client == null) return;
+
+      final results = await Future.wait([
+        client.from('students').select('id, status'),
+        client.from('mentors').select('id'),
+        client.from('departments').select('id, status').eq('status', 'active'),
+        client.from('attendance_sessions').select('status'),
+      ]);
+
+      final students = results[0] as List<dynamic>;
+      final mentors = results[1] as List<dynamic>;
+      final depts = results[2] as List<dynamic>;
+      final sessions = results[3] as List<dynamic>;
+
+      int rate = 0;
+      if (sessions.isNotEmpty) {
+        final present = sessions
+            .where((s) =>
+                (s['status'] ?? '').toString().toLowerCase() == 'present')
+            .length;
+        rate = ((present * 100) / sessions.length).round();
+      }
+
+      if (mounted) {
+        setState(() {
+          _studentCount = students.length;
+          _mentorCount = mentors.length;
+          _departmentCount = depts.length;
+          _attendanceRate = rate;
+          _loaded = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loaded = true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PulseColors.background,
       appBar: AppBar(
-        title: const Text('Admin Console • SMVEC'),
+        title: const Text('Admin Console • SMVMCH'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh',
+            onPressed: _loadMetrics,
+          ),
           IconButton(
             icon: const Icon(Icons.logout_rounded),
             tooltip: 'Logout',
@@ -41,7 +103,7 @@ class AdminDashboardScreen extends StatelessWidget {
                 ),
               );
               if (confirm == true) {
-                await SupabaseAuthService().signOut();
+                await NeonAuthService().signOut();
                 if (context.mounted) {
                   context.go(AppRoutes.login);
                 }
@@ -57,7 +119,7 @@ class AdminDashboardScreen extends StatelessWidget {
           children: [
             const AppUpdateBanner(),
             const Text(
-              'Institution Monitoring (SMVEC)',
+              'Institution Monitoring (SMVMCH)',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 16),
@@ -67,34 +129,36 @@ class AdminDashboardScreen extends StatelessWidget {
                 final isCompact = constraints.maxWidth < 360;
                 return GridView.count(
                   crossAxisCount: isWide ? 4 : 2,
-                  childAspectRatio: isWide ? 1.25 : (isCompact ? 1.15 : 1.35),
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
+                  childAspectRatio: isWide ? 1.25 : (isCompact ? 1.48 : 1.65),
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   children: [
                     PulseStatCard(
                       title: 'Total Enrolled Interns',
-                      value: '420',
+                      value: '$_studentCount',
                       icon: Icons.school_outlined,
                       onTap: () => context.push(AppRoutes.adminStudents),
                     ),
                     PulseStatCard(
                       title: 'Faculty Mentors',
-                      value: '36',
+                      value: '$_mentorCount',
                       icon: Icons.supervisor_account_outlined,
                       onTap: () =>
                           context.push(AppRoutes.adminMentorAssignment),
                     ),
-                    const PulseStatCard(
+                    PulseStatCard(
                       title: 'Departments Active',
-                      value: '9 Depts',
+                      value: '$_departmentCount Depts',
                       icon: Icons.account_tree_outlined,
                       iconColor: PulseColors.secondary,
                     ),
-                    const PulseStatCard(
-                      title: 'Overall Placement Rate',
-                      value: '94.2%',
+                    PulseStatCard(
+                      title: 'Attendance Compliance',
+                      value: _loaded && _studentCount > 0
+                          ? '$_attendanceRate%'
+                          : '--',
                       icon: Icons.trending_up_rounded,
                       iconColor: PulseColors.success,
                     ),

@@ -17,7 +17,7 @@ import {
   GeolocationVerificationEngine,
   geolocationVerificationEngine,
 } from './geolocationVerificationEngine';
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 import { AuthUser } from '../auth/authUser';
 import { AuthorizationPolicy } from '../auth/rbac/authorizationPolicy';
 
@@ -85,7 +85,7 @@ export class GeolocationVerificationRepository {
     this.inMemoryRecords.push(newRecord);
 
     // Optional Supabase cloud synchronization
-    const supabase = getSupabaseClient();
+    const supabase = getNeonClient();
     if (supabase) {
       try {
         await supabase.from('location_verifications').insert({

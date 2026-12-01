@@ -413,15 +413,11 @@ export class CsvImportValidator {
   }
 
   /**
-   * Generates a pre-filled sample CSV template customized for the mentor's department.
+   * Generates a clean CSV template header customized for the SMVMCH department.
    */
-  public static generateSampleCsv(departmentCode: string): string {
-    const dept = (departmentCode || 'CSEBS').toUpperCase();
+  public static generateSampleCsv(_departmentCode: string): string {
     return [
-      'Register Number,Student Name,Email,Phone,Department,Academic Year,Host Company,Role,Account Status',
-      `23${dept}101,Aakash Raman,23${dept.toLowerCase()}101@college.edu,+91 98401 11223,${dept},3rd Year,Tata Consultancy Services,Software Engineer Intern,active`,
-      `23${dept}102,Bhavani Selvam,23${dept.toLowerCase()}102@college.edu,+91 98401 22334,${dept},3rd Year,Zoho Corporation,Cloud Operations Intern,active`,
-      `23${dept}103,Chandran Nathan,23${dept.toLowerCase()}103@college.edu,+91 98401 33445,${dept},4th Year,Cognizant Technology Solutions,QA Analyst Intern,active`,
+      'Register Number,Student Name,Email,Phone,Department,Academic Year,Host Organization,Role,Account Status',
     ].join('\n');
   }
 }

@@ -89,7 +89,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       const report = {
         studentId: studentData.studentId,
         studentName: studentData.studentName,
-        departmentCode: studentData.departmentCode || studentData.dept || 'SMVEC',
+        departmentCode: studentData.departmentCode || studentData.dept || 'UNASSIGNED',
         locationPermission: locPerm,
         gpsEnabled: locPerm !== 'denied',
         backgroundLocation: locPerm,
@@ -401,7 +401,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <textarea
                 value={work}
                 onChange={(e) => setWork(e.target.value)}
-                placeholder="Describe milestones achieved, tickets resolved, modules tested, or meetings attended..."
+                placeholder="Describe clinical duties, ward rounds, procedures observed, or supervisor feedback..."
                 rows={4}
                 className="w-full p-3 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-[#3A4482] transition-all text-neutral-800 placeholder-neutral-400"
                 required
@@ -446,7 +446,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 type="text"
                 value={blocker}
                 onChange={(e) => setBlocker(e.target.value)}
-                placeholder="e.g. Awaiting repository permissions, CAD license renewal, server access..."
+                placeholder="e.g. Awaiting ward posting schedule, supervisor verification..."
                 className="w-full p-2.5 text-sm rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-700/20 focus:border-[#3A4482] transition-all text-neutral-800 placeholder-neutral-400"
               />
             </div>

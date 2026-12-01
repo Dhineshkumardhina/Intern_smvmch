@@ -164,8 +164,8 @@ export class AttendanceReportingEngine {
     const lines: string[] = [];
     // Header block: Dynamically derive tenant organization name from report title to prevent cross-tenant header leakage
     let orgName = reportTitle.split(' - ')[0] || 'InternPulse Platform';
-    if (orgName.includes('SMVEC')) {
-      orgName = 'Sri Manakula Vinayagar Engineering College (SMVEC)';
+    if (orgName.includes('SMVMCH') || orgName.includes('SMVEC')) {
+      orgName = 'Sri Manakula Vinayagar Medical College & Hospital (SMVMCH)';
     }
     lines.push(`# ${orgName}`);
     lines.push(`# ${reportTitle}`);
@@ -210,9 +210,9 @@ export class AttendanceReportingEngine {
     // Construct high-fidelity institutional printable representation
     const pdfLines: string[] = [];
     pdfLines.push('================================================================================');
-    pdfLines.push('          SRI MANAKULA VINAYAGAR ENGINEERING COLLEGE (AUTONOMOUS)');
-    pdfLines.push('                Madagadipet, Puducherry - 605 107, India');
-    pdfLines.push('              DEPARTMENT OF TRAINING, PLACEMENT & INTERNSHIPS');
+    pdfLines.push('          SRI MANAKULA VINAYAGAR MEDICAL COLLEGE & HOSPITAL');
+    pdfLines.push('            Kalitheerthalkuppam, Puducherry - 605 107, India');
+    pdfLines.push('              CLINICAL TRAINING & INTERNSHIP CELL (SMVMCH)');
     pdfLines.push('================================================================================');
     pdfLines.push('');
     pdfLines.push(`DOCUMENT: ${reportTitle.toUpperCase()}`);

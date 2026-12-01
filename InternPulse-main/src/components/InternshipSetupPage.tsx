@@ -87,7 +87,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
               className="mx-auto" 
             />
           </div>
-          <p className="text-xs text-[#57657A] font-medium mt-1">Sri Manakula Vinayagar Engineering College (SMVEC)</p>
+          <p className="text-xs text-[#57657A] font-medium mt-1">Sri Manakula Vinayagar Medical College &amp; Hospital (SMVMCH)</p>
         </div>
 
         {/* Step Indicator */}
@@ -143,7 +143,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                   type="text"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="e.g. Amazon Web Services, Qualcomm, Zoho, L&T..."
+                  placeholder="e.g. SMVMCH Teaching Hospital, Community Health Centre..."
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                   required
                 />
@@ -164,7 +164,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
                   type="text"
                   value={internshipRole}
                   onChange={(e) => setInternshipRole(e.target.value)}
-                  placeholder="e.g. Full Stack Developer Intern, RF Design Trainee..."
+                  placeholder="e.g. CRRI Intern, Clinical Posting Trainee..."
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                   required
                 />
@@ -214,7 +214,7 @@ export const InternshipSetupPage: React.FC<InternshipSetupPageProps> = ({
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Briefly outline your primary project objectives, tools/tech stack, and mentor guidelines..."
+                placeholder="Briefly outline your clinical posting objectives, ward duties, and mentor guidelines..."
                 rows={3}
                 className="w-full p-3 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
               />

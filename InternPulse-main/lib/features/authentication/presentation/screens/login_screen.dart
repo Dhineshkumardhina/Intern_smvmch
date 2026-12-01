@@ -6,6 +6,7 @@ import '../../../../core/auth/auth_provider.dart';
 import '../../../../core/auth/auth_state.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../models/user_role.dart';
+import '../../../../shared/widgets/force_password_change_dialog.dart';
 import '../../../../shared/widgets/update_banner.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -50,6 +51,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (success) {
       final user = ref.read(authProvider.notifier).currentUser;
       if (user != null) {
+        final ok = await ForcePasswordChangeDialog.enforceIfRequired(context);
+        if (!mounted || !ok) return;
         final targetRoute = AppRoutes.getInitialRouteForRole(user.role);
         context.go(targetRoute);
       }
@@ -103,7 +106,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Sri Manakula Vinayagar Engineering College',
+                    'Sri Manakula Vinayagar Medical College & Hospital',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -188,8 +191,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             controller: _identifierController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: const InputDecoration(
-                              labelText: 'Email / Student Register Number',
-                              hintText: 'e.g. 23CSEBS001 or name@smvec.ac.in',
+                              labelText: 'Email / Intern Register Number',
+                              hintText: 'e.g. name@smvmch.ac.in or Intern ID',
                               prefixIcon: Icon(Icons.person_outline_rounded),
                             ),
                             validator: (value) {
@@ -261,31 +264,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   )
                                 : const Text('Sign In to InternPulse'),
                           ),
-                          const SizedBox(height: 16),
-
-                          // Student Onboarding link
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text(
-                                "New student intern? ",
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: PulseColors.onSurfaceVariant),
-                              ),
-                              GestureDetector(
-                                onTap: () => context.push(AppRoutes.register),
-                                child: const Text(
-                                  "Register here",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: PulseColors.primary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
                         ],
                       ),
                     ),
@@ -308,7 +286,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Authenticated via SMVEC Centralized Supabase PostgreSQL. Role & permissions are authoritatively derived.',
+                            'Student and mentor credentials are registered directly by your Head of Department (HOD).',
                             style: TextStyle(
                               fontSize: 11,
                               color: PulseColors.onSurfaceVariant,

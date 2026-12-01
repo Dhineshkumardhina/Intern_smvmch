@@ -1,20 +1,20 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../core/auth/supabase_auth_service.dart';
+import '../core/network/neon_api_client.dart';
+import '../core/auth/neon_auth_service.dart';
 import '../core/geolocation/geolocation_types.dart';
 import '../core/network/network_retry.dart';
 import '../models/location_verification_model.dart';
 import 'verification_repository.dart';
 
-class SupabaseVerificationRepository implements VerificationRepository {
-  final SupabaseClient? _client;
+class NeonVerificationRepository implements VerificationRepository {
+  final NeonApiClient? _client;
 
-  SupabaseVerificationRepository([SupabaseClient? client])
-      : _client = client ?? SupabaseAuthService().client;
+  NeonVerificationRepository([NeonApiClient? client])
+      : _client = client ?? NeonAuthService().client;
 
-  SupabaseClient get _ensureClient {
-    final c = _client ?? SupabaseAuthService().client;
+  NeonApiClient get _ensureClient {
+    final c = _client ?? NeonAuthService().client;
     if (c == null) {
       throw const ServerException(
           'Backend database connection is not available.');
@@ -210,7 +210,7 @@ class SupabaseVerificationRepository implements VerificationRepository {
                   LocationVerificationModel.fromMap(item, item['id'] ?? ''))
               .toList());
     } catch (e) {
-      debugPrint('[SupabaseVerificationRepository] Stream fallback note: $e');
+      debugPrint('[NeonVerificationRepository] Stream fallback note: $e');
       return Stream.fromFuture(getVerificationHistory(studentId));
     }
   }

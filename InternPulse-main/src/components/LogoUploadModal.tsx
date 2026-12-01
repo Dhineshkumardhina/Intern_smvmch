@@ -140,7 +140,7 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
             </div>
             <div className="ml-3 text-left">
               <div className="font-bold text-sm text-[#1A1B22]">InternPulse</div>
-              <div className="text-[10px] text-[#57657A]">Sri Manakula Vinayagar Engineering College</div>
+              <div className="text-[10px] text-[#57657A]">Sri Manakula Vinayagar Medical College &amp; Hospital</div>
             </div>
           </div>
         </div>
@@ -185,7 +185,7 @@ export const LogoUploadModal: React.FC<LogoUploadModalProps> = ({ isOpen, onClos
                 type="url"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="https://example.com/college-logo.png"
+                placeholder="https://smvmch.ac.in/logo.png"
                 className="flex-1 px-3 py-2 rounded-xl border border-neutral-200 text-xs bg-[#FBF8FF] focus:outline-none focus:border-[#24389C]"
               />
               <button

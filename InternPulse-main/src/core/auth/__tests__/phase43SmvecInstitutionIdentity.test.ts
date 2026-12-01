@@ -85,13 +85,21 @@ describe('Phase 43 — SMVEC Institutional Identity Unification', () => {
     expect(canonicalizeInstitutionId('SMVEC')).toBe(CANONICAL_SMVEC_ID);
   });
 
-  it('4-7. Multiple SMVEC departments share the same parent institution ID and admin/HOD scopes work cleanly', async () => {
-    const deptA = DEFAULT_DEPARTMENTS.find((d) => d.code === 'CSEBS');
-    const deptB = DEFAULT_DEPARTMENTS.find((d) => d.code === 'IT');
+  it('4-7. Dynamic HOD-configured SMVMCH departments share the canonical institution ID and scopes work cleanly', async () => {
+    expect(DEFAULT_DEPARTMENTS).toHaveLength(0);
+
+    const deptA = await internshipRepository.saveDepartmentAsHod(
+      { code: 'CSEBS', name: 'General Medicine Clinical Posting' },
+      { ...smvecHod, departmentCode: 'ADMIN', dept: 'ADMIN' }
+    );
+    const deptB = await internshipRepository.saveDepartmentAsHod(
+      { code: 'IT', name: 'Community Medicine Clinical Posting' },
+      { ...smvecHod, departmentCode: 'ADMIN', dept: 'ADMIN' }
+    );
     expect(deptA).toBeDefined();
     expect(deptB).toBeDefined();
-    expect(canonicalizeInstitutionId(deptA?.institutionId)).toBe(CANONICAL_SMVEC_ID);
-    expect(canonicalizeInstitutionId(deptB?.institutionId)).toBe(CANONICAL_SMVEC_ID);
+    expect(canonicalizeInstitutionId(deptA.institutionId)).toBe(CANONICAL_SMVEC_ID);
+    expect(canonicalizeInstitutionId(deptB.institutionId)).toBe(CANONICAL_SMVEC_ID);
 
     await internshipRepository.saveStudent(
       {

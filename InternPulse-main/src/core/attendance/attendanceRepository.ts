@@ -5,7 +5,7 @@
 
 import { AttendanceSession, AttendanceStatus } from './attendanceTypes';
 import { AttendanceService, attendanceService, CheckInRequest, CheckOutRequest } from './attendanceService';
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 import { AuthUser } from '../auth/authUser';
 
 export interface AttendanceQueryFilter {
@@ -64,7 +64,7 @@ export class AttendanceRepository {
   }
 
   public async getSessions(filter: AttendanceQueryFilter = {}): Promise<AttendanceSession[]> {
-    const supabase = getSupabaseClient();
+    const supabase = getNeonClient();
     if (supabase) {
       let query = supabase.from('attendance_sessions').select('*');
 
@@ -103,7 +103,7 @@ export class AttendanceRepository {
 
   public async checkIn(request: CheckInRequest): Promise<AttendanceSession> {
     const session = await this.service.checkIn(request);
-    const supabase = getSupabaseClient();
+    const supabase = getNeonClient();
     if (supabase) {
       const res = await supabase.from('attendance_sessions').insert({
         id: session.id,
@@ -126,7 +126,7 @@ export class AttendanceRepository {
 
   public async checkOut(request: CheckOutRequest): Promise<AttendanceSession> {
     const session = await this.service.checkOut(request);
-    const supabase = getSupabaseClient();
+    const supabase = getNeonClient();
     if (supabase) {
       const res = await supabase
         .from('attendance_sessions')
@@ -151,7 +151,7 @@ export class AttendanceRepository {
     actor: AuthUser
   ): Promise<AttendanceSession> {
     const updated = this.service.correctAttendance(sessionId, updates, reason, actor);
-    const supabase = getSupabaseClient();
+    const supabase = getNeonClient();
     if (supabase) {
       const res = await supabase
         .from('attendance_sessions')

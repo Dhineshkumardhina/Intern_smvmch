@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/auth/neon_auth_service.dart';
 import '../../../../core/theme/color_schemes.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -38,13 +38,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     });
 
     try {
-      await SupabaseAuthService().resetPassword(email);
+      await NeonAuthService().resetPassword(email);
       if (!mounted) return;
       setState(() {
         _isLoading = false;
         _isSuccess = true;
         _message =
-            'Password reset instructions dispatched by Supabase Auth to $email.';
+            'Password reset instructions dispatched by Neon Auth to $email.';
       });
     } catch (e) {
       if (!mounted) return;
@@ -86,7 +86,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Enter your registered institutional email to receive a recovery link via Supabase Auth.',
+                    'Enter your registered institutional email to receive a recovery link via Neon Auth.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: PulseColors.onSurfaceVariant),
                   ),

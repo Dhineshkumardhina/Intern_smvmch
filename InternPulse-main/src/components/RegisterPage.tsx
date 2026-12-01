@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Zap, 
   User, 
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { RegisterStudentParams } from '../core/auth/authUser';
 import { COLLEGE_NAME } from '../core/auth/demoAccounts';
+import { internshipRepository } from '../core/repository/internshipRepository';
 import { AppLogo } from './AppLogo';
 
 interface RegisterPageProps {
@@ -24,26 +25,31 @@ interface RegisterPageProps {
   isLoading: boolean;
 }
 
-const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
-
-const DEPARTMENTS = [
-  { code: 'IT', name: 'Information Technology (IT)' },
-  { code: 'ECE', name: 'Electronics and Communication Engineering (ECE)' },
-  { code: 'EEE', name: 'Electrical and Electronics Engineering (EEE)' },
-  { code: 'MECH', name: 'Mechanical Engineering' },
-  { code: 'CIVIL', name: 'Civil Engineering' },
-  { code: 'BME', name: 'Biomedical Engineering' },
-  { code: 'MECT', name: 'Mechatronics Engineering' },
-  { code: 'ICE', name: 'Instrumentation and Control Engineering (ICE)' },
-  { code: 'CSEBS', name: 'Computer Science and Engineering and Business Systems (CSEBS)' },
-];
+const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'CRMI / Intern'];
 
 export const RegisterPage: React.FC<RegisterPageProps> = ({
   onRegister,
   onNavigateToLogin,
   isLoading,
 }) => {
+  const [departments, setDepartments] = useState<Array<{ code: string; name: string }>>([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(true);
   const [fullName, setFullName] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    internshipRepository
+      .fetchPublicRegistrationDepartments()
+      .then((list) => {
+        if (mounted) setDepartments(list);
+      })
+      .finally(() => {
+        if (mounted) setDepartmentsLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
   const [studentId, setStudentId] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -125,7 +131,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             />
           </div>
           <p className="text-xs text-[#57657A] font-medium mt-1">
-            Sri Manakula Vinayagar Engineering College (SMVEC)
+            {COLLEGE_NAME} (SMVMCH)
           </p>
         </div>
 
@@ -163,7 +169,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g. Arunmozhi Varman"
+                    placeholder="Enter full name"
                     className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
@@ -180,7 +186,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     type="text"
                     value={studentId}
                     onChange={(e) => setStudentId(e.target.value)}
-                    placeholder="e.g. 23IT001"
+                    placeholder="e.g. SMVMCH-INT-001"
                     className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs uppercase bg-[#FBF8FF]"
                     required
                   />
@@ -200,7 +206,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="student@smvec.ac.in"
+                    placeholder="intern@smvmch.ac.in"
                     className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
@@ -217,7 +223,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
+                    placeholder="+91 ..."
                     className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF]"
                     required
                   />
@@ -255,11 +261,18 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   onChange={(e) => setDepartment(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C] text-xs bg-[#FBF8FF] font-medium truncate"
                   required
+                  disabled={departmentsLoading || departments.length === 0}
                 >
-                  <option value="">Select Department ▼</option>
-                  {DEPARTMENTS.map((dept) => (
+                  <option value="">
+                    {departmentsLoading
+                      ? 'Loading departments...'
+                      : departments.length === 0
+                        ? 'No departments configured yet (contact HOD)'
+                        : 'Select Department ▼'}
+                  </option>
+                  {departments.map((dept) => (
                     <option key={dept.code} value={dept.code}>
-                      {dept.name}
+                      {dept.name} ({dept.code})
                     </option>
                   ))}
                 </select>
@@ -338,7 +351,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             <div className="p-3 bg-neutral-50/70 border border-neutral-100 rounded-xl text-neutral-900 flex items-start space-x-2 text-[11px]">
               <ShieldCheck className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />
               <p>
-                <strong>Faculty & Administrative Notice:</strong> Faculty Mentor, HOD, and Admin accounts are institutional accounts assigned directly by SMVEC Deanery and do not require public registration.
+                <strong>Faculty &amp; Administrative Notice:</strong> Faculty Mentor and HOD accounts are institutional accounts assigned directly by SMVMCH Administration and do not allow public self-registration.
               </p>
             </div>
 

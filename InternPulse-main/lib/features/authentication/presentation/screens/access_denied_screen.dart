@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
-import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/auth/neon_auth_service.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../models/user_role.dart';
 
@@ -138,7 +138,7 @@ class AccessDeniedScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
                         onPressed: () async {
-                          await SupabaseAuthService().signOut();
+                          await NeonAuthService().signOut();
                           if (context.mounted) {
                             context.go(AppRoutes.login);
                           }

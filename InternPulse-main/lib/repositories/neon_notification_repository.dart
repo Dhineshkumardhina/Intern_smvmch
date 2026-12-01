@@ -1,19 +1,19 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../core/auth/supabase_auth_service.dart';
+import '../core/network/neon_api_client.dart';
+import '../core/auth/neon_auth_service.dart';
 import '../core/network/network_retry.dart';
 import '../models/notification_model.dart';
 import 'notification_repository.dart';
 
-class SupabaseNotificationRepository implements NotificationRepository {
-  final SupabaseClient? _client;
+class NeonNotificationRepository implements NotificationRepository {
+  final NeonApiClient? _client;
 
-  SupabaseNotificationRepository([SupabaseClient? client])
-      : _client = client ?? SupabaseAuthService().client;
+  NeonNotificationRepository([NeonApiClient? client])
+      : _client = client ?? NeonAuthService().client;
 
-  SupabaseClient get _ensureClient {
-    final c = _client ?? SupabaseAuthService().client;
+  NeonApiClient get _ensureClient {
+    final c = _client ?? NeonAuthService().client;
     if (c == null) {
       throw const ServerException(
           'Backend database connection is not available.');
@@ -104,7 +104,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
               .map((item) => NotificationModel.fromMap(item, item['id'] ?? ''))
               .toList());
     } catch (e) {
-      debugPrint('[SupabaseNotificationRepository] Stream fallback note: $e');
+      debugPrint('[NeonNotificationRepository] Stream fallback note: $e');
       return Stream.fromFuture(getNotifications(recipientId));
     }
   }

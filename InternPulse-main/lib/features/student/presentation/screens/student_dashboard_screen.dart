@@ -8,6 +8,7 @@ import '../../../../core/geolocation/geolocation_types.dart';
 import '../../../../core/geolocation/mobile_location_service.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../core/update/app_update_service.dart';
+import '../../../../shared/widgets/force_password_change_dialog.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
 import '../../../../shared/widgets/update_banner.dart';
@@ -32,6 +33,10 @@ class _StudentDashboardScreenState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted) {
+        await ForcePasswordChangeDialog.enforceIfRequired(context);
+      }
+      if (!mounted) return;
       await _checkAndPromptPermissions();
       if (mounted) {
         await AppUpdateService.showUpdateDialogIfAvailable(context);
@@ -190,7 +195,7 @@ class _StudentDashboardScreenState
               CircularProgressIndicator(),
               SizedBox(height: 16),
               Text(
-                'Connecting to SMVEC Supabase backend...',
+                'Connecting to SMVMCH Neon backend...',
                 style: TextStyle(
                     fontSize: 13, color: PulseColors.onSurfaceVariant),
               ),
@@ -255,7 +260,7 @@ class _StudentDashboardScreenState
               children: [
                 const AppUpdateBanner(),
 
-                // Profile Header Card (Dynamic from Supabase profiles)
+                // Profile Header Card (Dynamic from Neon profiles)
                 _buildProfileHeaderCard(data),
 
                 if (_locationPermission != LocationPermissionStatus.granted ||
@@ -441,7 +446,7 @@ class _StudentDashboardScreenState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'SMVEC • ${data.profile.departmentCode} Dept • ID: ${data.profile.studentId ?? "Registered"}',
+                  'SMVMCH • ${data.profile.departmentCode} Dept • ID: ${data.profile.studentId ?? "Registered"}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -849,7 +854,15 @@ class _StudentDashboardScreenState
   }
 
   Widget _buildStatCardsGrid(StudentDashboardData data) {
-    final progressVal = data.activeAssignment != null ? '68%' : '0%';
+    final presentLogs = data.recentAttendance
+        .where((s) => s.status.toLowerCase() == 'present')
+        .length;
+    final progressPct = data.activeAssignment == null
+        ? 0
+        : data.recentAttendance.isEmpty
+            ? 0
+            : ((presentLogs * 100) / data.recentAttendance.length).round();
+    final progressVal = '$progressPct%';
     final daysRemaining = data.activeAssignment != null
         ? '${data.activeAssignment!.daysRemaining} Days'
         : '--';
@@ -862,9 +875,9 @@ class _StudentDashboardScreenState
         final isCompact = constraints.maxWidth < 360;
         return GridView.count(
           crossAxisCount: isWide ? 4 : 2,
-          childAspectRatio: isWide ? 1.25 : (isCompact ? 1.15 : 1.35),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
+          childAspectRatio: isWide ? 1.25 : (isCompact ? 1.48 : 1.65),
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           children: [

@@ -70,7 +70,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     return studentPermissionStatusService.getStudentsWithMissingPermissions(assignedStudents);
   }, [assignedStudents, permissionVersion]);
 
-  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS';
+  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'UNASSIGNED';
 
   // Scoped students within mentor's authorized department or assigned scope
   const effectiveScopedStudents = useMemo(() => {
@@ -157,7 +157,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             {currentUser.name}
           </h2>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Department of {currentUser.dept || 'Engineering'} • <strong>{assignedStudents.length} Assigned Mentees</strong>
+            Department of {currentUser.dept || 'SMVMCH'} • <strong>{assignedStudents.length} Assigned Mentees</strong>
           </p>
         </div>
 

@@ -59,7 +59,7 @@ void main() {
       expect(serialized['departmentCode'], 'CSEBS');
     });
 
-    test('UserModel maps snake_case Supabase fields correctly', () {
+    test('UserModel maps snake_case Neon fields correctly', () {
       final map = {
         'full_name': 'Dr. S. Ramesh',
         'role': 'hod',

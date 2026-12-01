@@ -37,7 +37,7 @@ export class SystemHealthService {
   public async checkHealth(): Promise<SystemHealthReport> {
     const dbHealth = await this.checkDatabase();
     const postgisHealth = await this.checkPostgis();
-    const authHealth = await this.checkSupabaseAuth();
+    const authHealth = await this.checkNeonAuth();
     const storageHealth = await this.checkStorage();
     const schedulerHealth = await this.checkScheduler();
     const pushHealth = await this.checkPushGateway();
@@ -72,7 +72,7 @@ export class SystemHealthService {
       components: {
         database: dbHealth,
         postgis: postgisHealth,
-        supabaseAuth: authHealth,
+        neonAuth: authHealth,
         storage: storageHealth,
         scheduler: schedulerHealth,
         pushGateway: pushHealth,
@@ -142,19 +142,19 @@ export class SystemHealthService {
     }
   }
 
-  private async checkSupabaseAuth(): Promise<ComponentHealth> {
+  private async checkNeonAuth(): Promise<ComponentHealth> {
     const start = performance.now();
     try {
       const latencyMs = Number((performance.now() - start).toFixed(2));
       return {
-        name: 'Supabase Auth & GoTrue Identity',
+        name: 'Neon Auth & Session Identity',
         status: 'HEALTHY',
         latencyMs,
         details: { jwtValidation: 'ACTIVE', oidcConfigured: true }
       };
     } catch (err: any) {
       return {
-        name: 'Supabase Auth & GoTrue Identity',
+        name: 'Neon Auth & Session Identity',
         status: 'UNHEALTHY',
         latencyMs: Number((performance.now() - start).toFixed(2)),
         error: err.message
@@ -167,14 +167,14 @@ export class SystemHealthService {
     try {
       const latencyMs = Number((performance.now() - start).toFixed(2));
       return {
-        name: 'Supabase Object Storage (S3)',
+        name: 'Neon Postgres Object Storage',
         status: 'HEALTHY',
         latencyMs,
-        details: { buckets: ['attendance-proofs', 'institution-reports'], storageReplication: 'US_EAST / AP_SOUTH' }
+        details: { buckets: ['profile-avatars', 'attendance-proofs'], storageReplication: 'US_EAST_2' }
       };
     } catch (err: any) {
       return {
-        name: 'Supabase Object Storage (S3)',
+        name: 'Neon Postgres Object Storage',
         status: 'UNHEALTHY',
         latencyMs: Number((performance.now() - start).toFixed(2)),
         error: err.message

@@ -24,6 +24,7 @@ export interface AuthUser {
   endDate?: string;
   internshipDescription?: string;
   setupComplete?: boolean;
+  mustChangePassword?: boolean;
   isActive: boolean;
 }
 

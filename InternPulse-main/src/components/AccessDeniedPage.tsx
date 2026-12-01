@@ -96,7 +96,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
 
         {/* Footer Support Notice */}
         <p className="text-[11px] text-[#757684] mt-6">
-          If you believe this role assignment is in error, please contact your Head of Department (HOD) or SMVEC Institutional Administration.
+          If you believe this role assignment is in error, please contact your Head of Department (HOD) or SMVMCH Institutional Administration.
         </p>
       </div>
     </div>

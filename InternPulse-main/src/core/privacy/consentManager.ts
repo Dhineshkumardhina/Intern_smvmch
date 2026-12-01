@@ -103,10 +103,10 @@ export const CURRENT_DPDP_NOTICE: DpdpNoticeMetadata = {
       'Pursuant to Section 9 of the Digital Personal Data Protection Act, 2023, personal data of students under 18 years of age is processed solely upon obtaining verifiable parental or lawful guardian consent. Continuous tracking, behavioural monitoring, and commercial profiling of minors are strictly prohibited.',
   },
   grievanceOfficer: {
-    name: 'Dr. S. Radhakrishnan',
-    designation: 'Institutional Data Protection & Grievance Redressal Officer',
-    email: 'grievance.dpo@smvec.ac.in',
-    address: 'Sri Manakula Vinayagar Engineering College, Madagadipet, Puducherry - 605 107',
+    name: 'Institutional Data Protection Officer',
+    designation: 'Medical Superintendent & Institutional Data Protection Officer',
+    email: 'dpo@smvmch.ac.in',
+    address: 'Sri Manakula Vinayagar Medical College & Hospital, Kalitheerthalkuppam, Madagadipet, Puducherry - 605 107',
   },
 };
 

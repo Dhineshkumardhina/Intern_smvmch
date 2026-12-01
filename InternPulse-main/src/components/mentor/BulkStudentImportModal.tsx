@@ -33,7 +33,7 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
   onImportSuccess,
   onCommitImport,
 }) => {
-  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS';
+  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'UNASSIGNED';
 
   const [inputMode, setInputMode] = useState<'upload' | 'paste'>('upload');
   const [csvContent, setCsvContent] = useState('');
@@ -88,7 +88,7 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `SMVEC_${mentorDept}_Students_Import_Template.csv`;
+    link.download = `SMVMCH_${mentorDept}_Students_Import_Template.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -236,7 +236,7 @@ export const BulkStudentImportModal: React.FC<BulkStudentImportModalProps> = ({
                   </label>
                   <textarea
                     rows={6}
-                    placeholder="Register Number,Student Name,Email,Phone,Department,Academic Year&#10;23CSEBS005,Kavitha S,23csebs005@college.edu,+91 98401 22334,CSEBS,3rd Year"
+                    placeholder="Register Number,Student Name,Email,Phone,Department,Academic Year"
                     value={csvContent}
                     onChange={(e) => handlePasteChange(e.target.value)}
                     className="w-full p-3 font-mono text-xs rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"

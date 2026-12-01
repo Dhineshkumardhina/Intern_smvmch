@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/network/neon_api_client.dart';
+import '../../../../core/auth/neon_auth_service.dart';
 import '../../../../core/update/app_update_service.dart';
 
 class ProfileSettingsScreen extends StatefulWidget {
@@ -53,7 +53,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   Future<void> _loadProfile() async {
-    final client = SupabaseAuthService().client;
+    final client = NeonAuthService().client;
     final user = client?.auth.currentUser;
     if (client == null || user == null) {
       setState(() => _loading = false);
@@ -75,7 +75,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       if (profile != null && mounted) {
         _role = (profile['role'] ?? 'student').toString();
         _email = (profile['email'] ?? user.email ?? '').toString();
-        _dept = (profile['department_code'] ?? 'CSEBS').toString();
+        _dept = (profile['department_code'] ?? 'UNASSIGNED').toString();
         _registerOrMentorId =
             (profile['student_id'] ?? profile['mentor_id'] ?? '').toString();
         _nameController.text = (profile['full_name'] ?? '').toString();
@@ -124,7 +124,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   Future<void> _pickAndUploadPhoto(ImageSource source) async {
-    final client = SupabaseAuthService().client;
+    final client = NeonAuthService().client;
     final user = client?.auth.currentUser;
     if (client == null || user == null) return;
 
@@ -171,7 +171,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   Future<void> _savePersonalInfo() async {
-    final client = SupabaseAuthService().client;
+    final client = NeonAuthService().client;
     final user = client?.auth.currentUser;
     if (client == null || user == null) return;
 
@@ -214,7 +214,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   Future<void> _changePassword() async {
-    final client = SupabaseAuthService().client;
+    final client = NeonAuthService().client;
     final user = client?.auth.currentUser;
     if (client == null || user == null || user.email == null) return;
 
@@ -237,7 +237,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       _newPwController.clear();
       _confirmPwController.clear();
       _showSnack('Password changed successfully.', false);
-    } on AuthException {
+    } on NeonAuthException {
       _showSnack('Current password is incorrect.', true);
     } catch (_) {
       _showSnack('Unable to change password. Please try again.', true);
@@ -247,7 +247,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   Future<void> _signOutOthers() async {
-    final client = SupabaseAuthService().client;
+    final client = NeonAuthService().client;
     if (client == null) return;
     await client.auth.signOut(scope: SignOutScope.others);
     _showSnack('All other device sessions have been signed out.', false);

@@ -74,7 +74,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
   size = 'md',
   showText = false,
   showTagline = false,
-  subText = 'Sri Manakula Vinayagar Engineering College',
+  subText = 'Sri Manakula Vinayagar Medical College & Hospital',
   className = '',
   onClick,
   clickable = false,

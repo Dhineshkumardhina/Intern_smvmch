@@ -92,7 +92,7 @@ export const StudentAttendanceModal: React.FC<StudentAttendanceModalProps> = ({
               <p className="text-[11px] text-neutral-600 mt-1">
                 {isShortage
                   ? 'Attendance is below institutional 75% minimum requirement. Parent/Mentor notification recommended.'
-                  : 'Student meets SMVEC and statutory University attendance requirements.'}
+                  : 'Student meets SMVMCH institutional attendance requirements.'}
               </p>
             </div>
 

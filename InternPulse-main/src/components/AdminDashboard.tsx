@@ -22,18 +22,6 @@ interface AdminDashboardProps {
   onUpdateStudents: (students: StudentRecord[]) => void;
 }
 
-const DEPARTMENTS = [
-  { code: 'IT', name: 'Information Technology', hod: 'Dr. M. Auxilia' },
-  { code: 'ECE', name: 'Electronics & Communication', hod: 'Dr. R. Senthamilselvan' },
-  { code: 'EEE', name: 'Electrical & Electronics', hod: 'Dr. S. Anbumozhi' },
-  { code: 'MECH', name: 'Mechanical Engineering', hod: 'Dr. N. Alagumoorthy' },
-  { code: 'CIVIL', name: 'Civil Engineering', hod: 'Dr. G. Sundararaj' },
-  { code: 'BME', name: 'Biomedical Engineering', hod: 'Dr. P. Dhanalakshmi' },
-  { code: 'MECT', name: 'Mechatronics Engineering', hod: 'Dr. K. Velmurugan' },
-  { code: 'ICE', name: 'Instrumentation & Control', hod: 'Dr. S. Sivakumar' },
-  { code: 'CSEBS', name: 'CSE & Business Systems', hod: 'Dr. V. Gomathi' },
-];
-
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   currentUser,
   students,
@@ -140,7 +128,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `SMVEC_Internship_Registry_${Date.now()}.csv`);
+    link.setAttribute('download', `SMVMCH_Internship_Registry_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -163,7 +151,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </span>
             </div>
             <p className="text-xs text-neutral-500 mt-0.5">
-              SMVEC Academic & Placement Cell • Overall Governance & Mentorship Oversight
+              SMVMCH Medical College &amp; Hospital • Overall Governance &amp; Mentorship Oversight
             </p>
           </div>
         </div>
@@ -174,7 +162,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             { key: 'overview', label: 'Overview' },
             { key: 'students', label: `Students (${students.length})` },
             { key: 'mentors', label: `Mentors (${dynamicMentors.length})` },
-            { key: 'departments', label: 'Departments (9)' },
+            { key: 'departments', label: `Departments (${multiDeptStats.length})` },
             { key: 'companies', label: `Companies (${dynamicCompanies.length})` },
             { key: 'reports', label: 'Reports' },
           ].map((tab) => (
@@ -201,7 +189,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="bg-white p-4 rounded-xl border border-neutral-200/80 shadow-2xs">
               <div className="text-xs font-medium text-neutral-500">Total Students</div>
               <div className="text-2xl font-semibold text-neutral-900 mt-1">{students.length}</div>
-              <div className="text-[11px] text-neutral-400 mt-0.5">9 Departments</div>
+              <div className="text-[11px] text-neutral-400 mt-0.5">{multiDeptStats.length} Departments</div>
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-neutral-200/80 shadow-2xs">
@@ -235,9 +223,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-neutral-200/80 shadow-2xs">
-              <div className="text-xs font-medium text-neutral-500">Host Companies</div>
+              <div className="text-xs font-medium text-neutral-500">Posting Sites</div>
               <div className="text-2xl font-semibold text-neutral-900 mt-1">{dynamicCompanies.length}</div>
-              <div className="text-[11px] text-neutral-400 mt-0.5">Industry Partners</div>
+              <div className="text-[11px] text-neutral-400 mt-0.5">Clinical &amp; Internship Sites</div>
             </div>
           </div>
 
@@ -248,10 +236,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <h3 className="font-semibold text-xs uppercase tracking-wider text-neutral-500">
                   Department Progress Matrix
                 </h3>
-                <span className="text-xs text-neutral-900 font-medium">9 Active SMVEC Branches</span>
+                <span className="text-xs text-neutral-900 font-medium">
+                  {multiDeptStats.length} Registered SMVMCH Departments
+                </span>
               </div>
+              {multiDeptStats.length === 0 ? (
+                <div className="py-10 text-center text-xs text-neutral-500 border border-dashed border-neutral-200 rounded-xl">
+                  No SMVMCH departments configured yet. Create departments from the HOD Console to track departmental metrics.
+                </div>
+              ) : (
               <div className="space-y-2.5">
-                {DEPARTMENTS.map((dept) => {
+                {multiDeptStats.map((dept) => {
                   const deptStudents = students.filter(
                     (s) => s.dept.toUpperCase() === dept.code.toUpperCase()
                   );
@@ -294,6 +289,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   );
                 })}
               </div>
+              )}
             </div>
 
             {/* Admin Controls Panel */}
@@ -341,7 +337,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <span>Administrative Role Authority</span>
                 </div>
                 <p className="text-[11px] text-neutral-500 leading-relaxed">
-                  Supervisory access across all SMVEC departments, faculty guide allocations, and verified attendance records.
+                  Supervisory access across all SMVMCH departments, faculty guide allocations, and verified attendance records.
                 </p>
               </div>
             </div>
@@ -371,7 +367,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="p-2 text-xs rounded-xl border border-neutral-200 bg-[#FBF8FF] font-medium"
               >
                 <option value="All">All Departments</option>
-                {DEPARTMENTS.map((d) => (
+                {multiDeptStats.map((d) => (
                   <option key={d.code} value={d.code}>
                     {d.code}
                   </option>
@@ -524,6 +520,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </span>
           </div>
 
+          {multiDeptStats.length === 0 ? (
+            <div className="bg-white p-10 rounded-2xl border border-neutral-200/80 text-center space-y-2">
+              <Building2 className="w-8 h-8 text-neutral-400 mx-auto" />
+              <div className="text-sm font-semibold text-neutral-800">No Departments Configured Yet</div>
+              <p className="text-xs text-neutral-500">
+                The HOD can dynamically create and configure SMVMCH clinical departments from the Departments tab.
+              </p>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {multiDeptStats.map((dept) => {
               return (
@@ -580,6 +585,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               );
             })}
           </div>
+          )}
         </div>
       )}
 
@@ -626,7 +632,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div>
                 <h3 className="font-semibold text-base text-neutral-900">Institutional Compliance & Accreditation Reports</h3>
                 <p className="text-xs text-neutral-500 mt-0.5">
-                  Generate and export comprehensive audit summaries for Sri Manakula Vinayagar Engineering College.
+                  Generate and export comprehensive audit summaries for Sri Manakula Vinayagar Medical College &amp; Hospital.
                 </p>
               </div>
               <button
@@ -667,7 +673,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = url;
-                    a.download = 'SMVEC_AtRisk_Students_Report.csv';
+                    a.download = 'SMVMCH_AtRisk_Students_Report.csv';
                     a.click();
                   }}
                   className="px-3 py-1.5 rounded-lg bg-neutral-50 text-neutral-800 border border-neutral-200 text-xs font-medium hover:bg-neutral-100 transition-colors shadow-2xs"
@@ -746,7 +752,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   type="text"
                   value={newMentorName}
                   onChange={(e) => setNewMentorName(e.target.value)}
-                  placeholder="e.g. Dr. Ramesh K., Prof. Anitha S."
+                  placeholder="Enter faculty mentor full name"
                   className="w-full p-2.5 rounded-xl border border-neutral-200 text-xs bg-white text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
                   required
                 />

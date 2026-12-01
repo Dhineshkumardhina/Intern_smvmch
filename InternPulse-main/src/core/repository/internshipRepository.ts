@@ -20,12 +20,12 @@ import {
   canonicalizeInstitutionId
 } from '../../data/initialData';
 import { 
-  getSupabaseClient, 
-  isSupabaseConfigured, 
+  getNeonClient, 
+  isNeonConfigured, 
   DbStudent, 
   DbMentor, 
   DbHod 
-} from '../../lib/supabase';
+} from '../../lib/neonClient';
 import { AuthUser } from '../auth/authUser';
 import { 
   AuthorizationPolicy, 
@@ -286,24 +286,48 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     // Clear legacy mock cached keys if any
     try {
       if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-        localStorage.removeItem('internpulse_dataset');
-        localStorage.removeItem('internpulse_students_store_v2');
-        localStorage.removeItem('internpulse_mentors_store_v2');
-        localStorage.removeItem('internpulse_hods_store_v2');
+        const legacyKeys = [
+          'internpulse_dataset',
+          'internpulse_students_store_v2',
+          'internpulse_mentors_store_v2',
+          'internpulse_hods_store_v2',
+          'smvec_students_registry',
+          'smvec_attendance_sessions',
+          'smvec_internship_assignments',
+          'smvec_student_transfers',
+          'smvec_batches',
+          'smvec_mentors_list',
+          'smvec_hods_list',
+          'smvec_departments_list',
+        ];
+        legacyKeys.forEach((k) => localStorage.removeItem(k));
+        if (isNeonConfigured) {
+          // Always hydrate fresh from Neon Postgres when connected; never retain stale cached dummy rows
+          [
+            STORAGE_KEY,
+            MENTORS_STORAGE_KEY,
+            HODS_STORAGE_KEY,
+            DEPARTMENTS_STORAGE_KEY,
+            ATTENDANCE_STORAGE_KEY,
+            ASSIGNMENTS_STORAGE_KEY,
+            BATCHES_STORAGE_KEY,
+            TRANSFERS_STORAGE_KEY,
+          ].forEach((k) => localStorage.removeItem(k));
+        }
       }
     } catch {
       // ignore
     }
 
     this.loadFromStorage();
-    if (isSupabaseConfigured) {
+    if (isNeonConfigured) {
       this.syncWithSupabase();
       this.initRealtimeSubscription();
     }
   }
 
   public isConfigured(): boolean {
-    return isSupabaseConfigured;
+    return isNeonConfigured;
   }
 
   public getSyncStatus() {
@@ -420,13 +444,13 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
 
   private normalizeStudentRecords(records: any[]): StudentRecord[] {
     return records.map((s, index) => {
-      const deptCode = (s.department_code || s.departmentCode || s.dept || 'CSEBS').toUpperCase();
+      const deptCode = (s.department_code || s.departmentCode || s.dept || 'UNASSIGNED').toUpperCase();
       const rawMentorId = (s.mentor_id ?? s.mentorId ?? '').toString().trim();
       const rawMentorName = (s.mentor_name ?? s.mentor ?? '').toString().trim();
       const mentorId = rawMentorId;
       const mentorName = rawMentorName || (mentorId ? 'Assigned Mentor' : 'Unassigned');
       const instId = canonicalizeInstitutionId(s.institution_id || s.institutionId);
-      const instCode = s.institution_code || s.institutionCode || 'SMVEC';
+      const instCode = s.institution_code || s.institutionCode || 'SMVMCH';
 
       return {
         id: s.id || s.student_id || s.register_number || s.studentId || `ST_${index + 1}`,
@@ -490,7 +514,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
   // SUPABASE REALTIME & SYNC ENGINE
   // ====================================================
   public async syncWithSupabase(): Promise<void> {
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) return;
 
     this.isSyncing = true;
@@ -531,7 +555,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
             student_name: p.full_name || existing?.studentName || 'Student Intern',
             email: p.email || existing?.email,
             institution_id: p.institution_id || existing?.institutionId,
-            department_code: p.department_code || existing?.departmentCode || 'CSEBS',
+            department_code: p.department_code || existing?.departmentCode || 'UNASSIGNED',
             academic_year: p.academic_year || existing?.academicYear || '3rd Year',
             phone: p.phone || existing?.phone,
             account_status: p.account_status || (p.is_active === false ? 'inactive' : 'active'),
@@ -573,7 +597,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
           for (const mp of dbMentorProfiles) {
             const mid = (mp.mentor_id || mp.id || '').toString().trim();
             if (!mid) continue;
-            const dept = (mp.department_code || 'CSEBS').toUpperCase();
+            const dept = (mp.department_code || 'UNASSIGNED').toUpperCase();
             mentorMap.set(mid.toLowerCase(), {
               id: mid,
               name: mp.full_name || 'Faculty Mentor',
@@ -591,7 +615,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
         if (Array.isArray(dbMentors)) {
           for (const m of dbMentors as DbMentor[]) {
             const mid = (m.mentor_id || m.id || 'MENTOR_001').toString().trim();
-            const dept = (m.department_code || 'CSEBS').toUpperCase();
+            const dept = (m.department_code || 'UNASSIGNED').toUpperCase();
             mentorMap.set(mid.toLowerCase(), {
               id: mid,
               name: m.name,
@@ -619,12 +643,42 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
       } else if (Array.isArray(dbHods) && dbHods.length > 0) {
         this.hods = dbHods.map((h: any) => ({
           id: h.id || 'HOD_001',
-          hodId: 'HOD_' + (h.department_code || 'CSEBS').toUpperCase(),
+          hodId: 'HOD_' + (h.department_code || 'ADMIN').toUpperCase(),
           name: h.full_name || h.email,
           email: h.email,
-          departmentCode: (h.department_code || 'CSEBS').toUpperCase(),
+          departmentCode: (h.department_code || 'ADMIN').toUpperCase(),
           phone: h.phone || '',
-          officeLocation: 'SMVEC Campus',
+          officeLocation: 'SMVMCH Campus',
+        }));
+      }
+
+      // 4. Fetch dynamic Departments from Supabase
+      const { data: dbDepts, error: dErr } = await client
+        .from('departments')
+        .select('*')
+        .order('code', { ascending: true });
+
+      if (dErr) {
+        console.warn('Supabase departments query note:', dErr.message);
+      } else if (Array.isArray(dbDepts)) {
+        this.departments = dbDepts.map((d: any) => ({
+          id: d.id,
+          institutionId: canonicalizeInstitutionId(d.institution_id),
+          code: String(d.code || '').toUpperCase(),
+          name: d.name || String(d.code || '').toUpperCase(),
+          status: (d.status || 'active') as 'active' | 'inactive',
+          hodId: d.hod_id || undefined,
+          hodName: d.hod_name || d.academic_head_name || undefined,
+          academicHeadName: d.academic_head_name || d.hod_name || undefined,
+          maxStudentCapacity: d.max_student_capacity || 120,
+          contactEmail: d.contact_email || undefined,
+          contactPhone: d.contact_phone || undefined,
+          description: d.description || undefined,
+          defaultMonitoringStartTime: d.default_monitoring_start_time || '08:00:00',
+          defaultMonitoringEndTime: d.default_monitoring_end_time || '16:00:00',
+          isPilotAuthorized: Boolean(d.is_pilot_authorized),
+          createdAt: d.created_at,
+          updatedAt: d.updated_at,
         }));
       }
 
@@ -641,7 +695,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
   }
 
   private initRealtimeSubscription(): void {
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) return;
 
     try {
@@ -807,10 +861,13 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     if (!departmentCode) return [];
     const norm = (v: string) => v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
     const dept = norm(departmentCode);
-    let list = this.students.filter(s => 
-      norm(s.departmentCode || '') === dept || 
-      norm(s.dept || '') === dept
-    );
+    const isInstitutionWide = dept === 'ADMIN' || dept === 'ALL';
+    let list = isInstitutionWide
+      ? [...this.students]
+      : this.students.filter(s => 
+          norm(s.departmentCode || '') === dept || 
+          norm(s.dept || '') === dept
+        );
     if (caller && caller.role !== 'platform_super_admin') {
       const callerInst = canonicalizeInstitutionId(caller.institutionId || caller.college);
       list = list.filter(s => !s.institutionId || canonicalizeInstitutionId(s.institutionId) === callerInst);
@@ -827,13 +884,16 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
         AuthorizationPolicy.validateDepartmentActive(deptRecord, caller);
       }
     }
-    const dept = (departmentCode || 'CSEBS').trim().toUpperCase();
+    const dept = (departmentCode || 'ADMIN').trim().toUpperCase();
+    const isInstitutionWide = dept === 'ADMIN' || dept === 'ALL';
     
-    // Filter mentors belonging to this department
-    let deptMentors = this.mentors.filter(m => 
-      m.departmentCode.toUpperCase() === dept || 
-      (m.departmentCodes && m.departmentCodes.some(d => d.toUpperCase() === dept))
-    );
+    // Filter mentors belonging to this department (or whole institution for ADMIN/ALL Super Admin HOD)
+    let deptMentors = isInstitutionWide
+      ? [...this.mentors]
+      : this.mentors.filter(m => 
+          m.departmentCode.toUpperCase() === dept || 
+          (m.departmentCodes && m.departmentCodes.some(d => d.toUpperCase() === dept))
+        );
     if (caller && caller.role !== 'platform_super_admin') {
       const callerInst = canonicalizeInstitutionId(caller.institutionId || caller.college);
       deptMentors = deptMentors.filter(m => !m.institutionId || canonicalizeInstitutionId(m.institutionId) === callerInst);
@@ -903,7 +963,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -945,7 +1005,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('mentors').delete().eq('mentor_id', existing.id);
@@ -962,7 +1022,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     if (caller !== undefined) {
       AuthorizationPolicy.validateIdentity(caller);
       if (caller.role === 'hod') {
-        AuthorizationPolicy.validateHodScope(caller, existing.departmentCode || existing.dept || 'CSEBS');
+        AuthorizationPolicy.validateHodScope(caller, existing.departmentCode || existing.dept || 'GENERAL');
       } else if (caller.role !== 'admin' && caller.role !== 'super_admin' && caller.role !== 'platform_super_admin') {
         throw new Error('Unauthorized: Only HOD or Administrator can delete students.');
       }
@@ -972,7 +1032,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('students').delete().eq('student_id', existing.studentId);
@@ -1148,7 +1208,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('departments').insert({
@@ -1190,7 +1250,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -1222,7 +1282,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -1277,7 +1337,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -1294,6 +1354,185 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     }
 
     return dept;
+  }
+
+  /**
+   * Fetch active registration departments (public-safe RPC with repository fallback).
+   */
+  public async fetchPublicRegistrationDepartments(
+    institutionId = 'a0000000-0000-0000-0000-000000000001'
+  ): Promise<Array<{ id: string; code: string; name: string }>> {
+    const client = getNeonClient();
+    const canonInst = canonicalizeInstitutionId(institutionId);
+    if (client) {
+      try {
+        const { data, error } = await client.rpc('get_public_registration_departments', {
+          p_institution_id: canonInst,
+        });
+        if (!error && Array.isArray(data)) {
+          return data.map((d: any) => ({
+            id: String(d.id || d.code),
+            code: String(d.code || '').toUpperCase(),
+            name: String(d.name || d.code || ''),
+          }));
+        }
+      } catch (err) {
+        console.warn('Public registration departments lookup note:', err);
+      }
+    }
+    return this.departments
+      .filter((d) => d.status === 'active' && canonicalizeInstitutionId(d.institutionId) === canonInst)
+      .map((d) => ({ id: d.id, code: d.code, name: d.name }));
+  }
+
+  /**
+   * SMVMCH 3-role HOD Super Admin dynamic department CRUD.
+   */
+  public async saveDepartmentAsHod(
+    deptData: {
+      code: string;
+      name: string;
+      description?: string;
+      contactEmail?: string;
+      contactPhone?: string;
+      hodName?: string;
+      maxStudentCapacity?: number;
+      defaultMonitoringStartTime?: string;
+      defaultMonitoringEndTime?: string;
+    },
+    caller: AuthUser
+  ): Promise<DepartmentRecord> {
+    AuthorizationPolicy.validateHodScope(caller);
+
+    const normCode = (deptData.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const normName = (deptData.name || '').trim();
+    if (normCode.length < 2) {
+      throw new Error('Department code must contain at least 2 alphanumeric characters.');
+    }
+    if (normName.length < 2) {
+      throw new Error('Department name must be at least 2 characters long.');
+    }
+
+    const targetInstId = canonicalizeInstitutionId(caller.institutionId || caller.college);
+    const existingIdx = this.departments.findIndex(
+      (d) => d.code.toUpperCase() === normCode && canonicalizeInstitutionId(d.institutionId) === targetInstId
+    );
+    const nowIso = new Date().toISOString();
+
+    const record: DepartmentRecord = {
+      id:
+        existingIdx !== -1
+          ? this.departments[existingIdx].id
+          : typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`,
+      institutionId: targetInstId,
+      code: normCode,
+      name: normName,
+      status: existingIdx !== -1 ? this.departments[existingIdx].status : 'active',
+      hodId: caller.id,
+      hodName: deptData.hodName?.trim() || caller.name,
+      academicHeadName: deptData.hodName?.trim() || caller.name,
+      maxStudentCapacity: deptData.maxStudentCapacity || 120,
+      contactEmail: deptData.contactEmail?.trim() || undefined,
+      contactPhone: deptData.contactPhone?.trim() || undefined,
+      description: deptData.description?.trim() || undefined,
+      defaultMonitoringStartTime: deptData.defaultMonitoringStartTime || '08:00:00',
+      defaultMonitoringEndTime: deptData.defaultMonitoringEndTime || '16:00:00',
+      isPilotAuthorized: false,
+      createdAt: existingIdx !== -1 ? this.departments[existingIdx].createdAt : nowIso,
+      updatedAt: nowIso,
+    };
+
+    if (existingIdx !== -1) {
+      this.departments[existingIdx] = record;
+    } else {
+      this.departments.push(record);
+    }
+    this.persistToStorage();
+    this.notifyListeners();
+
+    const client = getNeonClient();
+    if (client) {
+      const payload = {
+        id: record.id,
+        institution_id: targetInstId,
+        code: record.code,
+        name: record.name,
+        status: record.status,
+        max_student_capacity: record.maxStudentCapacity,
+        academic_head_name: record.academicHeadName,
+        contact_email: record.contactEmail || null,
+        contact_phone: record.contactPhone || null,
+        description: record.description || null,
+        default_monitoring_start_time: record.defaultMonitoringStartTime,
+        default_monitoring_end_time: record.defaultMonitoringEndTime,
+        updated_at: nowIso,
+      };
+      const { error } = existingIdx !== -1
+        ? await client.from('departments').update(payload).eq('id', record.id)
+        : await client.from('departments').insert(payload);
+      if (error) {
+        console.warn('Supabase department save notice:', error.message);
+      }
+    }
+
+    return record;
+  }
+
+  public async toggleDepartmentStatusAsHod(
+    departmentCode: string,
+    status: 'active' | 'inactive',
+    caller: AuthUser
+  ): Promise<DepartmentRecord> {
+    AuthorizationPolicy.validateHodScope(caller);
+    const targetInstId = canonicalizeInstitutionId(caller.institutionId || caller.college);
+    const normCode = (departmentCode || '').trim().toUpperCase();
+    const dept = this.departments.find(
+      (d) => d.code.toUpperCase() === normCode && canonicalizeInstitutionId(d.institutionId) === targetInstId
+    );
+    if (!dept) {
+      throw new Error(`Department '${departmentCode}' was not found.`);
+    }
+
+    dept.status = status;
+    dept.updatedAt = new Date().toISOString();
+    this.persistToStorage();
+    this.notifyListeners();
+
+    const client = getNeonClient();
+    if (client) {
+      await client
+        .from('departments')
+        .update({ status, updated_at: dept.updatedAt })
+        .eq('id', dept.id);
+    }
+    return dept;
+  }
+
+  public async deleteDepartmentAsHod(departmentCode: string, caller: AuthUser): Promise<void> {
+    AuthorizationPolicy.validateHodScope(caller);
+    const targetInstId = canonicalizeInstitutionId(caller.institutionId || caller.college);
+    const normCode = (departmentCode || '').trim().toUpperCase();
+    const existing = this.departments.find(
+      (d) => d.code.toUpperCase() === normCode && canonicalizeInstitutionId(d.institutionId) === targetInstId
+    );
+    if (!existing) return;
+
+    const hasStudents = this.students.some((s) => (s.departmentCode || s.dept || '').toUpperCase() === normCode);
+    const hasMentors = this.mentors.some((m) => (m.departmentCode || '').toUpperCase() === normCode);
+    if (hasStudents || hasMentors) {
+      throw new Error(`Cannot delete '${normCode}' while mentors or interns remain assigned to it.`);
+    }
+
+    this.departments = this.departments.filter((d) => d.id !== existing.id);
+    this.persistToStorage();
+    this.notifyListeners();
+
+    const client = getNeonClient();
+    if (client) {
+      await client.from('departments').delete().eq('id', existing.id);
+    }
   }
 
   public getInstitutionStatistics(caller: AuthUser): {
@@ -1528,7 +1767,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -1604,7 +1843,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
       throw new Error(`Validation Error: A batch named '${normName}' already exists in department '${normDept}'.`);
     }
 
-    const batchInstId = dept.institutionId || caller.institutionId || 'inst-smvec-001';
+    const batchInstId = dept.institutionId || caller.institutionId || 'a0000000-0000-0000-0000-000000000001';
     const newBatch: InternshipBatchRecord = {
       id: `batch-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       institutionId: batchInstId,
@@ -1626,7 +1865,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('internship_batches').insert({
@@ -1735,7 +1974,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -1820,7 +2059,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -1914,7 +2153,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('student_department_transfers').insert({
@@ -2033,14 +2272,12 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
       providers.push({
         companyName,
         totalLocations,
-        departmentCount: depts.length || 1,
-        participatingDepartments: depts.length > 0 ? depts : ['CSEBS'],
+        departmentCount: depts.length || 0,
+        participatingDepartments: depts,
         providerStatus,
-        earliestStartDate: '2026-06-01',
-        latestEndDate: '2026-12-31',
+        earliestStartDate: firstLoc?.internshipStartDate,
+        latestEndDate: firstLoc?.internshipEndDate,
         activeInternsCount: activeInterns,
-        contactEmail: firstLoc ? `${companyName.toLowerCase().replace(/[^a-z0-9]/g, '')}@internships.com` : undefined,
-        contactPhone: '+91 413 220 0000',
       });
     });
 
@@ -2249,14 +2486,14 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
       id: current?.id || studentId,
       studentId: current?.studentId || studentId,
       studentName: current?.studentName || 'Student Intern',
-      email: current?.email || `${studentId.toLowerCase()}@college.edu`,
-      academicYear: current?.academicYear || '3rd Year',
-      year: current?.year || '3rd Year',
-      departmentCode: current?.departmentCode || 'CSEBS',
-      dept: current?.dept || 'CSEBS',
+      email: current?.email || caller?.email || '',
+      academicYear: current?.academicYear || 'CRRI / Intern',
+      year: current?.year || 'CRRI / Intern',
+      departmentCode: current?.departmentCode || caller?.departmentCode || 'UNASSIGNED',
+      dept: current?.dept || caller?.departmentCode || 'UNASSIGNED',
       company: current?.company || 'Not Assigned',
-      mentorId: current?.mentorId || 'MENTOR_001',
-      mentor: current?.mentor || 'Faculty Mentor',
+      mentorId: current?.mentorId || '',
+      mentor: current?.mentor || 'Unassigned',
       role: current?.role || 'Intern',
       work: log.work.trim(),
       hours: log.hours,
@@ -2276,7 +2513,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.notifyListeners();
 
     // Push update directly to Supabase
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -2337,7 +2574,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         const { error: upsertErr } = await client
@@ -2345,8 +2582,8 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
           .upsert({
             student_id: student.studentId,
             student_name: student.studentName,
-            email: student.email || `${student.studentId.toLowerCase()}@smvec.ac.in`,
-            institution_id: student.institutionId || 'inst-smvec-001',
+            email: student.email || `${student.studentId.toLowerCase()}@smvmch.ac.in`,
+            institution_id: canonicalizeInstitutionId(student.institutionId),
             department_code: student.departmentCode,
             academic_year: student.academicYear,
             phone: student.phone || null,
@@ -2397,7 +2634,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client && newStudents.length > 0) {
       try {
         const rows = newStudents.map(student => ({
@@ -2443,7 +2680,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
       }
     }
 
-    const targetDeptCode = (studentData.departmentCode || studentData.dept || 'CSEBS').trim().toUpperCase();
+    const targetDeptCode = (studentData.departmentCode || studentData.dept || 'UNASSIGNED').trim().toUpperCase();
     const targetDept = this.departments.find(d => d.code.toUpperCase() === targetDeptCode);
     if (targetDept) {
       AuthorizationPolicy.validateDepartmentActive(targetDept, caller);
@@ -2455,7 +2692,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
       throw new Error('Register number is required for student onboarding.');
     }
     const targetInstId = canonicalizeInstitutionId(studentData.institutionId || caller?.institutionId || caller?.college);
-    const targetInstCode = studentData.institutionCode || caller?.institutionCode || 'SMVEC';
+    const targetInstCode = studentData.institutionCode || caller?.institutionCode || 'SMVMCH';
 
     const duplicateReg = this.students.find(s => 
       s.studentId.trim().toLowerCase() === regNo.toLowerCase() &&
@@ -2486,7 +2723,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     if (!studentData.studentName || studentData.studentName.trim().length < 2) {
       throw new Error('Student name must be at least 2 characters long.');
     }
-    const dept = (studentData.departmentCode || studentData.dept || 'CSEBS').trim().toUpperCase();
+    const dept = (studentData.departmentCode || studentData.dept || 'UNASSIGNED').trim().toUpperCase();
 
     const newStudent: StudentRecord = {
       id: `st-${regNo.toLowerCase()}`,
@@ -2521,7 +2758,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.notifyListeners();
 
     // Persist to Supabase if configured
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('profiles').insert({
@@ -2590,7 +2827,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
       }
 
       const targetInstId = canonicalizeInstitutionId(row.institutionId || caller?.institutionId || caller?.college);
-      const targetInstCode = row.institutionCode || caller?.institutionCode || 'SMVEC';
+      const targetInstCode = row.institutionCode || caller?.institutionCode || 'SMVMCH';
 
       // Check duplicate regNo within target institution
       const regLower = row.studentId.trim().toLowerCase();
@@ -2604,7 +2841,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
         continue; // duplicate guard
       }
 
-      const dept = (row.departmentCode || row.dept || 'CSEBS').trim().toUpperCase();
+      const dept = (row.departmentCode || row.dept || 'UNASSIGNED').trim().toUpperCase();
       const newStudent: StudentRecord = {
         id: `st-${regLower}`,
         studentId: row.studentId.trim(),
@@ -2638,7 +2875,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.notifyListeners();
 
     // Supabase bulk sync if client available
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client && imported.length > 0) {
       try {
         const profilePayloads = imported.map(s => ({
@@ -2695,7 +2932,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.notifyListeners();
 
     // Sync to Supabase
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -2851,8 +3088,8 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     const assignedMentorId = params.mentorId || (caller.role === 'mentor' ? (caller.mentorId || caller.id) : student.mentorId);
     const assignedMentorName = params.mentorName || (caller.role === 'mentor' ? caller.name : student.mentor);
     const roleTitle = (params.roleTitle || 'Intern').trim();
-    const assignmentInstId = student.institutionId || caller.institutionId || 'inst-smvec-001';
-    const assignmentInstCode = student.institutionCode || caller.institutionCode || 'SMVEC';
+    const assignmentInstId = canonicalizeInstitutionId(student.institutionId || caller.institutionId);
+    const assignmentInstCode = student.institutionCode || caller.institutionCode || 'SMVMCH';
 
     const record: InternshipAssignmentRecord = {
       id: assignmentId,
@@ -2907,7 +3144,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.notifyListeners();
 
     // 9. Sync to Supabase
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('internship_assignments').insert({
@@ -3031,7 +3268,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -3155,7 +3392,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.notifyListeners();
 
     // Push to Supabase internship_assignments
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('internship_assignments').insert({
@@ -3282,7 +3519,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -3341,7 +3578,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
       this.persistToStorage();
       this.notifyListeners();
 
-      const client = getSupabaseClient();
+      const client = getNeonClient();
       if (client) {
         try {
           await client

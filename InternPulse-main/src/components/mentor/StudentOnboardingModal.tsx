@@ -31,7 +31,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
   onSubmit,
   existingStudents,
 }) => {
-  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS';
+  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'UNASSIGNED';
 
   const [studentId, setStudentId] = useState('');
   const [studentName, setStudentName] = useState('');
@@ -188,7 +188,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. 23CSEBS015"
+                  placeholder="e.g. SMVMCH-INT-015"
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value.toUpperCase())}
                   className="w-full p-2.5 rounded-xl border border-neutral-200 font-mono focus:outline-none focus:border-[#24389C]"
@@ -203,7 +203,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Anandha Krishnan"
+                  placeholder="Enter intern full name"
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
@@ -218,7 +218,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                 <input
                   type="email"
                   required
-                  placeholder="e.g. anand.23csebs@college.edu"
+                  placeholder="e.g. intern@smvmch.ac.in"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
@@ -233,7 +233,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                 <input
                   type="tel"
                   required
-                  placeholder="+91 98401 23456"
+                  placeholder="+91 ..."
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
@@ -276,7 +276,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Zoho Corporation"
+                  placeholder="e.g. SMVMCH Teaching Hospital"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
@@ -290,7 +290,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Software Engineer Intern"
+                  placeholder="e.g. CRRI / Medical Intern"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"

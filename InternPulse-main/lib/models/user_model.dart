@@ -11,6 +11,7 @@ class UserModel {
   final String? studentId;
   final String? mentorId;
   final bool isActive;
+  final bool mustChangePassword;
   final String? photoUrl;
   final String? phoneNumber;
   final DateTime createdAt;
@@ -21,12 +22,13 @@ class UserModel {
     required this.email,
     required this.displayName,
     required this.role,
-    this.collegeId = 'smvec_puducherry_main',
+    this.collegeId = 'smvmch_puducherry_main',
     this.institutionId = 'a0000000-0000-0000-0000-000000000001',
-    this.departmentCode = 'CSEBS',
+    this.departmentCode = 'UNASSIGNED',
     this.studentId,
     this.mentorId,
     this.isActive = true,
+    this.mustChangePassword = false,
     this.photoUrl,
     this.phoneNumber,
     required this.createdAt,
@@ -45,6 +47,7 @@ class UserModel {
       'studentId': studentId,
       'mentorId': mentorId,
       'isActive': isActive,
+      'mustChangePassword': mustChangePassword,
       'photoUrl': photoUrl,
       'phoneNumber': phoneNumber,
       'createdAt': createdAt.toIso8601String(),
@@ -58,17 +61,19 @@ class UserModel {
       email: map['email'] ?? '',
       displayName: map['displayName'] ?? map['full_name'] ?? map['name'] ?? '',
       role: UserRole.fromString(map['role']),
-      collegeId: map['collegeId'] ?? 'smvec_puducherry_main',
+      collegeId: map['collegeId'] ?? 'smvmch_puducherry_main',
       institutionId: map['institution_id'] ??
           map['institutionId'] ??
           'a0000000-0000-0000-0000-000000000001',
       departmentCode:
-          (map['department_code'] ?? map['departmentCode'] ?? 'CSEBS')
+          (map['department_code'] ?? map['departmentCode'] ?? 'UNASSIGNED')
               .toString()
               .toUpperCase(),
       studentId: map['student_id'] ?? map['studentId'],
       mentorId: map['mentor_id'] ?? map['mentorId'],
       isActive: map['is_active'] ?? map['isActive'] ?? true,
+      mustChangePassword:
+          map['must_change_password'] ?? map['mustChangePassword'] ?? false,
       photoUrl: map['photoUrl'],
       phoneNumber: map['phone'] ?? map['phoneNumber'],
       createdAt: map['created_at'] != null

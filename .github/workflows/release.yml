@@ -13,7 +13,7 @@ on:
       release_notes:
         description: 'Release notes shown inside mobile update popup'
         required: false
-        default: 'Bug fixes, performance improvements, and latest SMVEC InternPulse enhancements.'
+        default: 'SMVMCH Medical College Edition with Neon Lakebase Postgres, HOD-managed departments, and stability improvements.'
         type: string
 
 permissions:
@@ -165,7 +165,7 @@ jobs:
           name: InternPulse ${{ steps.meta.outputs.tag }}
           make_latest: true
           body: |
-            ${{ inputs.release_notes || 'InternPulse mobile release for Sri Manakula Vinayagar Engineering College.' }}
+            ${{ inputs.release_notes || 'InternPulse mobile release for Sri Manakula Vinayagar Medical College & Hospital (SMVMCH).' }}
 
             **Signing Mode:** ${{ steps.signing.outputs.signed }}
             **Downloads:**

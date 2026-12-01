@@ -2,14 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/user_model.dart';
 import '../../models/user_role.dart';
 import 'auth_state.dart';
-import 'supabase_auth_service.dart';
+import 'neon_auth_service.dart';
 
-final authServiceProvider = Provider<SupabaseAuthService>((ref) {
-  return SupabaseAuthService();
+final authServiceProvider = Provider<NeonAuthService>((ref) {
+  return NeonAuthService();
 });
 
 class AuthNotifier extends StateNotifier<AuthState> {
-  final SupabaseAuthService _authService;
+  final NeonAuthService _authService;
 
   AuthNotifier(this._authService) : super(const AuthInitial()) {
     checkSession();

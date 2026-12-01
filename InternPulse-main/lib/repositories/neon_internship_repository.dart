@@ -1,21 +1,21 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../core/auth/supabase_auth_service.dart';
+import '../core/network/neon_api_client.dart';
+import '../core/auth/neon_auth_service.dart';
 import '../core/constants/status_constants.dart';
 import '../core/network/network_retry.dart';
 import '../models/internship_model.dart';
 import '../models/location_model.dart';
 import 'internship_repository.dart';
 
-class SupabaseInternshipRepository implements InternshipRepository {
-  final SupabaseClient? _client;
+class NeonInternshipRepository implements InternshipRepository {
+  final NeonApiClient? _client;
 
-  SupabaseInternshipRepository([SupabaseClient? client])
-      : _client = client ?? SupabaseAuthService().client;
+  NeonInternshipRepository([NeonApiClient? client])
+      : _client = client ?? NeonAuthService().client;
 
-  SupabaseClient get _ensureClient {
-    final c = _client ?? SupabaseAuthService().client;
+  NeonApiClient get _ensureClient {
+    final c = _client ?? NeonAuthService().client;
     if (c == null) {
       throw const ServerException(
           'Backend database connection is not available.');
@@ -226,7 +226,7 @@ class SupabaseInternshipRepository implements InternshipRepository {
             return getActiveAssignment(studentId);
           });
     } catch (e) {
-      debugPrint('[SupabaseInternshipRepository] Realtime stream notice: $e');
+      debugPrint('[NeonInternshipRepository] Realtime stream notice: $e');
       return Stream.fromFuture(getActiveAssignment(studentId));
     }
   }

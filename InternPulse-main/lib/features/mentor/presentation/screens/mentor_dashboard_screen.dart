@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
-import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/auth/neon_auth_service.dart';
 import '../../../../core/constants/academic_constants.dart';
 import '../../../../core/constants/status_constants.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../core/update/app_update_service.dart';
+import '../../../../repositories/neon_department_repository.dart';
+import '../../../../shared/widgets/force_password_change_dialog.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
 import '../../../../shared/widgets/update_banner.dart';
@@ -22,22 +24,32 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
   String _selectedDept = 'All Departments';
   String _selectedStatus = 'All Status';
 
-  // Students loaded from Supabase — empty until real data is assigned by HOD
+  // Students & dynamic departments loaded from Neon
   final List<Map<String, dynamic>> _allStudents = [];
+  List<DepartmentInfo> _departments = [];
   List<Map<String, dynamic>> _permissionAlerts = [];
 
   @override
   void initState() {
     super.initState();
+    _loadDepartments();
     _loadPermissionAlerts();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted) {
+        await ForcePasswordChangeDialog.enforceIfRequired(context);
+      }
       if (mounted) AppUpdateService.showUpdateDialogIfAvailable(context);
     });
   }
 
+  Future<void> _loadDepartments() async {
+    final list = await NeonDepartmentRepository.fetchDepartments();
+    if (mounted) setState(() => _departments = list);
+  }
+
   Future<void> _loadPermissionAlerts() async {
     try {
-      final client = SupabaseAuthService().client;
+      final client = NeonAuthService().client;
       if (client == null) return;
       final res = await client
           .from('location_verifications')
@@ -93,7 +105,7 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
             ),
             Text(
-              'Sri Manakula Vinayagar Engineering College',
+              'Sri Manakula Vinayagar Medical College & Hospital',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style:
@@ -131,7 +143,7 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                 ),
               );
               if (confirm == true) {
-                await SupabaseAuthService().signOut();
+                await NeonAuthService().signOut();
                 if (context.mounted) {
                   context.go(AppRoutes.login);
                 }
@@ -200,7 +212,7 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                 final isCompact = constraints.maxWidth < 360;
                 return GridView.count(
                   crossAxisCount: isWide ? 6 : 2,
-                  childAspectRatio: isWide ? 1.08 : (isCompact ? 1.18 : 1.38),
+                  childAspectRatio: isWide ? 1.25 : (isCompact ? 1.48 : 1.65),
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
                   shrinkWrap: true,
@@ -304,42 +316,52 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: AcademicConstants.departments.map((dept) {
-                      final count = _allStudents
-                          .where((s) => s['deptCode'] == dept.code)
-                          .length;
-                      final isSelected = _selectedDept == dept.code;
-                      return InkWell(
-                        onTap: () => setState(() => _selectedDept =
-                            isSelected ? 'All Departments' : dept.code),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? PulseColors.primary
-                                : PulseColors.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: isSelected
-                                  ? PulseColors.primary
-                                  : PulseColors.outlineVariant,
-                            ),
-                          ),
-                          child: Text(
-                            '${dept.code} ($count)',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected
-                                  ? Colors.white
-                                  : PulseColors.onSurface,
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                    children: _departments.isEmpty
+                        ? [
+                            const Text(
+                              'No departments configured yet',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: PulseColors.onSurfaceVariant,
+                              ),
+                            )
+                          ]
+                        : _departments.map((dept) {
+                            final count = _allStudents
+                                .where((s) => s['deptCode'] == dept.code)
+                                .length;
+                            final isSelected = _selectedDept == dept.code;
+                            return InkWell(
+                              onTap: () => setState(() => _selectedDept =
+                                  isSelected ? 'All Departments' : dept.code),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? PulseColors.primary
+                                      : PulseColors.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? PulseColors.primary
+                                        : PulseColors.outlineVariant,
+                                  ),
+                                ),
+                                child: Text(
+                                  '${dept.code} ($count)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : PulseColors.onSurface,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
                   ),
                 ],
               ),
@@ -431,7 +453,7 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
 
             const SizedBox(height: 12),
 
-            // Combined Dropdown Selectors
+            // Combined Dropdown Selectors (responsive 2+1 on phones, 3-column on tablets)
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -439,80 +461,118 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: PulseColors.outlineVariant),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: _selectedYear,
-                      isDense: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Year',
-                        contentPadding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      ),
-                      items: ['All Years', ...AcademicConstants.academicYears]
-                          .map((y) {
-                        return DropdownMenuItem(
-                            value: y,
-                            child:
-                                Text(y, style: const TextStyle(fontSize: 12)));
-                      }).toList(),
-                      onChanged: (val) =>
-                          setState(() => _selectedYear = val ?? 'All Years'),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final yearDropdown = DropdownButtonFormField<String>(
+                    value: _selectedYear,
+                    isDense: true,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Year',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: _selectedDept,
-                      isDense: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Department',
-                        contentPadding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      ),
-                      items: [
-                        'All Departments',
-                        ...AcademicConstants.departmentCodes
-                      ].map((d) {
-                        return DropdownMenuItem(
-                            value: d,
-                            child:
-                                Text(d, style: const TextStyle(fontSize: 12)));
-                      }).toList(),
-                      onChanged: (val) => setState(
-                          () => _selectedDept = val ?? 'All Departments'),
+                    items: ['All Years', ...AcademicConstants.academicYears]
+                        .map((y) {
+                      return DropdownMenuItem(
+                        value: y,
+                        child: Text(
+                          y,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) =>
+                        setState(() => _selectedYear = val ?? 'All Years'),
+                  );
+
+                  final deptDropdown = DropdownButtonFormField<String>(
+                    value: _selectedDept,
+                    isDense: true,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Department',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: _selectedStatus,
-                      isDense: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Status',
-                        contentPadding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      ),
-                      items: [
-                        'All Status',
-                        'On Track',
-                        'In Progress',
-                        'Delayed',
-                        'Blocked',
-                        'Inactive',
-                        'Completed'
-                      ].map((s) {
-                        return DropdownMenuItem(
-                            value: s,
-                            child:
-                                Text(s, style: const TextStyle(fontSize: 12)));
-                      }).toList(),
-                      onChanged: (val) =>
-                          setState(() => _selectedStatus = val ?? 'All Status'),
+                    items: [
+                      'All Departments',
+                      ..._departments.map((d) => d.code)
+                    ].map((d) {
+                      return DropdownMenuItem(
+                        value: d,
+                        child: Text(
+                          d,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) => setState(
+                        () => _selectedDept = val ?? 'All Departments'),
+                  );
+
+                  final statusDropdown = DropdownButtonFormField<String>(
+                    value: _selectedStatus,
+                    isDense: true,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Status',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                     ),
-                  ),
-                ],
+                    items: [
+                      'All Status',
+                      'On Track',
+                      'In Progress',
+                      'Delayed',
+                      'Blocked',
+                      'Inactive',
+                      'Completed'
+                    ].map((s) {
+                      return DropdownMenuItem(
+                        value: s,
+                        child: Text(
+                          s,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) =>
+                        setState(() => _selectedStatus = val ?? 'All Status'),
+                  );
+
+                  if (constraints.maxWidth < 600) {
+                    return Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: yearDropdown),
+                            const SizedBox(width: 10),
+                            Expanded(child: deptDropdown),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        statusDropdown,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      Expanded(child: yearDropdown),
+                      const SizedBox(width: 10),
+                      Expanded(child: deptDropdown),
+                      const SizedBox(width: 10),
+                      Expanded(child: statusDropdown),
+                    ],
+                  );
+                },
               ),
             ),
 
@@ -733,7 +793,7 @@ class MentorStudentMonitoringScreen extends StatelessWidget {
         padding: EdgeInsets.all(20),
         child: Center(
           child: Text(
-              'Detailed Student Progress, Tasks, Daily Updates, Timeline & Feedback (SMVEC)'),
+              'Detailed Student Progress, Tasks, Daily Updates, Timeline & Feedback (SMVMCH)'),
         ),
       ),
     );
@@ -747,7 +807,7 @@ class MentorAtRiskScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PulseColors.background,
-      appBar: AppBar(title: const Text('At-Risk Students (SMVEC)')),
+      appBar: AppBar(title: const Text('At-Risk Interns (SMVMCH)')),
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Center(

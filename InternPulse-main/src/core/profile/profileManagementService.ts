@@ -3,7 +3,7 @@
  * Sri Manakula Vinayagar Engineering College (SMVEC)
  */
 
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 import { AuthUser } from '../auth/authUser';
 import { authService } from '../auth/authService';
 import { AuthorizationPolicy, ForbiddenException } from '../auth/rbac/authorizationPolicy';
@@ -227,7 +227,7 @@ export class ProfileManagementService {
       address: '',
       designation: caller.role === 'mentor' ? 'Faculty Mentor' : '',
       avatarUrl: null,
-      departmentCode: caller.departmentCode || caller.dept || 'CSEBS',
+      departmentCode: caller.departmentCode || caller.dept || 'UNASSIGNED',
       registerNumber: caller.studentId,
       mentorId: caller.mentorId,
       institutionId: caller.institutionId || 'a0000000-0000-0000-0000-000000000001',
@@ -288,7 +288,7 @@ export class ProfileManagementService {
       updatedAt: new Date().toISOString(),
     };
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(caller.id)) {
       const { error } = await client
         .from('profiles')
@@ -343,7 +343,7 @@ export class ProfileManagementService {
     const safePath = `${caller.id}/avatar_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
     let finalAvatarRef = previewDataUrl || `storage://profile-avatars/${safePath}`;
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       const blob = new Blob([bytes.buffer as ArrayBuffer], { type: declaredMime || `image/${ext === 'jpg' ? 'jpeg' : ext}` });
       const { error: uploadErr } = await client.storage
@@ -385,7 +385,7 @@ export class ProfileManagementService {
     }
     this.validatePasswordStrength(newPassword, confirmPassword);
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       const { error: verifyErr } = await client.auth.signInWithPassword({
         email: caller.email,
@@ -437,7 +437,7 @@ export class ProfileManagementService {
       securityAlerts: true,
     };
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       await client.from('user_notification_preferences').upsert(
         {
@@ -482,7 +482,7 @@ export class ProfileManagementService {
       ...privacy,
     };
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       await client
         .from('profiles')
@@ -506,7 +506,7 @@ export class ProfileManagementService {
    */
   public async signOutOtherSessions(caller: AuthUser): Promise<{ supported: boolean; message: string }> {
     AuthorizationPolicy.validateIdentity(caller);
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) {
       return {
         supported: false,

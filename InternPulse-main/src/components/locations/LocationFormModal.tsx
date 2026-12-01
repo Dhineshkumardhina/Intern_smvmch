@@ -3,6 +3,7 @@ import { X, Building2, MapPin, Clock, Calendar, ShieldCheck, CheckCircle2, Lock,
 import { LocationRecord } from '../../core/repository/locationRepository';
 import { InteractiveGeofenceMap } from './InteractiveGeofenceMap';
 import { AuthUser } from '../../core/auth/authUser';
+import { internshipRepository } from '../../core/repository/internshipRepository';
 
 interface LocationFormModalProps {
   isOpen: boolean;
@@ -12,7 +13,6 @@ interface LocationFormModalProps {
   currentUser: AuthUser;
 }
 
-const DEPARTMENTS = ['ALL', 'CSEBS', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL', 'BME', 'MECT', 'ICE'];
 const RADIUS_PRESETS = [50, 100, 150, 200, 300, 500, 1000];
 
 export const LocationFormModal: React.FC<LocationFormModalProps> = ({
@@ -36,8 +36,12 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
   const [internshipStartDate, setInternshipStartDate] = useState(initialData?.internshipStartDate || '2026-01-05');
   const [internshipEndDate, setInternshipEndDate] = useState(initialData?.internshipEndDate || '2026-06-30');
   const [monitoringStartTime, setMonitoringStartTime] = useState(initialData?.monitoringStartTime || '09:00:00');
+  const availableDepartments = [
+    'ALL',
+    ...internshipRepository.getAllDepartments(currentUser).map((d) => d.code),
+  ];
   const [monitoringEndTime, setMonitoringEndTime] = useState(initialData?.monitoringEndTime || '17:30:00');
-  const [departmentCode, setDepartmentCode] = useState(initialData?.departmentCode || currentUser.departmentCode || 'CSEBS');
+  const [departmentCode, setDepartmentCode] = useState(initialData?.departmentCode || currentUser.departmentCode || 'ALL');
   const [status, setStatus] = useState<LocationRecord['status']>(initialData?.status || 'active');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,7 +61,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
         setInternshipEndDate(initialData.internshipEndDate);
         setMonitoringStartTime(initialData.monitoringStartTime);
         setMonitoringEndTime(initialData.monitoringEndTime);
-        setDepartmentCode(initialData.departmentCode || currentUser.departmentCode || 'CSEBS');
+        setDepartmentCode(initialData.departmentCode || currentUser.departmentCode || 'ALL');
         setStatus(initialData.status || 'active');
       } else {
         setLocationName('');
@@ -70,7 +74,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
         setInternshipEndDate('2026-06-30');
         setMonitoringStartTime('09:00:00');
         setMonitoringEndTime('17:30:00');
-        setDepartmentCode(currentUser.departmentCode || 'CSEBS');
+        setDepartmentCode(currentUser.departmentCode || 'ALL');
         setStatus('active');
       }
       setErrorMessage(null);
@@ -177,7 +181,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 ) : null}
               </div>
               <p className="text-xs text-neutral-500">
-                PostGIS Ellipsoidal Geofencing • {isPermanent ? 'Sri Manakula Vinayagar Medical College and Hospital (SMVMCH)' : 'Sri Manakula Vinayagar Engineering College'}
+                PostGIS Ellipsoidal Geofencing • Sri Manakula Vinayagar Medical College &amp; Hospital (SMVMCH)
               </p>
             </div>
           </div>
@@ -245,7 +249,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Puducherry Central Tech Hub"
+                  placeholder="e.g. SMVMCH Clinical Wing / Rural Health Centre"
                   value={locationName}
                   onChange={(e) => setLocationName(e.target.value)}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
@@ -259,7 +263,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Acme Technologies Ltd"
+                  placeholder="e.g. Sri Manakula Vinayagar Medical College & Hospital"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
@@ -274,7 +278,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
               <textarea
                 required
                 rows={2}
-                placeholder="Street address, Tech Park name, City, State, Postal Code"
+                placeholder="Street address, Hospital / Health Centre name, City, State, Postal Code"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
@@ -498,7 +502,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
                   onChange={(e) => setDepartmentCode(e.target.value)}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-200 bg-white font-semibold focus:outline-none focus:border-[#3A4482]"
                 >
-                  {DEPARTMENTS.map((dept) => (
+                  {availableDepartments.map((dept) => (
                     <option key={dept} value={dept}>
                       {dept === 'ALL' ? 'All Departments (Institution-Wide)' : `${dept} Department`}
                     </option>

@@ -23,10 +23,7 @@ interface InteractiveGeofenceMapProps {
 
 export const PRESET_HUBS = [
   { name: 'SMVMCH Campus (Permanent Institutional Geofence)', lat: 11.9213856, lng: 79.6282350 },
-  { name: 'Puducherry (SMVEC / Central)', lat: 11.9416, lng: 79.8083 },
-  { name: 'Chennai (Siruseri / OMR)', lat: 12.8284, lng: 80.2198 },
-  { name: 'Bengaluru (Electronic City)', lat: 12.8399, lng: 77.6770 },
-  { name: 'Hyderabad (Hitec City)', lat: 17.4474, lng: 78.3762 },
+  { name: 'Puducherry Central', lat: 11.9416, lng: 79.8083 },
 ];
 
 export const InteractiveGeofenceMap: React.FC<InteractiveGeofenceMapProps> = ({
@@ -152,7 +149,7 @@ export const InteractiveGeofenceMap: React.FC<InteractiveGeofenceMapProps> = ({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-semibold text-[#57657A] flex items-center space-x-1 mr-1">
             <Compass className="w-3.5 h-3.5 text-[#24389C]" />
-            <span>Preset Tech Hubs:</span>
+            <span>Campus Reference:</span>
           </span>
           {PRESET_HUBS.map((hub) => (
             <button

@@ -6,7 +6,7 @@
  * reverse proxies (Nginx / Cloud Run), and administrative monitoring consoles.
  */
 
-import { getSupabaseClient, isSupabaseConfigured } from '../../lib/supabase';
+import { getNeonClient, isNeonConfigured } from '../../lib/neonClient';
 import { authService } from '../auth/authService';
 
 export type HealthStatus = 'UP' | 'DEGRADED' | 'DOWN';
@@ -82,7 +82,7 @@ export class HealthCheckService {
       timestamp,
       version: this.appVersion,
       environment: env,
-      institution: 'SMVEC',
+      institution: 'SMVMCH',
       components: {
         database: dbHealth,
         storage: storageHealth,
@@ -93,14 +93,14 @@ export class HealthCheckService {
   }
 
   private async checkDatabaseHealth(): Promise<ComponentHealth> {
-    if (!isSupabaseConfigured) {
+    if (!isNeonConfigured) {
       return {
         status: 'DEGRADED',
         message: 'Supabase credentials unconfigured; running in offline repository mode.',
       };
     }
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (!client) {
       return {
         status: 'DOWN',

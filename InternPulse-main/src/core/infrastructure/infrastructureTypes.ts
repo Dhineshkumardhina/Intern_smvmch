@@ -64,7 +64,7 @@ export interface SystemHealthReport {
   components: {
     database: ComponentHealth;
     postgis: ComponentHealth;
-    supabaseAuth: ComponentHealth;
+    neonAuth: ComponentHealth;
     storage: ComponentHealth;
     scheduler: ComponentHealth;
     pushGateway: ComponentHealth;

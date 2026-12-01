@@ -36,7 +36,6 @@ export default defineConfig(() => {
         output: {
           manualChunks: {
             'vendor-react': ['react', 'react-dom'],
-            'vendor-supabase': ['@supabase/supabase-js'],
             'vendor-leaflet': ['leaflet'],
             'vendor-xlsx': ['xlsx'],
             'vendor-icons': ['lucide-react'],
@@ -51,7 +50,25 @@ export default defineConfig(() => {
     },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      proxy: {
+        '/api': 'http://localhost:3001',
+        '/livez': 'http://localhost:3001',
+      },
+      watch:
+        process.env.DISABLE_HMR === 'true'
+          ? null
+          : {
+              ignored: [
+                '**/build/**',
+                '**/.dart_tool/**',
+                '**/android/**',
+                '**/ios/**',
+                '**/lib/**',
+                '**/test/**',
+                '**/dist/**',
+                '**/backups/**',
+              ],
+            },
     },
   };
 });

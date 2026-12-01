@@ -66,7 +66,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
     return () => unsubscribe();
   }, []);
 
-  const departmentCode = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS';
+  const departmentCode = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'ADMIN';
 
   // Check if any legacy demo dummy locations are still present
   const hasDummyLocations = useMemo(() => {
@@ -234,15 +234,15 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
 
   const handleRemoveDummyLocations = () => {
     const confirmed = window.confirm(
-      'Remove all pre-seeded demo locations (TCS Siruseri, Zoho, L&T, Renault)?\n\nThis will clear sample data to give you a clean slate for real hospital/industry geofences.'
+      'Remove all unapproved or legacy placeholder locations?\n\nThis preserves only the permanent SMVMCH institutional geofence and approved clinical sites.'
     );
     if (!confirmed) return;
 
     try {
       locationRepository.removeDummyLocations(currentUser);
-      showSuccessNotice('All demo geofence locations have been removed.');
+      showSuccessNotice('Legacy non-institutional geofence locations have been removed.');
     } catch (err: any) {
-      showErrorNotice(err.message || 'Failed to remove demo locations.');
+      showErrorNotice(err.message || 'Failed to remove locations.');
     }
   };
 

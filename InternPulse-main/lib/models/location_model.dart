@@ -28,7 +28,7 @@ class LocationModel {
     this.internshipEndDate,
     this.monitoringStartTime = '09:00:00',
     this.monitoringEndTime = '18:00:00',
-    this.departmentCode = 'CSEBS',
+    this.departmentCode = 'ALL',
     this.status = 'active',
     this.isActive = true,
     this.approvedBy,
@@ -74,8 +74,7 @@ class LocationModel {
           '09:00:00',
       monitoringEndTime:
           map['monitoring_end_time'] ?? map['monitoringEndTime'] ?? '18:00:00',
-      departmentCode:
-          map['department_code'] ?? map['departmentCode'] ?? 'CSEBS',
+      departmentCode: map['department_code'] ?? map['departmentCode'] ?? 'ALL',
       status: map['status'] ?? 'active',
       isActive: map['is_active'] ?? map['isActive'] ?? true,
       approvedBy: map['approved_by'] ?? map['approvedBy'],

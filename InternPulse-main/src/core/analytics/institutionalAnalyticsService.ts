@@ -33,7 +33,7 @@ import { locationRepository } from '../repository/locationRepository';
 import { geolocationVerificationRepository } from '../geolocation/geolocationVerificationRepository';
 import { verificationSchedulerRepository } from '../scheduler/verificationSchedulerRepository';
 import { notificationService } from '../notifications/notificationService';
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 import { CsvSecurity } from '../utils/csvSecurity';
 import { auditLogService } from '../audit/auditLogService';
 
@@ -329,7 +329,7 @@ export class InstitutionalAnalyticsService {
 
     const mentor = internshipRepository.getMentorById(normMentorId);
     const mentorName = mentor ? mentor.name : 'Faculty Mentor';
-    const mentorDept = mentor ? mentor.departmentCode : 'CSEBS';
+    const mentorDept = mentor ? mentor.departmentCode : (caller.departmentCode || 'GENERAL');
 
     if (caller.role === 'mentor') {
       if (caller.id !== normMentorId && (caller as any).mentorId !== normMentorId) {
@@ -498,7 +498,7 @@ export class InstitutionalAnalyticsService {
           startDate: options.startDate,
           endDate: options.endDate,
         });
-        title = 'SMVEC Institutional Internship Performance Summary';
+        title = 'SMVMCH Institutional Internship Performance Summary';
         headers = ['Department Code', 'Department Name', 'Enrolled Students', 'Active Mentors', 'Active Batches', 'Completion Rate (%)', 'Attendance Rate (%)'];
         rows = data.departmentBreakdown.map((d) => [
           d.code,
@@ -513,12 +513,12 @@ export class InstitutionalAnalyticsService {
       }
 
       case 'department_performance': {
-        const deptCode = options.departmentCode || caller.departmentCode || 'CSEBS';
+        const deptCode = options.departmentCode || caller.departmentCode || 'ADMIN';
         const data = await this.getDepartmentAnalytics(deptCode, caller, {
           startDate: options.startDate,
           endDate: options.endDate,
         });
-        title = `SMVEC ${deptCode} Department Performance Ledger`;
+        title = `SMVMCH ${deptCode} Department Performance Ledger`;
         headers = ['Batch Name', 'Academic Term', 'Max Capacity', 'Enrolled Students', 'Completion Rate (%)'];
         rows = data.batches.map((b) => [
           b.name,
@@ -537,7 +537,7 @@ export class InstitutionalAnalyticsService {
         if (options.startDate) filtered = filtered.filter((s) => s.sessionDate >= options.startDate!);
         if (options.endDate) filtered = filtered.filter((s) => s.sessionDate <= options.endDate!);
 
-        title = `SMVEC Internship Attendance Master Ledger (${deptCode})`;
+        title = `SMVMCH Internship Attendance Master Ledger (${deptCode})`;
         headers = ['Session Date', 'Student ID', 'Student Name', 'Department', 'Check-In', 'Check-Out', 'Total Hours', 'Status', 'Geofence Verified'];
         rows = filtered.map((s) => [
           s.sessionDate,
@@ -558,7 +558,7 @@ export class InstitutionalAnalyticsService {
           startDate: options.startDate,
           endDate: options.endDate,
         });
-        title = 'SMVEC Workplace Geolocation Verification Audit Log';
+        title = 'SMVMCH Workplace Geolocation Verification Audit Log';
         headers = ['Timestamp', 'Student ID', 'Latitude', 'Longitude', 'Accuracy (m)', 'Geofence Radius (m)', 'Outcome State', 'Remarks'];
         rows = verifs.map((v) => [
           v.timestamp,
@@ -579,7 +579,7 @@ export class InstitutionalAnalyticsService {
         const mentors = deptCode !== 'ALL' ? allMentors.filter((m) => m.departmentCode.toUpperCase() === deptCode.toUpperCase()) : allMentors;
         const students = internshipRepository.getAllStudents();
 
-        title = `SMVEC Faculty Mentor Allocation & Workload (${deptCode})`;
+        title = `SMVMCH Faculty Mentor Allocation & Workload (${deptCode})`;
         headers = ['Mentor ID', 'Mentor Name', 'Department', 'Assigned Students', 'Active Load Status'];
         rows = mentors.map((m) => {
           const assigned = students.filter(
@@ -594,7 +594,7 @@ export class InstitutionalAnalyticsService {
       case 'student_dossier': {
         const stId = options.studentId || caller.studentId || caller.id;
         const data = await this.getStudentAnalytics(stId, caller);
-        title = `SMVEC Student Internship Dossier — ${data.studentName} (${data.studentId})`;
+        title = `SMVMCH Student Internship Dossier — ${data.studentName} (${data.studentId})`;
         headers = ['Field', 'Details'];
         rows = [
           ['Register Number', data.studentId],
@@ -621,7 +621,7 @@ export class InstitutionalAnalyticsService {
     if (options.format === 'csv') {
       mimeType = 'text/csv;charset=utf-8;';
       const lines: string[] = [];
-      lines.push('# SRI MANAKULA VINAYAGAR ENGINEERING COLLEGE (AUTONOMOUS)');
+      lines.push('# SRI MANAKULA VINAYAGAR MEDICAL COLLEGE & HOSPITAL (SMVMCH)');
       lines.push(`# ${title}`);
       lines.push(`# Generated By: ${caller.name} (${caller.role.toUpperCase()})`);
       lines.push(`# Generated At: ${nowIso}`);
@@ -634,7 +634,7 @@ export class InstitutionalAnalyticsService {
     } else if (options.format === 'xlsx') {
       mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       const worksheetData = [
-        ['SRI MANAKULA VINAYAGAR ENGINEERING COLLEGE (AUTONOMOUS)'],
+        ['SRI MANAKULA VINAYAGAR MEDICAL COLLEGE & HOSPITAL (SMVMCH)'],
         [title],
         [`Generated By: ${caller.name} (${caller.role.toUpperCase()}) | Generated At: ${nowIso}`],
         [], // blank row
@@ -660,8 +660,8 @@ export class InstitutionalAnalyticsService {
       // PDF Printable Document Layout
       mimeType = 'application/pdf';
       const pdfLines: string[] = [];
-      const instName = caller.brandingConfig?.institutionName || 'Sri Manakula Vinayagar Engineering College (Autonomous)';
-      const tagline = caller.brandingConfig?.tagline || 'Accredited by NAAC with "A++" Grade • Approved by AICTE, New Delhi';
+      const instName = caller.brandingConfig?.institutionName || 'Sri Manakula Vinayagar Medical College & Hospital';
+      const tagline = caller.brandingConfig?.tagline || 'Kalitheerthalkuppam, Madagadipet, Puducherry - 605 107';
       pdfLines.push('================================================================================');
       pdfLines.push(`             ${instName.toUpperCase()}`);
       pdfLines.push(`       ${tagline}`);
@@ -708,7 +708,7 @@ export class InstitutionalAnalyticsService {
     this.exportLogs.unshift(logRecord);
 
     // Sync to Supabase
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('report_export_logs').insert({

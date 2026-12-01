@@ -16,32 +16,32 @@ import '../../../../repositories/attendance_repository.dart';
 import '../../../../repositories/internship_repository.dart';
 import '../../../../repositories/notification_repository.dart';
 import '../../../../repositories/student_repository.dart';
-import '../../../../repositories/supabase_attendance_repository.dart';
-import '../../../../repositories/supabase_internship_repository.dart';
-import '../../../../repositories/supabase_notification_repository.dart';
-import '../../../../repositories/supabase_student_repository.dart';
-import '../../../../repositories/supabase_verification_repository.dart';
+import '../../../../repositories/neon_attendance_repository.dart';
+import '../../../../repositories/neon_internship_repository.dart';
+import '../../../../repositories/neon_notification_repository.dart';
+import '../../../../repositories/neon_student_repository.dart';
+import '../../../../repositories/neon_verification_repository.dart';
 import '../../../../repositories/verification_repository.dart';
 
 // Reusable Repository Providers
 final internshipRepositoryProvider = Provider<InternshipRepository>((ref) {
-  return SupabaseInternshipRepository();
+  return NeonInternshipRepository();
 });
 
 final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) {
-  return SupabaseAttendanceRepository();
+  return NeonAttendanceRepository();
 });
 
 final verificationRepositoryProvider = Provider<VerificationRepository>((ref) {
-  return SupabaseVerificationRepository();
+  return NeonVerificationRepository();
 });
 
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
-  return SupabaseNotificationRepository();
+  return NeonNotificationRepository();
 });
 
 final studentRepositoryProvider = Provider<StudentRepository>((ref) {
-  return SupabaseStudentRepository();
+  return NeonStudentRepository();
 });
 
 /// Immutable State containing all dynamic student backend data
@@ -235,7 +235,7 @@ class StudentDashboardNotifier
         longitude: effectiveLon,
       );
 
-      // 4. Record verifiable location telemetry on Supabase
+      // 4. Record verifiable location telemetry on Neon
       await verificationRepo.recordVerification(
         assignmentId: current.activeAssignment!.id,
         studentId: current.profile.id,
@@ -343,7 +343,7 @@ class StudentDashboardNotifier
         longitude: effectiveLon,
       );
 
-      // 4. Record verifiable location telemetry on Supabase
+      // 4. Record verifiable location telemetry on Neon
       if (current.activeAssignment != null) {
         await verificationRepo.recordVerification(
           assignmentId: current.activeAssignment!.id,

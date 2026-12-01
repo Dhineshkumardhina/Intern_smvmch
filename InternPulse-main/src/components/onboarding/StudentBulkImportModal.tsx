@@ -47,7 +47,7 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
   const [fileContent, setFileContent] = useState<string | ArrayBuffer | null>(null);
   const [fileFormat, setFileFormat] = useState<'csv' | 'xlsx'>('csv');
   const [targetDept, setTargetDept] = useState<string>(
-    currentUser.role === 'hod' ? (currentUser.departmentCode || 'CSEBS') : 'ALL'
+    currentUser.role === 'hod' ? (currentUser.departmentCode || 'ALL') : 'ALL'
   );
   const [duplicateStrategy, setDuplicateStrategy] = useState<'skip' | 'update' | 'reject'>('skip');
   const [isDryRun, setIsDryRun] = useState<boolean>(false);

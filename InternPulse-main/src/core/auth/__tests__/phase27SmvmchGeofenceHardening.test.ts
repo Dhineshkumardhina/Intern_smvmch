@@ -8,7 +8,7 @@ import {
   SMVMCH_PERMANENT_LOCATION,
 } from '../../repository/locationRepository';
 import { SMVMCH_CANONICAL_COORDINATES as GEOLOCATION_CANONICAL } from '../../geolocation/geolocationTypes';
-import { setCustomSupabaseClient } from '../../../lib/supabase';
+import { setCustomNeonClient } from '../../../lib/neonClient';
 import { AuthUser } from '../authUser';
 
 describe('Phase 27: Permanent SMVMCH Geofence Security, Persistence & Consistency Verification', () => {
@@ -53,12 +53,12 @@ describe('Phase 27: Permanent SMVMCH Geofence Security, Persistence & Consistenc
   };
 
   beforeEach(() => {
-    setCustomSupabaseClient(null);
+    setCustomNeonClient(null);
     locationRepository.resetToDefaults();
   });
 
   afterEach(() => {
-    setCustomSupabaseClient(null);
+    setCustomNeonClient(null);
   });
 
   it('enforces single location policy by blocking alternate SMVMCH campus geofences', async () => {
@@ -141,7 +141,7 @@ describe('Phase 27: Permanent SMVMCH Geofence Security, Persistence & Consistenc
       }),
     } as any;
 
-    setCustomSupabaseClient(failingClient);
+    setCustomNeonClient(failingClient);
     const beforeRadius = locationRepository.getPermanentInstitutionalGeofence().geofenceRadiusMeters;
     const beforeHistoryLen = locationRepository.getLocationChangeHistory(SMVMCH_PERMANENT_GEOFENCE_ID).length;
 
@@ -170,7 +170,7 @@ describe('Phase 27: Permanent SMVMCH Geofence Security, Persistence & Consistenc
       }),
     } as any;
 
-    setCustomSupabaseClient(failingAuditClient);
+    setCustomNeonClient(failingAuditClient);
     const beforeRadius = locationRepository.getPermanentInstitutionalGeofence().geofenceRadiusMeters;
 
     await expect(

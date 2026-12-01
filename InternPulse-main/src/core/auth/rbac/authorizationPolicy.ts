@@ -224,8 +224,15 @@ export class AuthorizationPolicy {
     if (departmentCode) {
       const callerDept = (caller.departmentCode || caller.dept?.split(' ')[0] || '').trim().toUpperCase();
       const targetDept = departmentCode.trim().toUpperCase();
-      // Allow if caller dept matches or caller is super-admin / admin
-      if (callerDept && callerDept !== targetDept && caller.role !== 'admin' && caller.role !== 'super_admin') {
+      // Allow if caller dept matches, caller is institutional-wide HOD ('ADMIN'/'ALL'), or super-admin/admin
+      if (
+        callerDept &&
+        callerDept !== 'ADMIN' &&
+        callerDept !== 'ALL' &&
+        callerDept !== targetDept &&
+        caller.role !== 'admin' &&
+        caller.role !== 'super_admin'
+      ) {
         throw new ForbiddenException(
           `Access denied. HOD of '${callerDept}' cannot manage department '${targetDept}'.`
         );

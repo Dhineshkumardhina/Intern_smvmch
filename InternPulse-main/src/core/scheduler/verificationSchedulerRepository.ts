@@ -7,7 +7,7 @@ import {
   VerificationScheduleWindow,
   ScheduleVerificationState,
 } from './schedulerTypes';
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 
 export class VerificationSchedulerRepository {
   private localSchedules: VerificationScheduleWindow[] = [];
@@ -22,7 +22,7 @@ export class VerificationSchedulerRepository {
       }
     }
 
-    const supabase = getSupabaseClient();
+    const supabase = getNeonClient();
     if (supabase) {
       try {
         const rows = schedules.map((s) => ({

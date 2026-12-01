@@ -20,7 +20,7 @@ class MentorModel {
     required this.name,
     this.email = '',
     this.phone = '',
-    this.collegeId = 'smvec_puducherry_main',
+    this.collegeId = 'smvmch_puducherry_main',
     required this.departmentCodes,
     required this.academicYears,
     this.designation = 'Faculty Mentor',
@@ -57,9 +57,11 @@ class MentorModel {
       name: map['name'] ?? '',
       email: map['email'] ?? '',
       phone: map['phone'] ?? '',
-      collegeId: map['collegeId'] ?? 'smvec_puducherry_main',
+      collegeId: map['collegeId'] ?? 'smvmch_puducherry_main',
       departmentCodes: List<String>.from(map['departmentCodes'] ??
-          (map['departmentCode'] != null ? [map['departmentCode']] : ['IT'])),
+          (map['departmentCode'] != null
+              ? [map['departmentCode']]
+              : ['UNASSIGNED'])),
       academicYears:
           List<String>.from(map['academicYears'] ?? ['3rd Year', '4th Year']),
       designation: map['designation'] ?? 'Faculty Mentor',

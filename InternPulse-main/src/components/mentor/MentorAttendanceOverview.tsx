@@ -27,7 +27,7 @@ export const MentorAttendanceOverview: React.FC<MentorAttendanceOverviewProps> =
   attendanceSessions,
   onVerifySession,
 }) => {
-  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS';
+  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'UNASSIGNED';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('All');

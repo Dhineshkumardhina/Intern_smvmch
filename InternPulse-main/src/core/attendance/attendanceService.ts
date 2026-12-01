@@ -562,13 +562,13 @@ export class AttendanceService {
     caller?: AuthUser
   ): AttendanceExportResult {
     let scopedSessions = this.sessions;
-    let instCode = 'SMVEC';
+    let instCode = 'SMVMCH';
     if (caller) {
       AuthorizationPolicy.validateIdentity(caller);
       if (caller.role !== 'platform_super_admin') {
         const callerInst = canonicalizeInstitutionId(caller.institutionId || caller.college);
         scopedSessions = scopedSessions.filter(s => !s.institutionId || canonicalizeInstitutionId(s.institutionId) === callerInst);
-        instCode = caller.institutionCode || (callerInst.includes('smvec') ? 'SMVEC' : callerInst);
+        instCode = caller.institutionCode || (callerInst === 'a0000000-0000-0000-0000-000000000001' ? 'SMVMCH' : callerInst);
       }
     }
     const report = AttendanceReportingEngine.generateDailyReport(scopedSessions, targetDate, departmentCode);
@@ -630,13 +630,13 @@ export class AttendanceService {
     caller?: AuthUser
   ): AttendanceExportResult {
     let scopedSessions = this.sessions;
-    let instCode = 'SMVEC';
+    let instCode = 'SMVMCH';
     if (caller) {
       AuthorizationPolicy.validateIdentity(caller);
       if (caller.role !== 'platform_super_admin') {
         const callerInst = canonicalizeInstitutionId(caller.institutionId || caller.college);
         scopedSessions = scopedSessions.filter(s => !s.institutionId || canonicalizeInstitutionId(s.institutionId) === callerInst);
-        instCode = caller.institutionCode || (callerInst.includes('smvec') ? 'SMVEC' : callerInst);
+        instCode = caller.institutionCode || (callerInst === 'a0000000-0000-0000-0000-000000000001' ? 'SMVMCH' : callerInst);
       }
     }
     const analytics = AttendanceReportingEngine.generateDepartmentMonthlyAnalytics(

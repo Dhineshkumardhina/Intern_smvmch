@@ -1,6 +1,6 @@
 import { AuthUser } from '../auth/authUser';
 import { AuthorizationPolicy, ForbiddenException } from '../auth/rbac/authorizationPolicy';
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 import { StudentRecord, LocationChangeHistoryRecord, canonicalizeInstitutionId } from '../../data/initialData';
 import { auditLogService } from '../audit/auditLogService';
 
@@ -281,7 +281,7 @@ class LocationRepository {
     },
     caller: AuthUser
   ): Promise<LocationRecord> {
-    const dept = (locationData.departmentCode || caller.departmentCode || 'CSEBS').trim().toUpperCase();
+    const dept = (locationData.departmentCode || caller.departmentCode || 'ALL').trim().toUpperCase();
     this.assertHodAuthority(caller, dept);
 
     // Validate coordinate ranges
@@ -315,7 +315,7 @@ class LocationRepository {
     const status: LocationRecord['status'] = locationData.status || 'pending_approval';
     const isActive = status === 'active';
     // Server-side authoritative institution resolution: Non-platform admins cannot spoof institutionId in payload
-    const callerInst = canonicalizeInstitutionId(caller.institutionId || caller.college || 'inst-smvec-001');
+    const callerInst = canonicalizeInstitutionId(caller.institutionId || caller.college || 'a0000000-0000-0000-0000-000000000001');
     const instId = caller.role === 'platform_super_admin'
       ? canonicalizeInstitutionId(locationData.institutionId || callerInst)
       : callerInst;
@@ -353,7 +353,7 @@ class LocationRepository {
     };
 
     // Supabase persistence MUST succeed before mutating local state
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       const insertRes = await client.from('internship_locations').insert({
         id: newId,
@@ -533,7 +533,7 @@ class LocationRepository {
     };
 
     // Supabase persistence MUST succeed before mutating local state
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       const updateRes = await client
         .from('internship_locations')
@@ -710,7 +710,7 @@ class LocationRepository {
       changedAt: now,
     };
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       const delRes = await client.from('internship_locations').delete().eq('id', id);
       this.throwIfSupabaseError(delRes, 'deleteLocation.internship_locations');
@@ -790,7 +790,7 @@ class LocationRepository {
       changedAt: now,
     };
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       const lockRes = await client
         .from('internship_locations')
@@ -911,7 +911,7 @@ class LocationRepository {
     };
 
     // Persist to Supabase when connected; in offline/local browser mode, continue updating local state on network failure
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         const updateRes = await client

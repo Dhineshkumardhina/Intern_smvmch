@@ -6,12 +6,12 @@ export interface StudentRecord {
   institutionCode?: string;
   email?: string;
   phone?: string;
-  academicYear?: string; // '1st Year' | '2nd Year' | '3rd Year' | '4th Year'
+  academicYear?: string; // '1st Year' | '2nd Year' | '3rd Year' | '4th Year' | 'CRRI / Intern'
   year?: string;
-  departmentCode?: string; // e.g. 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL', 'BME', 'MECT', 'ICE', 'CSEBS'
+  departmentCode?: string; // Dynamically configured by HOD in Neon Postgres
   dept?: string;
-  company?: string; // Host Organization
-  mentorId?: string; // 'MENTOR_CSEBS_01', etc.
+  company?: string; // Host Hospital / Clinical Posting Site
+  mentorId?: string;
   mentor?: string; // Faculty Mentor Name
   mentorEmail?: string;
   role?: string; // Internship Role / Title
@@ -552,68 +552,18 @@ export interface AttendanceSessionRecord {
 }
 
 export const MENTOR_ACCOUNTS_MAP: Record<string, string> = {
-  // Populated dynamically from Supabase when mentors are added by HOD
+  // Populated dynamically from Neon Postgres when mentors are added by HOD
 };
 
 export const DEFAULT_HODS: HodRecord[] = [
-  {
-    id: 'hod-csebs-01',
-    hodId: 'HOD_CSEBS',
-    name: 'Dr. V. Gomathi',
-    email: 'hod.csebs@smvec.ac.in',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    institutionCode: 'SMVEC',
-    departmentCode: 'CSEBS',
-    phone: '+91 94432 11001',
-    officeLocation: 'Main Block, Floor 2, Room 204',
-  },
+  // Authorized HOD accounts are provisioned securely via scripts/provision_hod.mjs
 ];
 
 export const DEFAULT_INSTITUTIONS: InstitutionRecord[] = [
   {
     id: 'a0000000-0000-0000-0000-000000000001',
-    code: 'SMVEC',
-    name: 'Sri Manakula Vinayagar Engineering College (Autonomous)',
-    shortName: 'SMVEC',
-    domain: 'smvec.ac.in',
-    subdomain: 'smvec',
-    address: 'Madagadipet, Puducherry - 605 107',
-    city: 'Puducherry',
-    state: 'Puducherry',
-    country: 'India',
-    contactEmail: 'principal@smvec.ac.in',
-    contactPhone: '+91 413 264 3007',
-    website: 'https://smvec.ac.in',
-    status: 'active',
-    brandingConfig: {
-      primaryColor: '#1E3A8A',
-      secondaryColor: '#0D9488',
-      logoUrl: '/assets/smvec-logo.png',
-      portalTitle: 'InternPulse SMVEC',
-    },
-    institutionalSettings: {
-      defaultShiftStart: '09:00:00',
-      defaultShiftEnd: '17:00:00',
-      requiredDailyHours: 8.0,
-      verificationWindowsPerDay: 5,
-      windowDurationMinutes: 15,
-      complianceThresholdPercentage: 75.0,
-      geofenceDefaultRadiusMeters: 150.0,
-    },
-    dpdpComplianceConfig: {
-      dpoName: 'Dr. S. Radhakrishnan',
-      dpoDesignation: 'Institutional Data Protection Officer',
-      dpoEmail: 'grievance.dpo@smvec.ac.in',
-      dpoAddress: 'Sri Manakula Vinayagar Engineering College, Madagadipet, Puducherry - 605 107',
-      noticeVersion: '2026.1-DPDP',
-    },
-    createdAt: '2026-01-01T00:00:00Z',
-    updatedAt: '2026-11-06T00:00:00Z',
-  },
-  {
-    id: 'a0000000-0000-0000-0000-000000000002',
     code: 'SMVMCH',
-    name: 'Sri Manakula Vinayagar Medical College and Hospital',
+    name: 'Sri Manakula Vinayagar Medical College & Hospital',
     shortName: 'SMVMCH',
     domain: 'smvmch.ac.in',
     subdomain: 'smvmch',
@@ -621,14 +571,14 @@ export const DEFAULT_INSTITUTIONS: InstitutionRecord[] = [
     city: 'Puducherry',
     state: 'Puducherry',
     country: 'India',
-    contactEmail: 'dean@smvmch.ac.in',
+    contactEmail: 'info@smvmch.ac.in',
     contactPhone: '+91 413 264 3000',
     website: 'https://smvmch.ac.in',
     status: 'active',
     brandingConfig: {
-      primaryColor: '#065F46',
-      secondaryColor: '#0284C7',
-      logoUrl: '/assets/smvmch-logo.png',
+      primaryColor: '#3A4482',
+      secondaryColor: '#DBA328',
+      logoUrl: '/logo.png',
       portalTitle: 'InternPulse SMVMCH',
     },
     institutionalSettings: {
@@ -641,14 +591,14 @@ export const DEFAULT_INSTITUTIONS: InstitutionRecord[] = [
       geofenceDefaultRadiusMeters: 200.0,
     },
     dpdpComplianceConfig: {
-      dpoName: 'Dr. K. Rajagopal',
-      dpoDesignation: 'Hospital Medical Superintendent & DPO',
-      dpoEmail: 'dpo.medical@smvmch.ac.in',
-      dpoAddress: 'SMVMCH Campus, Kalitheerthalkuppam, Puducherry - 605 107',
+      dpoName: 'Institutional Data Protection Officer',
+      dpoDesignation: 'Medical Superintendent & Institutional DPO',
+      dpoEmail: 'dpo@smvmch.ac.in',
+      dpoAddress: 'SMVMCH Campus, Kalitheerthalkuppam, Madagadipet, Puducherry - 605 107',
       noticeVersion: '2026.1-MED-DPDP',
     },
-    createdAt: '2026-11-01T00:00:00Z',
-    updatedAt: '2026-11-06T00:00:00Z',
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-11-30T00:00:00Z',
   },
 ];
 
@@ -669,6 +619,9 @@ export function canonicalizeInstitutionId(id?: string): string {
     clean === 'smvmch' ||
     clean === 'sri manakula vinayagar engineering college' ||
     clean === 'sri manakula vinayagar engineering college (smvec)' ||
+    clean === 'sri manakula vinayagar medical college & hospital' ||
+    clean === 'sri manakula vinayagar medical college & hospital (smvmch)' ||
+    clean === 'sri manakula vinayagar medical college' ||
     clean === 'sri manakula vinayagar medical college and hospital' ||
     clean === 'sri manakula vinayagar medical college and hospital (smvmch)'
   ) {
@@ -677,122 +630,8 @@ export function canonicalizeInstitutionId(id?: string): string {
   return clean;
 }
 
-export const DEFAULT_DEPARTMENTS: DepartmentRecord[] = [
-  {
-    id: 'b0000000-0000-0000-0000-000000000001',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'CSEBS',
-    name: 'Computer Science & Business Systems',
-    hodId: 'hod-csebs-01',
-    hodName: 'Dr. V. Gomathi',
-    academicHeadName: 'Dr. V. Gomathi',
-    status: 'active',
-    isPilotAuthorized: true,
-    maxStudentCapacity: 60,
-    contactEmail: 'hod.csebs@smvec.ac.in',
-    contactPhone: '+91 413 264 3007',
-    description: 'Department of Computer Science & Business Systems (AICTE-TCS Joint Program)',
-    defaultMonitoringStartTime: '09:00:00',
-    defaultMonitoringEndTime: '17:00:00',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000002',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'IT',
-    name: 'Information Technology',
-    hodId: 'hod-it-01',
-    hodName: 'Dr. M. Auxilia',
-    academicHeadName: 'Dr. M. Auxilia',
-    status: 'active',
-    isPilotAuthorized: false,
-    maxStudentCapacity: 120,
-    contactEmail: 'hod.it@smvec.ac.in',
-    contactPhone: '+91 413 264 3008',
-    description: 'Department of Information Technology',
-    defaultMonitoringStartTime: '09:00:00',
-    defaultMonitoringEndTime: '17:30:00',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000003',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'CSE',
-    name: 'Computer Science & Engineering',
-    status: 'active',
-    isPilotAuthorized: false,
-    maxStudentCapacity: 180,
-    contactEmail: 'hod.cse@smvec.ac.in',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000004',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'ECE',
-    name: 'Electronics & Communication Engineering',
-    status: 'active',
-    isPilotAuthorized: false,
-    maxStudentCapacity: 180,
-    contactEmail: 'hod.ece@smvec.ac.in',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000005',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'EEE',
-    name: 'Electrical & Electronics Engineering',
-    status: 'active',
-    isPilotAuthorized: false,
-    maxStudentCapacity: 120,
-    contactEmail: 'hod.eee@smvec.ac.in',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000006',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'MECH',
-    name: 'Mechanical Engineering',
-    status: 'active',
-    isPilotAuthorized: false,
-    maxStudentCapacity: 120,
-    contactEmail: 'hod.mech@smvec.ac.in',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000007',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'CIVIL',
-    name: 'Civil Engineering',
-    status: 'active',
-    isPilotAuthorized: false,
-    maxStudentCapacity: 60,
-    contactEmail: 'hod.civil@smvec.ac.in',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000008',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'BME',
-    name: 'Biomedical Engineering',
-    status: 'active',
-    isPilotAuthorized: false,
-    maxStudentCapacity: 60,
-    contactEmail: 'hod.bme@smvec.ac.in',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000009',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'MECT',
-    name: 'Mechatronics Engineering',
-    status: 'active',
-    isPilotAuthorized: false,
-    maxStudentCapacity: 60,
-    contactEmail: 'hod.mect@smvec.ac.in',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000010',
-    institutionId: 'a0000000-0000-0000-0000-000000000001',
-    code: 'ICE',
-    name: 'Instrumentation & Control Engineering',
-    status: 'active',
-    isPilotAuthorized: false,
-    maxStudentCapacity: 60,
-    contactEmail: 'hod.ice@smvec.ac.in',
-  },
-];
+// Departments are dynamically configured by the HOD inside the application.
+export const DEFAULT_DEPARTMENTS: DepartmentRecord[] = [];
 
 // Mentors are added by HOD through the application — no hardcoded dummy data
 export const DEFAULT_MENTORS: MentorRecord[] = [];
@@ -800,7 +639,7 @@ export const DEFAULT_MENTORS: MentorRecord[] = [];
 // Students are onboarded by HOD/Mentor through the application — no hardcoded dummy data
 export const DEFAULT_STUDENTS: StudentRecord[] = [];
 
-// Attendance sessions come from live Supabase data — no hardcoded dummy records
+// Attendance sessions come from live Neon Postgres data — no hardcoded dummy records
 export const DEFAULT_ATTENDANCE_SESSIONS: AttendanceSessionRecord[] = [];
 
 export interface InternshipAssignmentRecord {

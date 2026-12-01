@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/auth/neon_auth_service.dart';
 import '../../../../core/constants/academic_constants.dart';
 import '../../../../core/constants/status_constants.dart';
 import '../../../../core/theme/color_schemes.dart';
+import '../../../../repositories/neon_department_repository.dart';
 
 class HodAddPeopleScreen extends StatefulWidget {
   final List<Map<String, dynamic>> existingMentors;
   final List<Map<String, dynamic>> existingStudents;
+  final List<DepartmentInfo> availableDepartments;
   final ValueChanged<Map<String, dynamic>>? onMentorAdded;
   final ValueChanged<String>? onMentorDeleted;
   final ValueChanged<Map<String, dynamic>>? onStudentAdded;
@@ -16,6 +18,7 @@ class HodAddPeopleScreen extends StatefulWidget {
     super.key,
     this.existingMentors = const [],
     this.existingStudents = const [],
+    this.availableDepartments = const [],
     this.onMentorAdded,
     this.onMentorDeleted,
     this.onStudentAdded,
@@ -35,6 +38,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
   bool _isSaving = false;
   late List<Map<String, dynamic>> _mentors;
   late List<Map<String, dynamic>> _students;
+  late List<DepartmentInfo> _departments;
   String? _editingMentorId;
   String? _editingStudentId;
 
@@ -46,7 +50,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
   final _mentorDesignationCtrl =
       TextEditingController(text: 'Assistant Professor');
   final _mentorCapacityCtrl = TextEditingController(text: '15');
-  String _mentorDept = AcademicConstants.departmentCodes.first;
+  String _mentorDept = 'UNASSIGNED';
   bool _obscureMentorPassword = true;
 
   // Student form controllers
@@ -57,7 +61,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
   final _studentPhoneCtrl = TextEditingController();
   final _studentCompanyCtrl = TextEditingController(text: 'SMVMCH');
   String _studentYear = '3rd Year';
-  String _studentDept = AcademicConstants.departmentCodes.first;
+  String _studentDept = 'UNASSIGNED';
   String? _selectedMentorId;
   bool _obscureStudentPassword = true;
 
@@ -67,6 +71,23 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     _tabController = TabController(length: 2, vsync: this);
     _mentors = List<Map<String, dynamic>>.from(widget.existingMentors);
     _students = List<Map<String, dynamic>>.from(widget.existingStudents);
+    _departments = List<DepartmentInfo>.from(widget.availableDepartments);
+    if (_departments.isNotEmpty) {
+      _mentorDept = _departments.first.code;
+      _studentDept = _departments.first.code;
+    } else {
+      _loadDepartments();
+    }
+  }
+
+  Future<void> _loadDepartments() async {
+    final loaded = await NeonDepartmentRepository.fetchDepartments();
+    if (!mounted || loaded.isEmpty) return;
+    setState(() {
+      _departments = loaded;
+      if (_mentorDept == 'UNASSIGNED') _mentorDept = loaded.first.code;
+      if (_studentDept == 'UNASSIGNED') _studentDept = loaded.first.code;
+    });
   }
 
   @override
@@ -95,7 +116,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
       _mentorEmailCtrl.text = mentor['email'] as String? ?? '';
       _mentorPasswordCtrl.clear();
       _mentorDept = (mentor['departmentCode'] as String?) ??
-          AcademicConstants.departmentCodes.first;
+          (_departments.isNotEmpty ? _departments.first.code : 'UNASSIGNED');
       _mentorDesignationCtrl.text =
           mentor['designation'] as String? ?? 'Assistant Professor';
       _mentorCapacityCtrl.text = '${mentor['capacity'] ?? 15}';
@@ -105,7 +126,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
   Future<void> _deleteMentor(Map<String, dynamic> mentor) async {
     final id = mentor['id'] as String;
     try {
-      final client = SupabaseAuthService().client;
+      final client = NeonAuthService().client;
       if (client != null) {
         await client.from('mentors').delete().eq('mentor_id', id);
       }
@@ -130,7 +151,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
       _studentPhoneCtrl.text = student['phone'] as String? ?? '';
       _studentYear = (student['year'] as String?) ?? '3rd Year';
       _studentDept = (student['deptCode'] as String?) ??
-          AcademicConstants.departmentCodes.first;
+          (_departments.isNotEmpty ? _departments.first.code : 'UNASSIGNED');
       _selectedMentorId = student['mentorId'] as String?;
       _studentCompanyCtrl.text = student['company'] as String? ?? 'SMVMCH';
     });
@@ -139,7 +160,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
   Future<void> _deleteStudent(Map<String, dynamic> student) async {
     final regNo = student['studentId'] as String;
     try {
-      final client = SupabaseAuthService().client;
+      final client = NeonAuthService().client;
       if (client != null) {
         await client.from('students').delete().eq('student_id', regNo);
       }
@@ -180,7 +201,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     };
 
     try {
-      final authService = SupabaseAuthService();
+      final authService = NeonAuthService();
       final client = authService.client;
       if (client != null) {
         await client.from('mentors').upsert({
@@ -201,7 +222,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
         mentorId: mentorId,
       );
     } catch (e) {
-      debugPrint('[HodAddPeopleScreen] Supabase mentor save note: $e');
+      debugPrint('[HodAddPeopleScreen] Neon mentor save note: $e');
     }
 
     if (!mounted) return;
@@ -236,7 +257,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     final name = _studentNameCtrl.text.trim();
     final email = (_studentEmailCtrl.text.trim().isNotEmpty
             ? _studentEmailCtrl.text.trim()
-            : '${regNo.toLowerCase()}@smvec.ac.in')
+            : '${regNo.toLowerCase()}@smvmch.ac.in')
         .toLowerCase();
     final phone = _studentPhoneCtrl.text.trim();
     final company = _studentCompanyCtrl.text.trim().isNotEmpty
@@ -266,7 +287,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     };
 
     try {
-      final authService = SupabaseAuthService();
+      final authService = NeonAuthService();
       final client = authService.client;
       if (client != null) {
         await client.from('students').upsert({
@@ -295,7 +316,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
         phone: phone,
       );
     } catch (e) {
-      debugPrint('[HodAddPeopleScreen] Supabase student save note: $e');
+      debugPrint('[HodAddPeopleScreen] Neon student save note: $e');
     }
 
     if (!mounted) return;
@@ -391,7 +412,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
                       labelText: 'Institutional Email *',
-                      hintText: 'e.g. anitha.mentor@smvec.ac.in',
+                      hintText: 'e.g. faculty@smvmch.ac.in',
                       prefixIcon: Icon(Icons.email_outlined),
                     ),
                     validator: (v) => (v == null || !v.contains('@'))
@@ -437,13 +458,17 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                   ),
                   const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
-                    value: _mentorDept,
+                    value: _departments.any((d) => d.code == _mentorDept)
+                        ? _mentorDept
+                        : null,
                     decoration: const InputDecoration(
                       labelText: 'Department',
                       prefixIcon: Icon(Icons.account_balance_outlined),
                     ),
-                    items: AcademicConstants.departmentCodes
-                        .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                    items: _departments
+                        .map((d) => DropdownMenuItem(
+                            value: d.code,
+                            child: Text('${d.code} - ${d.name}')))
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _mentorDept = v);
@@ -552,7 +577,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                     textCapitalization: TextCapitalization.characters,
                     decoration: const InputDecoration(
                       labelText: 'Register Number *',
-                      hintText: 'e.g. 23CSEBS001',
+                      hintText: 'e.g. SMVMCH-INT-001',
                       prefixIcon: Icon(Icons.badge_outlined),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
@@ -577,7 +602,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
                       labelText: 'Email *',
-                      hintText: 'student@smvec.ac.in',
+                      hintText: 'intern@smvmch.ac.in',
                       prefixIcon: Icon(Icons.email_outlined),
                     ),
                     validator: (v) => (v == null || !v.contains('@'))
@@ -641,12 +666,14 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                       const SizedBox(width: 12),
                       Expanded(
                         child: DropdownButtonFormField<String>(
-                          value: _studentDept,
+                          value: _departments.any((d) => d.code == _studentDept)
+                              ? _studentDept
+                              : null,
                           decoration:
                               const InputDecoration(labelText: 'Department'),
-                          items: AcademicConstants.departmentCodes
-                              .map((d) =>
-                                  DropdownMenuItem(value: d, child: Text(d)))
+                          items: _departments
+                              .map((d) => DropdownMenuItem(
+                                  value: d.code, child: Text(d.code)))
                               .toList(),
                           onChanged: (v) {
                             if (v != null) setState(() => _studentDept = v);

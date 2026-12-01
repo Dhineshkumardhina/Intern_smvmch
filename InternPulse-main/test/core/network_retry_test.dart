@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:internpulse/core/network/neon_api_client.dart';
 import 'package:internpulse/core/network/network_retry.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   group('NetworkRetry Tests', () {
@@ -32,28 +32,27 @@ void main() {
     });
 
     test(
-        'maps non-transient 404 PostgrestException to DataNotFoundException immediately',
+        'maps non-transient 404 NeonApiException to DataNotFoundException immediately',
         () async {
       int executions = 0;
       expect(
         () async => await NetworkRetry.execute(() async {
           executions++;
-          throw const PostgrestException(
-              message: 'Record not found', code: 'PGRST116');
+          throw const NeonApiException(
+              message: 'Record not found', code: 'NOT_FOUND', statusCode: 406);
         }, maxAttempts: 3, delay: const Duration(milliseconds: 10)),
         throwsA(isA<DataNotFoundException>()),
       );
-      // Non-transient errors fail immediately without retry
       expect(executions, 1);
     });
 
-    test('maps 401 AuthException to AuthExpiredException immediately',
+    test('maps 401 NeonAuthException to AuthExpiredException immediately',
         () async {
       int executions = 0;
       expect(
         () async => await NetworkRetry.execute(() async {
           executions++;
-          throw const AuthException('Invalid or expired JWT token',
+          throw const NeonAuthException('Invalid or expired JWT token',
               statusCode: '401');
         }, maxAttempts: 3, delay: const Duration(milliseconds: 10)),
         throwsA(isA<AuthExpiredException>()),

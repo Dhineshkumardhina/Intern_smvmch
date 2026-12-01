@@ -32,7 +32,7 @@ import {
   canonicalizeInstitutionId 
 } from '../../data/initialData';
 import { internshipRepository } from '../repository/internshipRepository';
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 
 export interface SubmitRegistrationRequestParams {
   institutionName: string;
@@ -82,29 +82,16 @@ export class InstitutionAdministrationService {
     this.platformAuditLogs = JSON.parse(JSON.stringify(INITIAL_PLATFORM_AUDIT_LOGS));
     this.institutionAdmins = [
       {
-        id: 'admin-smvec-01',
-        name: 'Dr. SMVEC Principal',
-        email: 'principal@smvec.ac.in',
+        id: 'admin-smvmch-01',
+        name: 'SMVMCH Institutional Administration',
+        email: 'hod@smvmch.ac.in',
         role: 'admin',
         dept: 'ADMIN',
         departmentCode: 'ADMIN',
         institutionId: 'a0000000-0000-0000-0000-000000000001',
-        institutionCode: 'SMVEC',
-        institutionDomain: 'smvec.ac.in',
-        college: 'Sri Manakula Vinayagar Engineering College (Autonomous)',
-        isActive: true,
-      },
-      {
-        id: 'admin-smvmch-01',
-        name: 'Dr. SMVMCH Dean',
-        email: 'dean@smvmch.ac.in',
-        role: 'admin',
-        dept: 'ADMIN',
-        departmentCode: 'ADMIN',
-        institutionId: 'a0000000-0000-0000-0000-000000000002',
         institutionCode: 'SMVMCH',
         institutionDomain: 'smvmch.ac.in',
-        college: 'Sri Manakula Vinayagar Medical College and Hospital',
+        college: 'Sri Manakula Vinayagar Medical College & Hospital',
         isActive: true,
       },
     ];
@@ -241,7 +228,7 @@ export class InstitutionAdministrationService {
       }
     );
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('institution_registration_requests').insert({
@@ -387,7 +374,7 @@ export class InstitutionAdministrationService {
       }
     );
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -569,7 +556,7 @@ export class InstitutionAdministrationService {
         }
       );
 
-      const client = getSupabaseClient();
+      const client = getNeonClient();
       if (client) {
         try {
           await client.from('institutions').upsert({
@@ -684,7 +671,7 @@ export class InstitutionAdministrationService {
       }
     );
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -744,7 +731,7 @@ export class InstitutionAdministrationService {
       }
     );
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -1026,7 +1013,7 @@ export class InstitutionAdministrationService {
 
     this.platformAuditLogs.unshift(log);
 
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         client.from('platform_audit_logs').insert({

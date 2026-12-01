@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import * as supabaseModule from '../../../lib/supabase';
+import * as neonModule from '../../../lib/neonClient';
 import { SMVMCH_CANONICAL_COORDINATES as GEO_TYPES_SMVMCH } from '../../geolocation/geolocationTypes';
 import {
   locationRepository,
@@ -490,7 +490,7 @@ describe('SMVMCH Permanent Immutable Institutional Geofence Tests', () => {
         }),
       };
 
-      vi.spyOn(supabaseModule, 'getSupabaseClient').mockReturnValue(mockClientUpdateFail as any);
+      vi.spyOn(neonModule, 'getNeonClient').mockReturnValue(mockClientUpdateFail as any);
 
       await expect(
         locationRepository.updateGeofenceRadius(
@@ -519,7 +519,7 @@ describe('SMVMCH Permanent Immutable Institutional Geofence Tests', () => {
         }),
       };
 
-      vi.spyOn(supabaseModule, 'getSupabaseClient').mockReturnValue(mockClientAuditFail as any);
+      vi.spyOn(neonModule, 'getNeonClient').mockReturnValue(mockClientAuditFail as any);
 
       await expect(
         locationRepository.updateGeofenceRadius(

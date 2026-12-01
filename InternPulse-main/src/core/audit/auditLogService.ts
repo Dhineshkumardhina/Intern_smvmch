@@ -15,7 +15,7 @@
 import { AuthUser } from '../auth/authUser';
 import { AuthorizationPolicy, ForbiddenException, UnauthorizedException } from '../auth/rbac/authorizationPolicy';
 import { canonicalizeInstitutionId } from '../../data/initialData';
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 
 export type SensitiveAdminAction =
   | 'STUDENT_BULK_IMPORT'
@@ -95,7 +95,7 @@ export class AuditLogService {
     this.inMemoryLogs.unshift(entry);
 
     // Sync with Supabase public.audit_logs table
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('audit_logs').insert({

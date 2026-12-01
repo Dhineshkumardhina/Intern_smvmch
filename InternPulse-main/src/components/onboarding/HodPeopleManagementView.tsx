@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   UserPlus,
   Users,
@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { AuthUser } from '../../core/auth/authUser';
 import { authService } from '../../core/auth/authService';
-import { MentorRecord, StudentRecord, DEFAULT_DEPARTMENTS } from '../../data/initialData';
+import { MentorRecord, StudentRecord, DepartmentRecord } from '../../data/initialData';
 import { internshipRepository } from '../../core/repository/internshipRepository';
 
 interface HodPeopleManagementViewProps {
@@ -33,7 +33,23 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   departmentMentors,
   departmentStudents,
 }) => {
-  const defaultDept = (currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS').toUpperCase();
+  const [departments, setDepartments] = useState<DepartmentRecord[]>(() =>
+    internshipRepository.getAllDepartments(currentUser).filter((d) => d.status === 'active')
+  );
+  useEffect(() => {
+    const sync = () =>
+      setDepartments(
+        internshipRepository.getAllDepartments(currentUser).filter((d) => d.status === 'active')
+      );
+    sync();
+    return internshipRepository.subscribe(sync);
+  }, [currentUser]);
+
+  const rawDefaultDept = (currentUser.departmentCode || currentUser.dept?.split(' ')[0] || '').toUpperCase();
+  const defaultDept =
+    rawDefaultDept && rawDefaultDept !== 'ADMIN' && rawDefaultDept !== 'ALL'
+      ? rawDefaultDept
+      : departments[0]?.code || 'UNASSIGNED';
   const [activeSubTab, setActiveSubTab] = useState<'mentor' | 'student'>('mentor');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -172,7 +188,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         name: cleanName,
         email: cleanEmail,
         institutionId: currentUser.institutionId,
-        institutionCode: currentUser.institutionCode || 'SMVEC',
+        institutionCode: currentUser.institutionCode || 'SMVMCH',
         departmentCode: mentorDept,
         departmentCodes: [mentorDept],
         assignedStudentsCount: existing?.assignedStudentsCount ?? 0,
@@ -219,7 +235,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
 
     const cleanReg = (editingStudentId || studentRegNo.trim()).toUpperCase();
     const cleanName = studentName.trim();
-    const cleanEmail = (studentEmail.trim() || `${cleanReg.toLowerCase()}@smvec.ac.in`).toLowerCase();
+    const cleanEmail = (studentEmail.trim() || `${cleanReg.toLowerCase()}@smvmch.ac.in`).toLowerCase();
 
     if (!cleanReg || !cleanName) {
       setFeedback({ type: 'error', text: 'Please enter the student register number and full name.' });
@@ -246,7 +262,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         studentId: cleanReg,
         studentName: cleanName,
         institutionId: currentUser.institutionId,
-        institutionCode: currentUser.institutionCode || 'SMVEC',
+        institutionCode: currentUser.institutionCode || 'SMVMCH',
         email: cleanEmail,
         phone: studentPhone.trim() || undefined,
         academicYear: studentYear,
@@ -397,7 +413,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   type="text"
                   value={mentorName}
                   onChange={e => setMentorName(e.target.value)}
-                  placeholder="e.g. Prof. Anitha Kumar"
+                  placeholder="Enter faculty mentor full name"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                   required
                 />
@@ -413,7 +429,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     type="email"
                     value={mentorEmail}
                     onChange={e => setMentorEmail(e.target.value)}
-                    placeholder="e.g. anitha.mentor@smvec.ac.in"
+                    placeholder="e.g. faculty@smvmch.ac.in"
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                     required
                   />
@@ -472,11 +488,15 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     onChange={e => setMentorDept(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                   >
-                    {DEFAULT_DEPARTMENTS.map(d => (
-                      <option key={d.code} value={d.code}>
-                        {d.code}
-                      </option>
-                    ))}
+                    {departments.length === 0 ? (
+                      <option value={defaultDept}>No departments created (configure in Departments tab)</option>
+                    ) : (
+                      departments.map(d => (
+                        <option key={d.code} value={d.code}>
+                          {d.code} — {d.name}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
@@ -547,7 +567,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     value={studentRegNo}
                     disabled={Boolean(editingStudentId)}
                     onChange={e => setStudentRegNo(e.target.value)}
-                    placeholder="e.g. 23CSEBS001"
+                    placeholder="e.g. SMVMCH-INT-001"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482] uppercase disabled:bg-neutral-100"
                     required
                   />
@@ -578,7 +598,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                   type="text"
                   value={studentName}
                   onChange={e => setStudentName(e.target.value)}
-                  placeholder="e.g. Dhinesh Kumar R"
+                  placeholder="Enter student full name"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                   required
                 />
@@ -593,7 +613,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     type="email"
                     value={studentEmail}
                     onChange={e => setStudentEmail(e.target.value)}
-                    placeholder="student@smvec.ac.in"
+                    placeholder="intern@smvmch.ac.in"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                     required
                   />
@@ -635,7 +655,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     type="tel"
                     value={studentPhone}
                     onChange={e => setStudentPhone(e.target.value)}
-                    placeholder="+91 98400 00000"
+                    placeholder="+91 ..."
                     className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                   />
                 </div>
@@ -651,11 +671,15 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     onChange={e => setStudentDept(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                   >
-                    {DEFAULT_DEPARTMENTS.map(d => (
-                      <option key={d.code} value={d.code}>
-                        {d.code}
-                      </option>
-                    ))}
+                    {departments.length === 0 ? (
+                      <option value={defaultDept}>No departments created (configure in Departments tab)</option>
+                    ) : (
+                      departments.map(d => (
+                        <option key={d.code} value={d.code}>
+                          {d.code} — {d.name}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 

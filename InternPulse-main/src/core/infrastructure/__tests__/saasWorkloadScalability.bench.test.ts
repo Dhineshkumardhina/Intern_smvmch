@@ -236,7 +236,7 @@ describe('Phase 18E: Multi-Institution SaaS Infrastructure & Operations', () => 
       // Verify all 7 subsystem health checks
       expect(report.components.database.status).toBe('HEALTHY');
       expect(report.components.postgis.status).toBe('HEALTHY');
-      expect(report.components.supabaseAuth.status).toBe('HEALTHY');
+      expect(report.components.neonAuth.status).toBe('HEALTHY');
       expect(report.components.storage.status).toBe('HEALTHY');
       expect(report.components.scheduler.status).toBe('HEALTHY');
       expect(report.components.pushGateway.status).toBe('HEALTHY');

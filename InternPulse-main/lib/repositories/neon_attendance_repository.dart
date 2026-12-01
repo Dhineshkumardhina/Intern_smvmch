@@ -1,19 +1,19 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../core/auth/supabase_auth_service.dart';
+import '../core/network/neon_api_client.dart';
+import '../core/auth/neon_auth_service.dart';
 import '../core/network/network_retry.dart';
 import '../models/attendance_model.dart';
 import 'attendance_repository.dart';
 
-class SupabaseAttendanceRepository implements AttendanceRepository {
-  final SupabaseClient? _client;
+class NeonAttendanceRepository implements AttendanceRepository {
+  final NeonApiClient? _client;
 
-  SupabaseAttendanceRepository([SupabaseClient? client])
-      : _client = client ?? SupabaseAuthService().client;
+  NeonAttendanceRepository([NeonApiClient? client])
+      : _client = client ?? NeonAuthService().client;
 
-  SupabaseClient get _ensureClient {
-    final c = _client ?? SupabaseAuthService().client;
+  NeonApiClient get _ensureClient {
+    final c = _client ?? NeonAuthService().client;
     if (c == null) {
       throw const ServerException(
           'Backend database connection is not available.');
@@ -142,7 +142,7 @@ class SupabaseAttendanceRepository implements AttendanceRepository {
               .map((item) => AttendanceModel.fromMap(item, item['id'] ?? ''))
               .toList());
     } catch (e) {
-      debugPrint('[SupabaseAttendanceRepository] Stream fallback notice: $e');
+      debugPrint('[NeonAttendanceRepository] Stream fallback notice: $e');
       return Stream.fromFuture(getAttendanceHistory(studentId));
     }
   }

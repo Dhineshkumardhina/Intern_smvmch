@@ -8,11 +8,11 @@ class HodStudentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PulseColors.background,
-      appBar: AppBar(title: const Text('All College Students (SMVEC)')),
+      appBar: AppBar(title: const Text('All College Interns (SMVMCH)')),
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Center(
-          child: Text('Complete Student Registry Across 9 SMVEC Departments'),
+          child: Text('Complete Intern Registry Across SMVMCH Departments'),
         ),
       ),
     );
@@ -30,7 +30,7 @@ class HodDepartmentsScreen extends StatelessWidget {
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Center(
-          child: Text('IT, ECE, EEE, MECH, CIVIL, BME, MECT, ICE, CSEBS'),
+          child: Text('Dynamic Clinical & Academic Departments Managed by HOD'),
         ),
       ),
     );

@@ -343,7 +343,7 @@ describe('Phase 11: InternPulse Security & Privacy Remediation Test Suite', () =
   describe('SEC-07: Informed Consent & Withdrawal Lifecycle', () => {
     it('exposes DPDP notice version 2026.1-DPDP with required statutory metadata', () => {
       expect(CURRENT_DPDP_NOTICE.version).toBe('2026.1-DPDP');
-      expect(CURRENT_DPDP_NOTICE.grievanceOfficer.email).toBe('grievance.dpo@smvec.ac.in');
+      expect(CURRENT_DPDP_NOTICE.grievanceOfficer.email).toBe('dpo@smvmch.ac.in');
       expect(CURRENT_DPDP_NOTICE.retentionPeriod).toContain('30 days');
     });
 
@@ -467,7 +467,7 @@ describe('Phase 11: InternPulse Security & Privacy Remediation Test Suite', () =
         expect(isDemoAccountAccessPermitted()).toBe(false);
 
         process.env.NODE_ENV = 'development';
-        expect(isDemoAccountAccessPermitted()).toBe(true);
+        expect(isDemoAccountAccessPermitted()).toBe(false);
       } finally {
         process.env.NODE_ENV = originalEnv;
       }

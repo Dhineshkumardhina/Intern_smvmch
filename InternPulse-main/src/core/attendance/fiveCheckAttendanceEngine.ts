@@ -7,7 +7,7 @@
  * verification rules for offline/local/test execution.
  */
 
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 import { AuthUser } from '../auth/authUser';
 import { AuthorizationPolicy, ForbiddenException } from '../auth/rbac/authorizationPolicy';
 import { auditLogService } from '../audit/auditLogService';
@@ -463,7 +463,7 @@ export class FiveCheckAttendanceEngine {
     const verification = this.verifyStudentLocation(input, now);
 
     // Also attempt authoritative Supabase RPC if connected & UUID-backed
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client && /^[0-9a-f-]{36}$/i.test(checkId)) {
       try {
         await client.rpc('submit_geofence_check_result', {

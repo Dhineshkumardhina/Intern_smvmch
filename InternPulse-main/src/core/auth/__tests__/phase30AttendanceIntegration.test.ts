@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { AttendanceRepository } from '../../attendance/attendanceRepository';
 import { AttendanceService } from '../../attendance/attendanceService';
-import { setCustomSupabaseClient } from '../../../lib/supabase';
+import { setCustomNeonClient } from '../../../lib/neonClient';
 import { AuthUser } from '../authUser';
 
 describe('Phase 30: Attendance Repository & Audit Integration', () => {
@@ -45,13 +45,13 @@ describe('Phase 30: Attendance Repository & Audit Integration', () => {
   };
 
   beforeEach(() => {
-    setCustomSupabaseClient(null);
+    setCustomNeonClient(null);
     service = new AttendanceService();
     repo = new AttendanceRepository(service);
   });
 
   afterEach(() => {
-    setCustomSupabaseClient(null);
+    setCustomNeonClient(null);
   });
 
   it('maps snake_case Supabase attendance_sessions rows to camelCase AttendanceSession', () => {
@@ -116,7 +116,7 @@ describe('Phase 30: Attendance Repository & Audit Integration', () => {
       }),
     } as any;
 
-    setCustomSupabaseClient(failingClient);
+    setCustomNeonClient(failingClient);
 
     await expect(
       repo.checkIn({

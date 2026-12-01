@@ -1,92 +1,63 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import '../../models/user_model.dart';
 import '../../models/user_role.dart';
-import '../config/supabase_config.dart';
+import '../config/neon_config.dart';
+import '../network/neon_api_client.dart';
 import '../network/network_retry.dart';
 import 'auth_state.dart';
 
-class SupabaseAuthService {
-  static final SupabaseAuthService _instance = SupabaseAuthService._internal();
-  factory SupabaseAuthService() => _instance;
-  SupabaseAuthService._internal();
+class NeonAuthService {
+  static final NeonAuthService _instance = NeonAuthService._internal();
+  factory NeonAuthService() => _instance;
+  NeonAuthService._internal();
 
-  SupabaseClient? _client;
+  NeonApiClient? _client;
   UserModel? _cachedProfile;
 
   UserModel? get cachedProfile => _cachedProfile;
 
-  /// Initialize Supabase Flutter SDK with PKCE flow and session persistence
-  Future<void> initialize({
-    String url = SupabaseConfig.supabaseUrl,
-    String anonKey = SupabaseConfig.supabaseAnonKey,
-  }) async {
-    try {
-      await Supabase.initialize(
-        url: url,
-        anonKey: anonKey,
-        authOptions: const FlutterAuthClientOptions(
-          authFlowType: AuthFlowType.pkce,
-        ),
-      );
-      _client = Supabase.instance.client;
-      if (kDebugMode) {
-        debugPrint('[SupabaseAuthService] Initialized successfully with $url');
-      }
-    } catch (e) {
-      debugPrint('[SupabaseAuthService] Initialization note: $e');
-      try {
-        _client = Supabase.instance.client;
-      } catch (_) {
-        _client = null;
-      }
+  /// Initialize Neon API client and restore persisted session token
+  Future<void> initialize({String? baseUrl}) async {
+    _client ??= NeonApiClient(baseUrl: baseUrl ?? NeonConfig.apiBaseUrl);
+    await _client!.auth.restoreFromPrefs();
+    if (kDebugMode) {
+      debugPrint('[NeonAuthService] Initialized with ${_client!.baseUrl}');
     }
   }
 
-  SupabaseClient? get client {
-    if (_client != null) return _client;
-    try {
-      _client = Supabase.instance.client;
-      return _client;
-    } catch (_) {
-      return null;
-    }
+  NeonApiClient? get client {
+    _client ??= NeonApiClient(baseUrl: NeonConfig.apiBaseUrl);
+    return _client;
   }
 
   /// Sets custom client (for testing or dependency injection)
-  void setClient(SupabaseClient? customClient) {
+  void setClient(NeonApiClient? customClient) {
     _client = customClient;
   }
 
-  /// Determines if a session currently exists and is unexpired
   bool get isAuthenticated {
     final session = client?.auth.currentSession;
     if (session == null) return false;
     return !session.isExpired;
   }
 
-  /// Restores session on app startup with token expiration check
   Future<UserModel?> restoreSession() async {
     final c = client;
     if (c == null) return null;
 
     return NetworkRetry.execute(() async {
+      await c.auth.restoreFromPrefs();
       final session = c.auth.currentSession;
       if (session == null) {
         return null;
       }
 
-      // Check if session token is expired; try refreshing if needed
       if (session.isExpired) {
         try {
-          final refreshRes = await c.auth.refreshSession();
-          if (refreshRes.session == null) {
-            await signOut();
-            return null;
-          }
+          await c.auth.refreshSession();
         } catch (e) {
-          debugPrint('[SupabaseAuthService] Session refresh error: $e');
+          debugPrint('[NeonAuthService] Session refresh error: $e');
           await signOut();
           return null;
         }
@@ -95,7 +66,6 @@ class SupabaseAuthService {
       final user = c.auth.currentUser ?? session.user;
       final profile =
           await fetchAuthoritativeProfile(user.id, user.email ?? '');
-
       if (profile == null || !profile.isActive) {
         await signOut();
         return null;
@@ -105,8 +75,6 @@ class SupabaseAuthService {
     }, operationName: 'restoreSession');
   }
 
-  /// Authenticate using Supabase Auth signInWithPassword
-  /// Strictly eliminates simulated auth, role guessing, and table bypasses.
   Future<UserModel> login({
     required String emailOrId,
     required String password,
@@ -129,7 +97,6 @@ class SupabaseAuthService {
     return NetworkRetry.execute(() async {
       String targetEmail = query;
 
-      // If identifier is not an email (e.g. "23CSEBS001"), lookup registered email in profiles table
       if (!query.contains('@')) {
         try {
           final res = await c
@@ -143,12 +110,11 @@ class SupabaseAuthService {
             targetEmail = res['email'];
           }
         } catch (e) {
-          debugPrint('[SupabaseAuthService] ID to email lookup note: $e');
+          debugPrint('[NeonAuthService] ID to email lookup note: $e');
         }
       }
 
-      // 1. Authenticate against Supabase Auth API
-      final AuthResponse res = await c.auth.signInWithPassword(
+      final NeonAuthResponse res = await c.auth.signInWithPassword(
         email: targetEmail,
         password: password,
       );
@@ -158,7 +124,6 @@ class SupabaseAuthService {
             'Invalid institutional credentials. Please check your email and password.');
       }
 
-      // 2. Fetch authoritative profile from database (`profiles` table)
       final profile = await fetchAuthoritativeProfile(
           res.user!.id, res.user!.email ?? targetEmail);
 
@@ -168,7 +133,6 @@ class SupabaseAuthService {
             'Institutional profile record not found. Please contact your Department HOD.');
       }
 
-      // 3. Validate account active status
       if (!profile.isActive) {
         await signOut();
         throw const ServerException(
@@ -179,8 +143,6 @@ class SupabaseAuthService {
     }, operationName: 'login');
   }
 
-  /// Fetches authoritative profile from database `profiles` table
-  /// Role is never inferred from email, username, or client claims.
   Future<UserModel?> fetchAuthoritativeProfile(
       String userId, String email) async {
     final c = client;
@@ -199,14 +161,58 @@ class SupabaseAuthService {
         return _cachedProfile;
       }
     } catch (e) {
-      debugPrint(
-          '[SupabaseAuthService] Error fetching authoritative profile: $e');
+      debugPrint('[NeonAuthService] Error fetching authoritative profile: $e');
     }
 
     return null;
   }
 
-  /// Self-registration for students (role strictly locked to 'student')
+  /// Registers an authorized HOD administrator account via Neon Auth API
+  Future<UserModel> registerHod({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+    String departmentCode = 'ADMIN',
+  }) async {
+    final c = client;
+    if (c == null) {
+      throw const ServerException('Neon backend client is not connected.');
+    }
+
+    final cleanEmail = email.trim().toLowerCase();
+
+    return NetworkRetry.execute(() async {
+      final res = await c.auth.signUp(
+        email: cleanEmail,
+        password: password,
+        data: {
+          'fullName': fullName.trim(),
+          'role': 'hod',
+          'phone': phone.trim(),
+          'departmentCode': departmentCode.trim().toUpperCase(),
+        },
+      );
+
+      if (res.user == null) {
+        throw const ServerException(
+            'HOD registration failed. Please verify credentials and try again.');
+      }
+
+      return UserModel(
+        id: res.user!.id,
+        email: cleanEmail,
+        displayName: fullName.trim(),
+        role: UserRole.hod,
+        departmentCode: departmentCode.trim().toUpperCase(),
+        phoneNumber: phone.trim(),
+        isActive: true,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+    }, operationName: 'registerHod');
+  }
+
   Future<UserModel> registerStudent({
     required String fullName,
     required String studentId,
@@ -216,67 +222,11 @@ class SupabaseAuthService {
     required String departmentCode,
     required String academicYear,
   }) async {
-    final c = client;
-    if (c == null) {
-      throw const ServerException('Supabase backend client is not connected.');
-    }
-
-    final cleanEmail = email.trim().toLowerCase();
-    final cleanStudentId = studentId.trim().toUpperCase();
-
-    return NetworkRetry.execute(() async {
-      // 1. Sign up user in Supabase Auth (Role locked to 'student')
-      final res = await c.auth.signUp(
-        email: cleanEmail,
-        password: password,
-        data: {
-          'fullName': fullName.trim(),
-          'studentId': cleanStudentId,
-          'role': 'student',
-          'phone': phone.trim(),
-          'departmentCode': departmentCode,
-          'academicYear': academicYear,
-        },
-      );
-
-      if (res.user == null) {
-        throw const ServerException(
-            'Registration failed. Please verify credentials and try again.');
-      }
-
-      // 2. Insert into `profiles` table
-      try {
-        await c.from('profiles').upsert({
-          'id': res.user!.id,
-          'role': 'student',
-          'full_name': fullName.trim(),
-          'email': cleanEmail,
-          'phone': phone.trim(),
-          'department_code': departmentCode,
-          'student_id': cleanStudentId,
-          'is_active': true,
-          'account_status': 'active',
-        });
-      } catch (e) {
-        debugPrint('[SupabaseAuthService] Profile insert note: $e');
-      }
-
-      return UserModel(
-        id: res.user!.id,
-        email: cleanEmail,
-        displayName: fullName.trim(),
-        role: UserRole.student,
-        departmentCode: departmentCode,
-        studentId: cleanStudentId,
-        phoneNumber: phone.trim(),
-        isActive: true,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
-    }, operationName: 'registerStudent');
+    throw const ServerException(
+      'Public student self-registration is disabled. Students must be registered by your SMVMCH HOD.',
+    );
   }
 
-  /// Password reset request
   Future<void> resetPassword(String email) async {
     final c = client;
     if (c == null) {
@@ -293,7 +243,6 @@ class SupabaseAuthService {
     );
   }
 
-  /// Provisions login credentials in Supabase Auth and `profiles` table for a mentor or student
   Future<void> provisionAccount({
     required String email,
     required String password,
@@ -315,8 +264,10 @@ class SupabaseAuthService {
         'fullName': fullName.trim(),
         'role': role,
         'departmentCode': departmentCode,
-        if (studentId != null) 'studentId': studentId.trim().toUpperCase(),
-        if (mentorId != null) 'mentorId': mentorId.trim().toUpperCase(),
+        'must_change_password': true,
+        'mustChangePassword': true,
+        if (studentId != null) 'student_id': studentId.trim().toUpperCase(),
+        if (mentorId != null) 'mentor_id': mentorId.trim().toUpperCase(),
         if (phone != null) 'phone': phone.trim(),
       },
     );
@@ -329,6 +280,7 @@ class SupabaseAuthService {
         'email': cleanEmail,
         'phone': phone?.trim(),
         'department_code': departmentCode,
+        'must_change_password': true,
         if (studentId != null) 'student_id': studentId.trim().toUpperCase(),
         if (mentorId != null) 'mentor_id': mentorId.trim().toUpperCase(),
         'is_active': true,
@@ -336,7 +288,31 @@ class SupabaseAuthService {
     }
   }
 
-  /// Revokes session and signs out cleanly
+  Future<void> completeRequiredPasswordChange(String newPassword) async {
+    final c = client;
+    if (c == null || c.auth.currentUser == null) {
+      throw const ServerException('Authenticated session required.');
+    }
+    await c.auth.updateUser(
+      UserAttributes(
+        password: newPassword,
+        data: {'mustChangePassword': false},
+      ),
+    );
+    try {
+      await c.rpc('complete_initial_password_change');
+    } catch (_) {
+      await c.from('profiles').update({'must_change_password': false}).eq(
+          'id', c.auth.currentUser!.id);
+    }
+    if (_cachedProfile != null) {
+      _cachedProfile = UserModel.fromMap(
+        {..._cachedProfile!.toMap(), 'mustChangePassword': false},
+        _cachedProfile!.id,
+      );
+    }
+  }
+
   Future<void> signOut() async {
     _cachedProfile = null;
     final c = client;
@@ -344,12 +320,11 @@ class SupabaseAuthService {
       try {
         await c.auth.signOut();
       } catch (e) {
-        debugPrint('[SupabaseAuthService] Sign out notice: $e');
+        debugPrint('[NeonAuthService] Sign out notice: $e');
       }
     }
   }
 
-  /// Stream of Supabase Auth state changes with authoritative profile mapping
   Stream<AuthState> get onAuthStateChange {
     final c = client;
     if (c == null) {

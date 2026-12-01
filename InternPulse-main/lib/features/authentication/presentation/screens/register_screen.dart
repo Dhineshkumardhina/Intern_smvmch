@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
-import '../../../../core/auth/supabase_auth_service.dart';
+import '../../../../core/auth/neon_auth_service.dart';
 import '../../../../core/constants/academic_constants.dart';
 import '../../../../core/theme/color_schemes.dart';
+import '../../../../repositories/neon_department_repository.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -20,10 +21,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  String _selectedDept = 'IT';
+  List<DepartmentInfo> _departments = [];
+  bool _loadingDepartments = true;
+  String? _selectedDept;
   String _selectedYear = '3rd Year';
   bool _isLoading = false;
   String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDepartments();
+  }
+
+  Future<void> _loadDepartments() async {
+    final list = await NeonDepartmentRepository.fetchDepartments();
+    if (!mounted) return;
+    setState(() {
+      _departments = list;
+      _loadingDepartments = false;
+      if (list.isNotEmpty && _selectedDept == null) {
+        _selectedDept = list.first.code;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -43,19 +64,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) {
       return;
     }
+    if (_selectedDept == null || _selectedDept!.isEmpty) {
+      setState(() {
+        _errorMessage =
+            'No SMVMCH department selected. Ask the HOD to create departments first.';
+      });
+      return;
+    }
 
     setState(() {
       _isLoading = true;
     });
 
     try {
-      await SupabaseAuthService().registerStudent(
+      await NeonAuthService().registerStudent(
         fullName: _nameController.text.trim(),
         studentId: _studentIdController.text.trim(),
         email: _emailController.text.trim(),
         phone: _phoneController.text.trim(),
         password: _passwordController.text,
-        departmentCode: _selectedDept,
+        departmentCode: _selectedDept!,
         academicYear: _selectedYear,
       );
 
@@ -106,7 +134,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Student registration for SMVEC real-time internship monitoring',
+                      'Student registration for SMVMCH real-time internship monitoring',
                       style: TextStyle(
                         fontSize: 14,
                         color: PulseColors.onSurfaceVariant,
@@ -144,7 +172,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
-                        labelText: 'SMVEC Email',
+                        labelText: 'SMVMCH Email',
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                       validator: (val) {
@@ -161,11 +189,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     TextFormField(
                       controller: _studentIdController,
                       decoration: const InputDecoration(
-                        labelText: 'Register Number / Student ID',
+                        labelText: 'Register Number / Intern ID',
                         prefixIcon: Icon(Icons.badge_outlined),
                       ),
                       validator: (val) => val == null || val.trim().isEmpty
-                          ? 'Please enter your student ID / roll number'
+                          ? 'Please enter your register number'
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -183,18 +211,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       value: _selectedDept,
-                      decoration: const InputDecoration(
-                        labelText: 'Department',
-                        prefixIcon: Icon(Icons.school_outlined),
+                      decoration: InputDecoration(
+                        labelText: _loadingDepartments
+                            ? 'Loading Departments...'
+                            : _departments.isEmpty
+                                ? 'No departments configured yet'
+                                : 'Department',
+                        prefixIcon: const Icon(Icons.school_outlined),
                       ),
-                      items: AcademicConstants.departments.map((dept) {
+                      items: _departments.map((dept) {
                         return DropdownMenuItem(
                           value: dept.code,
                           child: Text('${dept.code} - ${dept.name}'),
                         );
                       }).toList(),
-                      onChanged: (val) =>
-                          setState(() => _selectedDept = val ?? 'IT'),
+                      onChanged: _departments.isEmpty
+                          ? null
+                          : (val) => setState(() => _selectedDept = val),
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
@@ -223,7 +256,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 24),
                     ElevatedButton(
-                      onPressed: _isLoading ? null : _handleRegister,
+                      onPressed: (_isLoading || _departments.isEmpty)
+                          ? null
+                          : _handleRegister,
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),

@@ -47,7 +47,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
   const isMentor = currentUser.role === 'mentor';
   const isStudent = currentUser.role === 'student';
 
-  const userDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS';
+  const userDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'ADMIN';
 
   // State
   const [activeTab, setActiveTab] = useState<'generate' | 'logs'>('generate');
@@ -99,7 +99,7 @@ export const InstitutionalReportExportModal: React.FC<InstitutionalReportExportM
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;');
-          printWin.document.write(`<!doctype html><html><head><title>${result.fileName}</title><style>body{font-family:'IBM Plex Sans',Arial,sans-serif;padding:32px;color:#111827}h1{font-size:18px;margin:0 0 4px;color:#3A4482}p{font-size:12px;color:#6b7280;margin:0 0 16px}pre{font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.5;white-space:pre-wrap;background:#f9fafb;border:1px solid #e5e7eb;padding:16px;border-radius:8px}@media print{body{padding:12px}}</style></head><body><h1>Sri Manakula Vinayagar Engineering College — InternPulse</h1><p>Report: ${reportType.replace(/_/g, ' ')} • Records: ${result.recordCount}</p><pre>${escaped}</pre><script>window.onload=function(){window.print();}</script></body></html>`);
+          printWin.document.write(`<!doctype html><html><head><title>${result.fileName}</title><style>body{font-family:'IBM Plex Sans',Arial,sans-serif;padding:32px;color:#111827}h1{font-size:18px;margin:0 0 4px;color:#3A4482}p{font-size:12px;color:#6b7280;margin:0 0 16px}pre{font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.5;white-space:pre-wrap;background:#f9fafb;border:1px solid #e5e7eb;padding:16px;border-radius:8px}@media print{body{padding:12px}}</style></head><body><h1>Sri Manakula Vinayagar Medical College &amp; Hospital — InternPulse</h1><p>Report: ${reportType.replace(/_/g, ' ')} • Records: ${result.recordCount}</p><pre>${escaped}</pre><script>window.onload=function(){window.print();}</script></body></html>`);
           printWin.document.close();
           setExportSuccess(`Opened printable PDF view for ${result.fileName} (${result.recordCount} records)`);
           return;

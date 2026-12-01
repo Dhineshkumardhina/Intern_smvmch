@@ -50,7 +50,7 @@ export const MentorStudentManagementView: React.FC<MentorStudentManagementViewPr
   scopedStudents,
   onRefreshData,
 }) => {
-  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS';
+  const mentorDept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'UNASSIGNED';
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -195,7 +195,7 @@ export const MentorStudentManagementView: React.FC<MentorStudentManagementViewPr
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `SMVEC_${mentorDept}_Students_Registry_${Date.now()}.csv`;
+    link.download = `SMVMCH_${mentorDept}_Students_Registry_${Date.now()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

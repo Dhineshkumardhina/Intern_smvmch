@@ -408,10 +408,10 @@ describe('Phase 42 — Student Management & 5-Check Geofence Attendance', () => 
   // =========================================================================
   // CROSS-PLATFORM PARITY & PERSISTENCE (Scenarios 27 - 33)
   // =========================================================================
-  it('27-33. Verifies cross-platform Supabase RPC integration, iOS/Android permissions, and session persistence', () => {
+  it('27-33. Verifies cross-platform Neon RPC integration, iOS/Android permissions, and session persistence', () => {
     const rootDir = path.resolve(__dirname, '../../../..');
     const flutterRepo = fs.readFileSync(
-      path.join(rootDir, 'lib/repositories/supabase_verification_repository.dart'),
+      path.join(rootDir, 'lib/repositories/neon_verification_repository.dart'),
       'utf-8'
     );
     expect(flutterRepo).toContain("rpc('get_canonical_geofence')");

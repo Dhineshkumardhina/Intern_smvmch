@@ -7,11 +7,12 @@ import {
 } from 'lucide-react';
 import { StudentRecord } from './data/initialData';
 import { LoginPage } from './components/LoginPage';
-import { RegisterPage } from './components/RegisterPage';
 import { InternshipSetupPage } from './components/InternshipSetupPage';
 import { AccessDeniedPage } from './components/AccessDeniedPage';
 import { ForgotPasswordModal } from './components/ForgotPasswordModal';
 import { LogoUploadModal } from './components/LogoUploadModal';
+import { LogoLoader } from './components/LogoLoader';
+import { ForcePasswordChangeModal } from './components/ForcePasswordChangeModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppLogo } from './components/AppLogo';
 import { UpdateBanner } from './components/UpdateBanner';
@@ -21,7 +22,7 @@ const MentorDashboard = lazy(() => import('./components/MentorDashboard').then(m
 const HodDashboard = lazy(() => import('./components/HodDashboard').then(m => ({ default: m.HodDashboard })));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 import { authService } from './core/auth/authService';
-import { AuthUser, RegisterStudentParams, InternshipSetupParams, UserRole } from './core/auth/authUser';
+import { AuthUser, InternshipSetupParams, UserRole } from './core/auth/authUser';
 import { internshipRepository } from './core/repository/internshipRepository';
 import { AuthorizationPolicy } from './core/auth/rbac/authorizationPolicy';
 
@@ -39,6 +40,8 @@ export default function App() {
   // 1. Session State
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => authService.getCurrentUser());
   const [authInitializing, setAuthInitializing] = useState<boolean>(() => !authService.getCurrentUser());
+  const [showLaunchSplash, setShowLaunchSplash] = useState(true);
+  const [splashFadingOut, setSplashFadingOut] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
@@ -247,8 +250,8 @@ export default function App() {
         studentName: 'Student',
         academicYear: '3rd Year',
         year: '3rd Year',
-        departmentCode: 'CSEBS',
-        dept: 'CSEBS',
+        departmentCode: 'UNASSIGNED',
+        dept: 'UNASSIGNED',
         company: 'Not Assigned',
         mentor: 'Not Assigned',
         mentorId: '',
@@ -265,7 +268,7 @@ export default function App() {
     if (found) return found;
 
     // Fallback for registered student
-    const dept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS';
+    const dept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'UNASSIGNED';
     return {
       id: currentUser.id,
       studentId: studentId,
@@ -297,12 +300,12 @@ export default function App() {
   // Scoped Data for active Mentor: Department cohort scope
   const mentorScopeStudents = useMemo(() => {
     if (!currentUser || (currentUser.role !== 'mentor' && currentUser.role !== 'hod' && currentUser.role !== 'admin')) return [];
-    const dept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'CSEBS';
+    const dept = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'ADMIN';
     return internshipRepository.getStudentsForMentorScope(currentUser.id, dept, currentUser);
   }, [currentUser, dataVersion]);
 
   // Scoped Data for active HOD
-  const hodDepartmentCode = currentUser?.departmentCode || currentUser?.dept?.split(' ')[0] || 'CSEBS';
+  const hodDepartmentCode = currentUser?.departmentCode || currentUser?.dept?.split(' ')[0] || 'ADMIN';
   const hodDepartmentStudents = useMemo(() => {
     if (!currentUser || (currentUser.role !== 'hod' && currentUser.role !== 'admin')) return [];
     return internshipRepository.getStudentsForHod(hodDepartmentCode, currentUser);
@@ -314,7 +317,10 @@ export default function App() {
   }, [currentUser, hodDepartmentCode, dataVersion]);
 
   // Handle Login Authentication with Redirect-After-Login
-  const handleLogin = async (emailOrId: string, pass: string) => {
+  const handleLogin = async (
+    emailOrId: string,
+    pass: string
+  ): Promise<{ success: boolean; message?: string }> => {
     setAuthLoading(true);
     setSessionExpiredNotice(null);
     try {
@@ -330,7 +336,7 @@ export default function App() {
           if (check.allowed) {
             setCurrentRoute(redirectAfterLogin);
             setRedirectAfterLogin(null);
-            return;
+            return { success: true };
           }
         }
 
@@ -338,31 +344,12 @@ export default function App() {
         const defaultRoute = getDefaultDashboardForRole(resp.user.role, resp.user.setupComplete);
         setCurrentRoute(defaultRoute);
         setRedirectAfterLogin(null);
-      } else {
-        throw new Error(resp.message || 'Invalid credentials.');
+        return { success: true };
       }
-    } catch (e) {
+      return { success: false, message: resp.message || 'Invalid credentials.' };
+    } catch (e: any) {
       setAuthLoading(false);
-      throw e;
-    }
-  };
-
-  // Handle Student Registration
-  const handleRegisterStudent = async (params: RegisterStudentParams) => {
-    setAuthLoading(true);
-    try {
-      const resp = await authService.registerStudent(params);
-      setAuthLoading(false);
-      if (resp.success && resp.user) {
-        currentUserRef.current = resp.user;
-        setCurrentUser(resp.user);
-        setCurrentRoute('/setup-internship');
-      } else {
-        throw new Error(resp.message || 'Registration failed.');
-      }
-    } catch (e) {
-      setAuthLoading(false);
-      throw e;
+      return { success: false, message: e?.message || 'Authentication failed.' };
     }
   };
 
@@ -377,7 +364,7 @@ export default function App() {
         currentUserRef.current = resp.user;
         setCurrentUser(resp.user);
 
-        const studentDept = resp.user.departmentCode || resp.user.dept || 'CSEBS';
+        const studentDept = resp.user.departmentCode || resp.user.dept || 'UNASSIGNED';
 
         // Add or update the student record in our repository
         const newRecord: StudentRecord = {
@@ -469,102 +456,108 @@ export default function App() {
     setDataVersion(v => v + 1);
   };
 
+  // Dismiss initial branded launch animation cleanly after startup settles
+  useEffect(() => {
+    if (authInitializing) return;
+    const fadeTimer = setTimeout(() => setSplashFadingOut(true), 3500);
+    const hideTimer = setTimeout(() => setShowLaunchSplash(false), 3850);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
+  }, [authInitializing]);
+
   // ==========================================
   // ROUTE -1: ASYNC SESSION INITIALIZATION
   // ==========================================
   if (authInitializing) {
-    return (
-      <div className="min-h-screen bg-neutral-50 flex flex-col items-center justify-center p-6">
-        <div className="text-xs font-medium text-neutral-600">
-          Restoring authenticated session...
-        </div>
-      </div>
-    );
+    return <LogoLoader message="Restoring authenticated session..." />;
   }
 
-  // ==========================================
-  // ROUTE 0: ACCESS DENIED (403 FORBIDDEN)
-  // ==========================================
-  if (currentRoute === '/access-denied') {
-    return (
-      <AccessDeniedPage
-        currentUser={currentUser}
-        attemptedRoute={attemptedUnauthorizedRoute || undefined}
-        onReturnToDashboard={() => {
-          if (!currentUser) {
-            setCurrentRoute('/login');
-          } else {
-            setCurrentRoute(getDefaultDashboardForRole(currentUser.role, currentUser.setupComplete));
-          }
-        }}
-        onLogout={handleLogout}
-      />
-    );
-  }
-
-  // ==========================================
-  // UN-AUTHENTICATED ROUTE 1: LOGIN PAGE
-  // ==========================================
-  if (currentRoute === '/login' || (!currentUser && currentRoute !== '/register')) {
-    return (
-      <>
-        <UpdateBanner />
-        {sessionExpiredNotice && (
-          <div className="bg-neutral-700 text-white text-xs font-semibold px-4 py-2.5 text-center flex items-center justify-center space-x-2 shadow-sm">
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-            <span>{sessionExpiredNotice}</span>
-          </div>
-        )}
-        <LoginPage
-          onLogin={handleLogin}
-          onNavigateToRegister={() => setCurrentRoute('/register')}
-          onOpenForgotPassword={() => setIsForgotModalOpen(true)}
-          isLoading={authLoading}
-        />
-        <ForgotPasswordModal
-          isOpen={isForgotModalOpen}
-          onClose={() => setIsForgotModalOpen(false)}
-        />
-      </>
-    );
-  }
-
-  // ==========================================
-  // UN-AUTHENTICATED ROUTE 2: REGISTER PAGE
-  // ==========================================
-  if (currentRoute === '/register') {
-    return (
-      <RegisterPage
-        onRegister={handleRegisterStudent}
-        onNavigateToLogin={() => setCurrentRoute('/login')}
-        isLoading={authLoading}
-      />
-    );
-  }
-
-  // ==========================================
-  // ROUTE 3: INTERNSHIP SETUP (STUDENT ONLY)
-  // ==========================================
-  if (currentRoute === '/setup-internship') {
-    if (!currentUser || currentUser.role !== 'student') {
+  const renderRouteContent = () => {
+    // ==========================================
+    // ROUTE 0: ACCESS DENIED (403 FORBIDDEN)
+    // ==========================================
+    if (currentRoute === '/access-denied') {
       return (
         <AccessDeniedPage
           currentUser={currentUser}
-          attemptedRoute="/setup-internship"
+          attemptedRoute={attemptedUnauthorizedRoute || undefined}
           onReturnToDashboard={() => {
-            if (!currentUser) setCurrentRoute('/login');
-            else setCurrentRoute(getDefaultDashboardForRole(currentUser.role));
+            if (!currentUser) {
+              setCurrentRoute('/login');
+            } else {
+              setCurrentRoute(getDefaultDashboardForRole(currentUser.role, currentUser.setupComplete));
+            }
           }}
           onLogout={handleLogout}
         />
       );
     }
+
+    // ==========================================
+    // UN-AUTHENTICATED ROUTE 1: LOGIN PAGE
+    // ==========================================
+    // Students & mentors are registered by HOD; public self-registration is disabled
+    if (currentRoute === '/login' || currentRoute === '/register' || !currentUser) {
+      return (
+        <>
+          <UpdateBanner />
+          {sessionExpiredNotice && (
+            <div className="bg-neutral-700 text-white text-xs font-semibold px-4 py-2.5 text-center flex items-center justify-center space-x-2 shadow-sm">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <span>{sessionExpiredNotice}</span>
+            </div>
+          )}
+          <LoginPage
+            onLogin={handleLogin}
+            onOpenForgotPassword={() => setIsForgotModalOpen(true)}
+            isLoading={authLoading}
+          />
+          <ForgotPasswordModal
+            isOpen={isForgotModalOpen}
+            onClose={() => setIsForgotModalOpen(false)}
+          />
+        </>
+      );
+    }
+
+    // ==========================================
+    // ROUTE 3: INTERNSHIP SETUP (STUDENT ONLY)
+    // ==========================================
+    if (currentRoute === '/setup-internship') {
+      if (!currentUser || currentUser.role !== 'student') {
+        return (
+          <AccessDeniedPage
+            currentUser={currentUser}
+            attemptedRoute="/setup-internship"
+            onReturnToDashboard={() => {
+              if (!currentUser) setCurrentRoute('/login');
+              else setCurrentRoute(getDefaultDashboardForRole(currentUser.role));
+            }}
+            onLogout={handleLogout}
+          />
+        );
+      }
+      return (
+        <InternshipSetupPage
+          currentUser={currentUser}
+          onSubmit={handleCompleteInternshipSetup}
+          isLoading={authLoading}
+        />
+      );
+    }
+
+    return null;
+  };
+
+  const preAuthScreen = renderRouteContent();
+  if (preAuthScreen) {
     return (
-      <InternshipSetupPage
-        currentUser={currentUser}
-        onSubmit={handleCompleteInternshipSetup}
-        isLoading={authLoading}
-      />
+      <>
+        {showLaunchSplash && <LogoLoader fadingOut={splashFadingOut} />}
+        {preAuthScreen}
+      </>
     );
   }
 
@@ -572,7 +565,9 @@ export default function App() {
   // AUTHENTICATED WORKSPACE (ROLE-PROTECTED LAYOUT)
   // ====================================================
   return (
-    <div className="min-h-screen bg-neutral-50/70 text-neutral-900 font-sans flex flex-col selection:bg-neutral-100">
+    <>
+      {showLaunchSplash && <LogoLoader fadingOut={splashFadingOut} />}
+      <div className="min-h-screen bg-neutral-50/70 text-neutral-900 font-sans flex flex-col selection:bg-neutral-100">
       <UpdateBanner />
       {/* Top Institutional Header with Clean Controls */}
       <header className="bg-white border-b border-neutral-200 sticky top-0 z-50">
@@ -635,7 +630,7 @@ export default function App() {
                     </span>
                   </div>
                   <div className="text-[10px] text-neutral-500 font-medium truncate mt-0.5">
-                    {currentUser?.departmentCode || currentUser?.dept || 'SMVEC'}
+                    {currentUser?.departmentCode || currentUser?.dept || 'SMVMCH'}
                   </div>
                 </div>
               </div>
@@ -686,7 +681,7 @@ export default function App() {
       {/* Main Workspace Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
         <ErrorBoundary>
-        <Suspense fallback={<div className="py-12 text-center text-xs text-neutral-500">Loading workspace...</div>}>
+        <Suspense fallback={<LogoLoader inline message="Loading workspace..." />}>
         {/* ==================================================== */}
         {/* ROLE 1: STUDENT DASHBOARD (STRICT STUDENT ROLE ONLY) */}
         {/* ==================================================== */}
@@ -781,6 +776,19 @@ export default function App() {
         isOpen={isLogoModalOpen}
         onClose={() => setIsLogoModalOpen(false)}
       />
+
+      {/* Enforced Password Change Modal for Provisioned Temporary Credentials */}
+      {currentUser?.mustChangePassword && (
+        <ForcePasswordChangeModal
+          currentUser={currentUser}
+          onPasswordChanged={(updatedUser) => {
+            currentUserRef.current = updatedUser;
+            setCurrentUser(updatedUser);
+          }}
+          onLogout={handleLogout}
+        />
+      )}
     </div>
+    </>
   );
 }

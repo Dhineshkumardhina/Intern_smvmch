@@ -7,7 +7,7 @@ import {
 } from '../../profile/profileManagementService';
 import { authService } from '../authService';
 import { fiveCheckAttendanceEngine } from '../../attendance/fiveCheckAttendanceEngine';
-import { setCustomSupabaseClient } from '../../../lib/supabase';
+import { setCustomNeonClient } from '../../../lib/neonClient';
 import { AuthUser } from '../authUser';
 
 const studentUser: AuthUser = {
@@ -79,13 +79,13 @@ describe('Phase 44 — Student & Mentor Profile Management & Account Security', 
 
   beforeEach(() => {
     mockUsers.clear();
-    setCustomSupabaseClient(mockSupabase);
+    setCustomNeonClient(mockSupabase);
     profileManagementService.reset();
     fiveCheckAttendanceEngine.reset();
   });
 
   afterEach(() => {
-    setCustomSupabaseClient(null);
+    setCustomNeonClient(null);
   });
 
   it('1-4. Student and Mentor can view and update their own permitted profile fields', async () => {

@@ -73,8 +73,8 @@
 	<!-- iOS 13+ BGTaskScheduler Permitted Identifiers (Workmanager) -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>in.ac.smvec.internpulse.geofence_check</string>
-		<string>in.ac.smvec.internpulse.window_sync</string>
+		<string>in.ac.smvmch.internpulse.geofence_check</string>
+		<string>in.ac.smvmch.internpulse.window_sync</string>
 	</array>
 
 	<!-- App Store / TestFlight Export Compliance -->

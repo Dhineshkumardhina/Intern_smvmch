@@ -33,6 +33,7 @@ import { InstitutionalReportExportModal } from './analytics/InstitutionalReportE
 import { StudentAttendanceModal } from './analytics/StudentAttendanceModal';
 import { SupervisorFiveCheckPanel } from './attendance/SupervisorFiveCheckPanel';
 import { ProfileSettingsView } from './profile/ProfileSettingsView';
+import { HodDepartmentsView } from './HodDepartmentsView';
 
 interface HodDashboardProps {
   currentUser: AuthUser;
@@ -61,7 +62,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
   const [selectedMentorFilter, setSelectedMentorFilter] = useState<string>('All Mentors');
   const [drillDownMentor, setDrillDownMentor] = useState<MentorRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [hodActiveTab, setHodActiveTab] = useState<'directory' | 'people' | 'locations' | 'batches' | 'reports' | 'profile'>('directory');
+  const [hodActiveTab, setHodActiveTab] = useState<'directory' | 'departments' | 'people' | 'locations' | 'batches' | 'reports' | 'profile'>('directory');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [selectedAttendanceStudent, setSelectedAttendanceStudent] = useState<StudentRecord | null>(null);
@@ -91,7 +92,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
     return departmentStudents.filter((s) => !studentPermissionStatusService.getReport(s.studentId));
   }, [departmentStudents, permissionVersion]);
 
-  const departmentCode = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'IT';
+  const departmentCode = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'ADMIN';
 
   const batches = useMemo(() => {
     return internshipRepository.getInternshipBatches(departmentCode, currentUser);
@@ -118,7 +119,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
 
   // Aggregate department attendance metrics
   const attendanceMetrics = useMemo(() => {
-    if (departmentStudents.length === 0) return { avgRate: 100, shortageCount: 0 };
+    if (departmentStudents.length === 0) return { avgRate: 0, shortageCount: 0 };
     let sum = 0;
     let shortage = 0;
     departmentStudents.forEach(s => {
@@ -239,6 +240,25 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
               </span>
             </button>
 
+            {/* 1a. Dynamic Departments Governance */}
+            <button
+              type="button"
+              onClick={() => setHodActiveTab('departments')}
+              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
+                hodActiveTab === 'departments'
+                  ? 'bg-[#3A4482] text-white font-semibold'
+                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+              }`}
+            >
+              <div className="flex items-center space-x-2 truncate">
+                <Building2 className="w-4 h-4 shrink-0" />
+                <span className="truncate">Departments</span>
+              </div>
+              <span className={`text-[11px] ${hodActiveTab === 'departments' ? 'text-neutral-100' : 'text-neutral-400'}`}>
+                {internshipRepository.getAllDepartments(currentUser).length}
+              </span>
+            </button>
+
             {/* 1b. Add Mentors & Students */}
             <button
               type="button"
@@ -337,6 +357,11 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
         <ProfileSettingsView currentUser={currentUser} />
       )}
 
+      {/* RENDER DYNAMIC DEPARTMENTS CONFIGURATION WHEN ACTIVE */}
+      {hodActiveTab === 'departments' && (
+        <HodDepartmentsView currentUser={currentUser} />
+      )}
+
       {/* RENDER ADD MENTOR / STUDENT VIEW WHEN ACTIVE */}
       {hodActiveTab === 'people' && (
         <HodPeopleManagementView
@@ -361,7 +386,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
               <span className="text-xs font-medium text-neutral-500 block">Department Cohorts</span>
               <div className="text-2xl font-bold text-neutral-900 mt-1">{batches.length} Batches</div>
-              <p className="text-xs text-neutral-400 mt-1">Academic Year 2025-2026</p>
+              <p className="text-xs text-neutral-400 mt-1">Current Academic Cycle</p>
             </div>
             <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
               <span className="text-xs font-medium text-neutral-500 block">Enrolled Interns</span>
@@ -373,7 +398,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs">
               <span className="text-xs font-medium text-neutral-500 block">Attendance Rate</span>
               <div className="text-2xl font-bold text-neutral-800 mt-1">
-                {departmentAnalytics ? `${departmentAnalytics.attendanceRate}%` : '100%'}
+                {departmentAnalytics ? `${departmentAnalytics.attendanceRate}%` : '0%'}
               </div>
               <p className="text-xs text-neutral-400 mt-1">Verified compliance</p>
             </div>

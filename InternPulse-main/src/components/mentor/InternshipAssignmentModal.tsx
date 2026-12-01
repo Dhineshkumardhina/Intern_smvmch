@@ -202,7 +202,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Tata Consultancy Services"
+                  placeholder="e.g. SMVMCH Clinical Department"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
@@ -217,7 +217,7 @@ export const InternshipAssignmentModal: React.FC<InternshipAssignmentModalProps>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Software Engineer Intern"
+                  placeholder="e.g. CRRI / Medical Intern"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"

@@ -90,7 +90,7 @@ class _StudentAttendanceScreenState
             CircularProgressIndicator(),
             SizedBox(height: 16),
             Text(
-              'Fetching attendance records from Supabase...',
+              'Fetching attendance records from Neon...',
               style:
                   TextStyle(fontSize: 13, color: PulseColors.onSurfaceVariant),
             ),

@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:workmanager/workmanager.dart';
 import '../geolocation/mobile_location_service.dart';
 
-const String kGeofenceCheckTask = 'in.ac.smvec.internpulse.geofence_check';
-const String kWindowSyncTask = 'in.ac.smvec.internpulse.window_sync';
+const String kGeofenceCheckTask = 'in.ac.smvmch.internpulse.geofence_check';
+const String kWindowSyncTask = 'in.ac.smvmch.internpulse.window_sync';
 
 /// Top-level callback dispatcher required by Workmanager
 @pragma('vm:entry-point')

@@ -1,20 +1,20 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../core/auth/supabase_auth_service.dart';
+import '../core/network/neon_api_client.dart';
+import '../core/auth/neon_auth_service.dart';
 import '../core/constants/status_constants.dart';
 import '../core/network/network_retry.dart';
 import '../models/student_model.dart';
 import 'student_repository.dart';
 
-class SupabaseStudentRepository implements StudentRepository {
-  final SupabaseClient? _client;
+class NeonStudentRepository implements StudentRepository {
+  final NeonApiClient? _client;
 
-  SupabaseStudentRepository([SupabaseClient? client])
-      : _client = client ?? SupabaseAuthService().client;
+  NeonStudentRepository([NeonApiClient? client])
+      : _client = client ?? NeonAuthService().client;
 
-  SupabaseClient get _ensureClient {
-    final c = _client ?? SupabaseAuthService().client;
+  NeonApiClient get _ensureClient {
+    final c = _client ?? NeonAuthService().client;
     if (c == null) {
       throw const ServerException(
           'Backend database connection is not available.');
@@ -57,7 +57,7 @@ class SupabaseStudentRepository implements StudentRepository {
             return getById(id);
           });
     } catch (e) {
-      debugPrint('[SupabaseStudentRepository] Stream fallback note: $e');
+      debugPrint('[NeonStudentRepository] Stream fallback note: $e');
       return Stream.fromFuture(getById(id));
     }
   }
@@ -74,7 +74,7 @@ class SupabaseStudentRepository implements StudentRepository {
             return list.map((item) => _mapToStudentModel(item)).toList();
           });
     } catch (e) {
-      debugPrint('[SupabaseStudentRepository] Stream all fallback note: $e');
+      debugPrint('[NeonStudentRepository] Stream all fallback note: $e');
       return Stream.value([]);
     }
   }
@@ -122,8 +122,7 @@ class SupabaseStudentRepository implements StudentRepository {
             return list.map((item) => _mapToStudentModel(item)).toList();
           });
     } catch (e) {
-      debugPrint(
-          '[SupabaseStudentRepository] Mentor mentees fallback note: $e');
+      debugPrint('[NeonStudentRepository] Mentor mentees fallback note: $e');
       return Stream.value([]);
     }
   }
@@ -147,8 +146,7 @@ class SupabaseStudentRepository implements StudentRepository {
         return list.map((item) => _mapToStudentModel(item)).toList();
       });
     } catch (e) {
-      debugPrint(
-          '[SupabaseStudentRepository] At risk stream fallback note: $e');
+      debugPrint('[NeonStudentRepository] At risk stream fallback note: $e');
       return Stream.value([]);
     }
   }
@@ -179,7 +177,7 @@ class SupabaseStudentRepository implements StudentRepository {
           });
     } catch (e) {
       debugPrint(
-          '[SupabaseStudentRepository] Department students fallback note: $e');
+          '[NeonStudentRepository] Department students fallback note: $e');
       return Stream.value([]);
     }
   }
@@ -218,9 +216,9 @@ class SupabaseStudentRepository implements StudentRepository {
       collegeId:
           data['institution_id'] ?? 'a0000000-0000-0000-0000-000000000001',
       departmentCode:
-          (data['department_code'] ?? 'CSEBS').toString().toUpperCase(),
+          (data['department_code'] ?? 'UNASSIGNED').toString().toUpperCase(),
       departmentName:
-          data['department_name'] ?? (data['department_code'] ?? 'CSEBS'),
+          data['department_name'] ?? (data['department_code'] ?? 'UNASSIGNED'),
       academicYear:
           studentData?['academic_year'] ?? data['academic_year'] ?? '3rd Year',
       phone: data['phone'] ?? '',

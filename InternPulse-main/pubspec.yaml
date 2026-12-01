@@ -1,7 +1,7 @@
 name: internpulse
-description: "InternPulse - Real-time internship monitoring system for Sri Manakula Vinayagar Engineering College"
+description: "InternPulse - Real-time internship monitoring system for Sri Manakula Vinayagar Medical College & Hospital (SMVMCH)"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -11,8 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
   
-  # Centralized Supabase Backend & Auth (Phase 1)
-  supabase_flutter: ^2.8.0
+  # Centralized Neon Lakebase Backend & Auth
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
   
   # State Management
   flutter_riverpod: ^2.5.1

@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../models/user_role.dart';
 import '../models/internship_model.dart';
-import '../core/auth/supabase_auth_service.dart';
+import '../core/auth/neon_auth_service.dart';
 
 // Authentication
 import '../features/authentication/presentation/screens/login_screen.dart';
-import '../features/authentication/presentation/screens/register_screen.dart';
 import '../features/authentication/presentation/screens/forgot_password_screen.dart';
 import '../features/authentication/presentation/screens/onboarding_screen.dart';
 import '../features/authentication/presentation/screens/access_denied_screen.dart';
@@ -83,7 +82,6 @@ class AppRoutes {
   /// Verifies if a role has permission to access a target path
   static bool canAccessRoute(UserRole? role, String location) {
     if (location == login ||
-        location == register ||
         location == forgotPassword ||
         location == accessDenied) {
       return true;
@@ -113,14 +111,16 @@ class AppRoutes {
 final appRouter = GoRouter(
   initialLocation: AppRoutes.login,
   redirect: (BuildContext context, GoRouterState state) {
-    final authService = SupabaseAuthService();
+    final authService = NeonAuthService();
     final session = authService.client?.auth.currentSession;
     final isAuthenticated = session != null;
 
     final loc = state.matchedLocation;
-    final isPublicRoute = loc == AppRoutes.login ||
-        loc == AppRoutes.register ||
-        loc == AppRoutes.forgotPassword;
+    if (loc == AppRoutes.register) {
+      return AppRoutes.login;
+    }
+    final isPublicRoute =
+        loc == AppRoutes.login || loc == AppRoutes.forgotPassword;
 
     // 1. Unauthenticated users cannot access protected screens
     if (!isAuthenticated && !isPublicRoute) {
@@ -130,8 +130,8 @@ final appRouter = GoRouter(
     // 2. Authenticated user attempting to visit login/register
     if (isAuthenticated && isPublicRoute) {
       // Role is derived from authoritative cached profile first, then user metadata
-      final roleStr = session.user.appMetadata['role'] ??
-          session.user.userMetadata?['role'];
+      final roleStr =
+          session.user.appMetadata['role'] ?? session.user.userMetadata['role'];
       final role =
           authService.cachedProfile?.role ?? UserRole.fromString(roleStr);
       return AppRoutes.getInitialRouteForRole(role);
@@ -139,8 +139,8 @@ final appRouter = GoRouter(
 
     // 3. Role-Based Access Control checks
     if (isAuthenticated) {
-      final roleStr = session.user.appMetadata['role'] ??
-          session.user.userMetadata?['role'];
+      final roleStr =
+          session.user.appMetadata['role'] ?? session.user.userMetadata['role'];
       final role =
           authService.cachedProfile?.role ?? UserRole.fromString(roleStr);
 
@@ -156,10 +156,6 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.login,
       builder: (context, state) => const LoginScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.register,
-      builder: (context, state) => const RegisterScreen(),
     ),
     GoRoute(
       path: AppRoutes.forgotPassword,

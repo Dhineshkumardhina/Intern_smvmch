@@ -24,7 +24,7 @@ import {
   UnauthorizedException 
 } from '../auth/rbac/authorizationPolicy';
 import { internshipRepository } from '../repository/internshipRepository';
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 import { LicensingEngine } from '../commercial/licensingEngine';
 
 export interface ParsedStudentRow {
@@ -681,7 +681,7 @@ export class StudentOnboardingService {
     this.importBatches.unshift(batchRecord);
 
     // Sync Audit Record to Supabase
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client.from('student_import_batches').insert({
@@ -805,7 +805,7 @@ export class StudentOnboardingService {
     await internshipRepository.saveStudent(student, caller);
 
     // Sync to Supabase
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client
@@ -881,7 +881,7 @@ export class StudentOnboardingService {
     batch.status = 'rolled_back';
 
     // Sync to Supabase
-    const client = getSupabaseClient();
+    const client = getNeonClient();
     if (client) {
       try {
         await client

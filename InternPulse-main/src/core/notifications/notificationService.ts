@@ -23,7 +23,7 @@ import {
 } from './notificationTypes';
 import { FcmGateway, fcmGateway } from './fcmGateway';
 import { NotificationAuthorizationPolicy } from './notificationAuthorizationPolicy';
-import { getSupabaseClient } from '../../lib/supabase';
+import { getNeonClient } from '../../lib/neonClient';
 import { AuthUser } from '../auth/authUser';
 import { AuthorizationPolicy, ForbiddenException } from '../auth/rbac/authorizationPolicy';
 import { canonicalizeInstitutionId } from '../../data/initialData';
