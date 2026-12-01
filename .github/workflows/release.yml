@@ -3,7 +3,7 @@ name: InternPulse Mobile Release Publisher
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - 'v[0-9]*.[0-9]*.[0-9]*'
   workflow_dispatch:
     inputs:
       version:
@@ -46,7 +46,7 @@ jobs:
             exit 1
           fi
           TAG="v${CLEAN_VER}"
-          BUILD_NUM="${{ github.run_number }}"
+          BUILD_NUM=$((10 + ${{ github.run_number }}))
           echo "version=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "build_number=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
