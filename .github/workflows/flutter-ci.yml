@@ -268,23 +268,22 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
-          beforeSettings { settings ->
-              settings.pluginManagement.repositories {
-                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-                  google()
-                  gradlePluginPortal()
-                  mavenCentral()
-              }
-              settings.dependencyResolutionManagement.repositories {
-                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-              }
-          }
-          allprojects {
-              buildscript {
-                  repositories {
-                      maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+          def gcsMirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+          def rewriteRepos = { repos ->
+              repos.withType(MavenArtifactRepository).configureEach { repo ->
+                  def u = repo.url?.toString() ?: ""
+                  if (u.contains("repo.maven.apache.org") || u.contains("repo1.maven.org")) {
+                      repo.url = uri(gcsMirror)
                   }
               }
+          }
+          beforeSettings { settings ->
+              rewriteRepos(settings.pluginManagement.repositories)
+              rewriteRepos(settings.dependencyResolutionManagement.repositories)
+          }
+          allprojects {
+              rewriteRepos(buildscript.repositories)
+              rewriteRepos(repositories)
           }
           EOF
           echo "GRADLE_OPTS=-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000" >> "$GITHUB_ENV"
@@ -348,23 +347,22 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
-          beforeSettings { settings ->
-              settings.pluginManagement.repositories {
-                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-                  google()
-                  gradlePluginPortal()
-                  mavenCentral()
-              }
-              settings.dependencyResolutionManagement.repositories {
-                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-              }
-          }
-          allprojects {
-              buildscript {
-                  repositories {
-                      maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+          def gcsMirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+          def rewriteRepos = { repos ->
+              repos.withType(MavenArtifactRepository).configureEach { repo ->
+                  def u = repo.url?.toString() ?: ""
+                  if (u.contains("repo.maven.apache.org") || u.contains("repo1.maven.org")) {
+                      repo.url = uri(gcsMirror)
                   }
               }
+          }
+          beforeSettings { settings ->
+              rewriteRepos(settings.pluginManagement.repositories)
+              rewriteRepos(settings.dependencyResolutionManagement.repositories)
+          }
+          allprojects {
+              rewriteRepos(buildscript.repositories)
+              rewriteRepos(repositories)
           }
           EOF
           echo "GRADLE_OPTS=-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000" >> "$GITHUB_ENV"
