@@ -28,6 +28,7 @@ import '../features/hod/presentation/screens/hod_location_radius_screen.dart';
 
 // Admin
 import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
+import '../features/profile/presentation/screens/profile_settings_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -38,6 +39,7 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String onboarding = '/onboarding';
   static const String accessDenied = '/access-denied';
+  static const String profileSettings = '/profile-settings';
 
   // Student Routes
   static const String studentDashboard = '/student/dashboard';
@@ -260,6 +262,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.adminMentorAssignment,
       builder: (context, state) => const AdminMentorAssignmentScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.profileSettings,
+      builder: (context, state) => const ProfileSettingsScreen(),
     ),
   ],
 );

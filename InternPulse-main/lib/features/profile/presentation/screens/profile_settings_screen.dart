@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/network/neon_api_client.dart';
 import '../../../../core/auth/neon_auth_service.dart';
 import '../../../../core/update/app_update_service.dart';
+import '../../../../shared/widgets/profile_avatar_action.dart';
 
 class ProfileSettingsScreen extends StatefulWidget {
   const ProfileSettingsScreen({super.key});
@@ -75,16 +76,20 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       if (profile != null && mounted) {
         _role = (profile['role'] ?? 'student').toString();
         _email = (profile['email'] ?? user.email ?? '').toString();
-        _dept = (profile['department_code'] ?? 'UNASSIGNED').toString();
+        final rawDept = (profile['department_code'] ?? 'ALLIED').toString();
+        _dept = rawDept == 'ADMIN' || rawDept == 'UNASSIGNED'
+            ? 'ALLIED — Department of Allied Sciences'
+            : rawDept;
         _registerOrMentorId =
             (profile['student_id'] ?? profile['mentor_id'] ?? '').toString();
         _nameController.text = (profile['full_name'] ?? '').toString();
         _phoneController.text = (profile['phone'] ?? '').toString();
-        _addressOrDesigController.text = (_role == 'mentor'
+        _addressOrDesigController.text = (_role != 'student'
                 ? (profile['designation'] ?? '')
                 : (profile['address'] ?? ''))
             .toString();
         _avatarUrl = profile['avatar_url']?.toString();
+        ProfileAvatarStore.setAvatarUrl(_avatarUrl);
       }
       if (prefs != null && mounted) {
         _attendanceReminders = prefs['attendance_reminders'] != false;
@@ -162,9 +167,30 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           .update({'avatar_url': signedUrl}).eq('id', user.id);
 
       if (mounted) setState(() => _avatarUrl = signedUrl);
+      ProfileAvatarStore.setAvatarUrl(signedUrl);
       _showSnack('Profile photograph updated.', false);
     } catch (_) {
       _showSnack('Unable to upload photograph. Please try again.', true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _removePhoto() async {
+    final client = NeonAuthService().client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) return;
+
+    setState(() => _saving = true);
+    try {
+      await client
+          .from('profiles')
+          .update({'avatar_url': null}).eq('id', user.id);
+      if (mounted) setState(() => _avatarUrl = null);
+      ProfileAvatarStore.setAvatarUrl(null);
+      _showSnack('Profile photograph removed.', false);
+    } catch (_) {
+      _showSnack('Unable to remove photograph. Please try again.', true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -188,7 +214,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         'phone': _phoneController.text.trim().isEmpty
             ? null
             : _phoneController.text.trim(),
-        if (_role == 'mentor')
+        if (_role != 'student')
           'designation': _addressOrDesigController.text.trim()
         else
           'address': _addressOrDesigController.text.trim(),
@@ -277,13 +303,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           Center(
             child: Column(
               children: [
-                CircleAvatar(
-                  radius: 42,
-                  backgroundImage:
-                      _avatarUrl != null ? NetworkImage(_avatarUrl!) : null,
-                  child: _avatarUrl == null
-                      ? const Icon(Icons.person, size: 40)
-                      : null,
+                Builder(
+                  builder: (context) {
+                    final avatarImage = buildAvatarImageProvider(_avatarUrl);
+                    return CircleAvatar(
+                      radius: 42,
+                      backgroundImage: avatarImage,
+                      child: avatarImage == null
+                          ? const Icon(Icons.person, size: 40)
+                          : null,
+                    );
+                  },
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -303,6 +333,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                       icon: const Icon(Icons.camera_alt_outlined, size: 18),
                       label: const Text('Camera'),
                     ),
+                    if (_avatarUrl != null && _avatarUrl!.trim().isNotEmpty)
+                      TextButton.icon(
+                        onPressed: _saving ? null : _removePhoto,
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: const Text('Remove'),
+                      ),
                   ],
                 ),
               ],
@@ -324,7 +360,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           TextField(
             controller: _addressOrDesigController,
             decoration: InputDecoration(
-                labelText: _role == 'mentor' ? 'Designation' : 'Address'),
+                labelText: _role != 'student' ? 'Designation' : 'Address'),
           ),
           const SizedBox(height: 12),
           SwitchListTile(

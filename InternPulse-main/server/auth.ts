@@ -3,7 +3,7 @@ import { Router, Request, Response } from 'express';
 import { DbUserContext, getDbPool, withDbContext } from './db.js';
 
 export const CANONICAL_SMVMCH_INSTITUTION_ID = 'a0000000-0000-0000-0000-000000000001';
-const ACCESS_TOKEN_TTL_SECONDS = 3600;
+const ACCESS_TOKEN_TTL_SECONDS = 28800;
 const REFRESH_TOKEN_TTL_DAYS = 30;
 const FALLBACK_RUNTIME_SECRET = crypto.randomBytes(32).toString('hex');
 
@@ -259,10 +259,10 @@ export function createAuthRouter(): Router {
 
   router.post('/signin', async (req: Request, res: Response) => {
     try {
-      const email = String(req.body?.email ?? '').trim().toLowerCase();
+      const identifier = String(req.body?.email ?? '').trim().toLowerCase();
       const password = String(req.body?.password ?? '');
-      if (!email || !password) {
-        res.status(400).json({ data: { user: null, session: null }, error: { message: 'Email and password are required.' } });
+      if (!identifier || !password) {
+        res.status(400).json({ data: { user: null, session: null }, error: { message: 'Email or ID and password are required.' } });
         return;
       }
 
@@ -272,8 +272,11 @@ export function createAuthRouter(): Router {
          FROM auth.users u
          JOIN public.profiles p ON p.id = u.id
          WHERE LOWER(u.email) = $1
+            OR UPPER(COALESCE(p.student_id, '')) = UPPER($1)
+            OR UPPER(COALESCE(p.mentor_id, '')) = UPPER($1)
+         ORDER BY (LOWER(u.email) = $1) DESC
          LIMIT 1`,
-        [email]
+        [identifier]
       );
 
       const userRow = rows[0];
@@ -580,6 +583,229 @@ export function createAuthRouter(): Router {
       res.json({ data: {}, error: null });
     } catch (err) {
       res.status(500).json({ error: { message: String(err) } });
+    }
+  });
+
+  /**
+   * HOD / Admin endpoint: update an existing Mentor or Student's login email, password, and profile metadata.
+   * Prevents "User already registered with this email address." errors when editing existing people.
+   */
+  router.patch('/admin/user', async (req: Request, res: Response) => {
+    try {
+      const caller = await authenticateRequest(req);
+      if (!caller || !['hod', 'admin', 'super_admin', 'platform_super_admin'].includes(caller.role)) {
+        res.status(403).json({ data: null, error: { message: 'FORBIDDEN: HOD or Admin privileges required.' } });
+        return;
+      }
+
+      const email = req.body?.email ? String(req.body.email).trim().toLowerCase() : '';
+      const previousEmail = req.body?.previousEmail ? String(req.body.previousEmail).trim().toLowerCase() : '';
+      const password = req.body?.password ? String(req.body.password) : '';
+      const role = String(req.body?.role ?? 'student').trim().toLowerCase();
+      const fullName = req.body?.fullName ? String(req.body.fullName).trim() : null;
+      const phone = req.body?.phone !== undefined ? (req.body.phone ? String(req.body.phone).trim() : null) : undefined;
+      const departmentCode = req.body?.departmentCode ? String(req.body.departmentCode).trim().toUpperCase() : null;
+      const studentId = req.body?.studentId ? String(req.body.studentId).trim() : null;
+      const mentorId = req.body?.mentorId !== undefined ? (req.body.mentorId ? String(req.body.mentorId).trim() : null) : undefined;
+      const batchName = req.body?.batchName !== undefined ? (req.body.batchName ? String(req.body.batchName).trim() : null) : undefined;
+
+      if (password && password.length < 8) {
+        res.status(400).json({ data: null, error: { message: 'Password must be at least 8 characters.' } });
+        return;
+      }
+
+      const result = await withDbContext(caller, async (client) => {
+        // Locate target user by previousEmail, current email, student_id, or mentor_id
+        let targetUser: any = null;
+        const lookupEmails = [previousEmail, email].filter(Boolean);
+        if (lookupEmails.length > 0) {
+          const r = await client.query(
+            `SELECT u.id, u.email, p.role FROM auth.users u LEFT JOIN public.profiles p ON p.id = u.id
+             WHERE LOWER(u.email) = ANY($1) LIMIT 1`,
+            [lookupEmails]
+          );
+          targetUser = r.rows[0] ?? null;
+        }
+        if (!targetUser && studentId) {
+          const r = await client.query(
+            `SELECT u.id, u.email, p.role FROM public.profiles p JOIN auth.users u ON u.id = p.id
+             WHERE UPPER(p.student_id) = UPPER($1) LIMIT 1`,
+            [studentId]
+          );
+          targetUser = r.rows[0] ?? null;
+        }
+        if (!targetUser && role === 'mentor' && mentorId) {
+          const r = await client.query(
+            `SELECT u.id, u.email, p.role FROM public.profiles p JOIN auth.users u ON u.id = p.id
+             WHERE p.role = 'mentor' AND UPPER(p.mentor_id) = UPPER($1) LIMIT 1`,
+            [mentorId]
+          );
+          targetUser = r.rows[0] ?? null;
+        }
+
+        // If user never had an auth account yet and a valid password is provided, create it cleanly
+        if (!targetUser) {
+          if (!email || !password) {
+            return { user: null, profile: null, note: 'No existing auth account found; provide an 8+ character password to create login credentials.' };
+          }
+          const passwordHash = hashPassword(password);
+          const appMeta = { role, must_change_password: false };
+          const userIns = await client.query(
+            `INSERT INTO auth.users (email, password_hash, raw_app_meta_data, raw_user_meta_data)
+             VALUES ($1, $2, $3::jsonb, '{}'::jsonb) RETURNING *`,
+            [email, passwordHash, JSON.stringify(appMeta)]
+          );
+          const newUser = userIns.rows[0];
+          const profIns = await client.query(
+            `INSERT INTO public.profiles (
+               id, role, full_name, email, phone, institution_id, department_code,
+               student_id, mentor_id, batch_name, account_status, is_active, must_change_password
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'active', true, false)
+             RETURNING *`,
+            [
+              newUser.id,
+              role,
+              fullName || email.split('@')[0],
+              email,
+              phone ?? null,
+              CANONICAL_SMVMCH_INSTITUTION_ID,
+              departmentCode || 'ALLIED',
+              studentId,
+              mentorId ?? null,
+              batchName ?? null,
+            ]
+          );
+          return { user: buildAuthUserPayload(newUser, profIns.rows[0]), profile: profIns.rows[0] };
+        }
+
+        // Check email collision against OTHER users before renaming email
+        if (email && email !== String(targetUser.email).toLowerCase()) {
+          const dup = await client.query(
+            `SELECT id FROM auth.users WHERE LOWER(email) = $1 AND id <> $2 LIMIT 1`,
+            [email, targetUser.id]
+          );
+          if (dup.rows[0]) {
+            throw new Error('EMAIL_IN_USE');
+          }
+          await client.query(`UPDATE auth.users SET email = $1, updated_at = NOW() WHERE id = $2`, [email, targetUser.id]);
+        }
+
+        if (password) {
+          await client.query(`UPDATE auth.users SET password_hash = $1, updated_at = NOW() WHERE id = $2`, [
+            hashPassword(password),
+            targetUser.id,
+          ]);
+        }
+
+        const profileUpdates: string[] = ['updated_at = NOW()'];
+        const params: unknown[] = [];
+        const pushUpdate = (col: string, val: unknown) => {
+          params.push(val);
+          profileUpdates.push(`${col} = $${params.length}`);
+        };
+
+        if (fullName) pushUpdate('full_name', fullName);
+        if (email) pushUpdate('email', email);
+        if (phone !== undefined) pushUpdate('phone', phone);
+        if (departmentCode) pushUpdate('department_code', departmentCode);
+        if (studentId) pushUpdate('student_id', studentId);
+        if (mentorId !== undefined) pushUpdate('mentor_id', mentorId);
+        if (batchName !== undefined) pushUpdate('batch_name', batchName);
+
+        params.push(targetUser.id);
+        const profRes = await client.query(
+          `UPDATE public.profiles SET ${profileUpdates.join(', ')} WHERE id = $${params.length} RETURNING *`,
+          params
+        );
+
+        const userRes = await client.query(`SELECT * FROM auth.users WHERE id = $1 LIMIT 1`, [targetUser.id]);
+        return {
+          user: userRes.rows[0] ? buildAuthUserPayload(userRes.rows[0], profRes.rows[0]) : null,
+          profile: profRes.rows[0] ?? null,
+        };
+      });
+
+      res.json({ data: result, error: null });
+    } catch (err: any) {
+      if (err?.message === 'EMAIL_IN_USE') {
+        res.status(409).json({ data: null, error: { message: 'Another account is already using this email address.' } });
+        return;
+      }
+      res.status(500).json({ data: null, error: { message: String(err?.message || err) } });
+    }
+  });
+
+  /**
+   * HOD / Admin endpoint: cleanly delete a Mentor or Student across relational tables, profiles, and auth.users.
+   */
+  router.delete('/admin/user', async (req: Request, res: Response) => {
+    try {
+      const caller = await authenticateRequest(req);
+      if (!caller || !['hod', 'admin', 'super_admin', 'platform_super_admin'].includes(caller.role)) {
+        res.status(403).json({ data: null, error: { message: 'FORBIDDEN: HOD or Admin privileges required.' } });
+        return;
+      }
+
+      const email = req.body?.email ? String(req.body.email).trim().toLowerCase() : '';
+      const studentId = req.body?.studentId ? String(req.body.studentId).trim() : '';
+      const mentorId = req.body?.mentorId ? String(req.body.mentorId).trim() : '';
+
+      const deleted = await withDbContext(caller, async (client) => {
+        let target: any = null;
+        if (email) {
+          const r = await client.query(
+            `SELECT u.id, p.role FROM auth.users u LEFT JOIN public.profiles p ON p.id = u.id WHERE LOWER(u.email) = $1 LIMIT 1`,
+            [email]
+          );
+          target = r.rows[0] ?? null;
+        }
+        if (!target && studentId) {
+          const r = await client.query(
+            `SELECT id, role FROM public.profiles WHERE UPPER(student_id) = UPPER($1) LIMIT 1`,
+            [studentId]
+          );
+          target = r.rows[0] ?? null;
+        }
+        if (!target && mentorId) {
+          const r = await client.query(
+            `SELECT id, role FROM public.profiles WHERE role = 'mentor' AND UPPER(mentor_id) = UPPER($1) LIMIT 1`,
+            [mentorId]
+          );
+          target = r.rows[0] ?? null;
+        }
+
+        if (target && target.id === caller.id) {
+          throw new Error('CANNOT_DELETE_SELF');
+        }
+        if (target && ['hod', 'admin', 'super_admin', 'platform_super_admin'].includes(String(target.role || ''))) {
+          throw new Error('CANNOT_DELETE_PRIVILEGED');
+        }
+
+        if (studentId) {
+          await client.query(`DELETE FROM public.students WHERE UPPER(student_id) = UPPER($1) OR UPPER(register_number) = UPPER($1)`, [studentId]);
+        }
+        if (mentorId) {
+          await client.query(`UPDATE public.students SET mentor_id = NULL WHERE UPPER(mentor_id) = UPPER($1)`, [mentorId]);
+          await client.query(`UPDATE public.profiles SET mentor_id = NULL WHERE role = 'student' AND UPPER(mentor_id) = UPPER($1)`, [mentorId]);
+          await client.query(`DELETE FROM public.mentors WHERE UPPER(mentor_id) = UPPER($1)`, [mentorId]);
+        }
+        if (target?.id) {
+          await client.query(`DELETE FROM public.students WHERE profile_id = $1`, [target.id]);
+          await client.query(`DELETE FROM public.mentors WHERE profile_id = $1`, [target.id]);
+          await client.query(`DELETE FROM public.profiles WHERE id = $1`, [target.id]);
+          await client.query(`DELETE FROM auth.users WHERE id = $1`, [target.id]);
+        }
+
+        return { deletedUserId: target?.id ?? null };
+      });
+
+      res.json({ data: deleted, error: null });
+    } catch (err: any) {
+      if (err?.message === 'CANNOT_DELETE_SELF' || err?.message === 'CANNOT_DELETE_PRIVILEGED') {
+        res.status(403).json({ data: null, error: { message: 'Cannot delete an HOD or Administrator account.' } });
+        return;
+      }
+      res.status(500).json({ data: null, error: { message: String(err?.message || err) } });
     }
   });
 

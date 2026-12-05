@@ -11,7 +11,7 @@ class HodLocationRadiusScreen extends StatefulWidget {
 }
 
 class _HodLocationRadiusScreenState extends State<HodLocationRadiusScreen> {
-  static const String _smvmchId = 'c0000000-0000-0000-0000-000000000000';
+  static const String _smvmchId = 'c0000000-0000-0000-0000-000000000099';
 
   final _reasonController = TextEditingController();
   double _radiusMeters = 150.0;
@@ -72,13 +72,20 @@ class _HodLocationRadiusScreenState extends State<HodLocationRadiusScreen> {
     setState(() => _isSaving = true);
     try {
       final client = NeonAuthService().client;
+      final reason = _reasonController.text.trim().length >= 5
+          ? _reasonController.text.trim()
+          : 'Updated by SMVMCH HOD via Mobile App';
       if (client != null) {
-        await client.from('internship_locations').update({
-          'geofence_radius_meters': _radiusMeters.round(),
-          'updated_at': DateTime.now().toIso8601String(),
-        }).eq('id', _smvmchId);
+        await client.rpc(
+          'update_smvmch_geofence_radius',
+          params: {
+            'p_new_radius': _radiusMeters.roundToDouble(),
+            'p_reason': reason,
+          },
+        );
       }
 
+      await _loadCurrentLocation();
       if (!mounted) return;
       _reasonController.clear();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -92,8 +99,8 @@ class _HodLocationRadiusScreenState extends State<HodLocationRadiusScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-              'Updated locally (${_radiusMeters.round()}m). Sync note: $e'),
+          content: Text('Failed to update geofence radius: $e'),
+          backgroundColor: PulseColors.error,
         ),
       );
     } finally {

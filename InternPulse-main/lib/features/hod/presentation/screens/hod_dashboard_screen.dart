@@ -11,6 +11,9 @@ import '../../../../shared/widgets/force_password_change_dialog.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
 import '../../../../shared/widgets/update_banner.dart';
+import '../../../../shared/widgets/profile_avatar_action.dart';
+import '../../../../shared/widgets/session_oversight_section.dart';
+import '../../../../shared/screens/notice_board_screen.dart';
 import 'hod_add_people_screen.dart';
 
 class HodDashboardScreen extends StatefulWidget {
@@ -48,86 +51,18 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
 
   Future<void> _loadDepartments() async {
     final list = await NeonDepartmentRepository.fetchDepartments(
-      activeOnly: false,
+      activeOnly: true,
     );
-    if (mounted) setState(() => _departments = list);
-  }
-
-  Future<void> _openDepartmentDialog({DepartmentInfo? existing}) async {
-    final codeCtrl = TextEditingController(text: existing?.code ?? '');
-    final nameCtrl = TextEditingController(text: existing?.name ?? '');
-    final emailCtrl = TextEditingController();
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(existing != null
-            ? 'Edit Department (${existing.code})'
-            : 'Create SMVMCH Department'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: codeCtrl,
-                enabled: existing == null,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'Department Code *',
-                  hintText: 'Short code',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Department Name *',
-                  hintText: 'Official SMVMCH department title',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: emailCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Contact Email (optional)',
-                  hintText: 'dept@smvmch.ac.in',
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              try {
-                await NeonDepartmentRepository.saveDepartment(
-                  code: codeCtrl.text,
-                  name: nameCtrl.text,
-                  contactEmail: emailCtrl.text,
-                );
-                if (ctx.mounted) Navigator.pop(ctx, true);
-              } catch (e) {
-                if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text(e.toString())),
-                  );
-                }
-              }
-            },
-            child: Text(existing != null ? 'Update' : 'Create'),
-          ),
-        ],
-      ),
-    );
-    codeCtrl.dispose();
-    nameCtrl.dispose();
-    emailCtrl.dispose();
-    if (saved == true) {
-      await _loadDepartments();
-    }
+    final resolved = list.isNotEmpty
+        ? list
+        : const [
+            DepartmentInfo(
+              code: 'ALLIED',
+              name: 'Department of Allied Sciences',
+              shortName: 'ALLIED',
+            ),
+          ];
+    if (mounted) setState(() => _departments = resolved);
   }
 
   Future<void> _loadCollegeRegistry() async {
@@ -145,48 +80,115 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
           .select()
           .order('created_at', ascending: false)
           .limit(100);
+      final profilesRes = await client
+          .from('profiles')
+          .select()
+          .inFilter('role', ['student', 'mentor'])
+          .order('created_at', ascending: false)
+          .limit(300);
 
-      final loadedStudents = (studentsRes as List<dynamic>)
-          .map((row) {
-            final m = Map<String, dynamic>.from(row as Map);
-            final statusStr = (m['status'] as String?) ?? 'onTrack';
-            final parsedStatus = InternshipStatus.values.firstWhere(
-              (e) => e.name.toLowerCase() == statusStr.toLowerCase(),
-              orElse: () => InternshipStatus.onTrack,
-            );
-            return <String, dynamic>{
-              'studentId':
-                  (m['student_id'] ?? m['register_number'] ?? '').toString(),
-              'name':
-                  (m['student_name'] ?? m['full_name'] ?? 'Student').toString(),
-              'email': (m['email'] ?? '').toString(),
-              'phone': (m['phone'] ?? '').toString(),
-              'year': (m['academic_year'] ?? '3rd Year').toString(),
-              'deptCode': (m['department_code'] ?? 'UNASSIGNED').toString(),
-              'mentorId': (m['mentor_id'] ?? '').toString(),
-              'mentor': (m['mentor_name'] ?? 'Unassigned').toString(),
-              'company': (m['company'] ?? 'SMVMCH').toString(),
-              'progress': ((m['progress'] as num?) ?? 0).toDouble() / 100.0,
-              'status': parsedStatus,
-              'lastActivity': (m['work'] ?? 'Synced from database').toString(),
-            };
-          })
-          .where((s) => (s['studentId'] as String).isNotEmpty)
-          .toList();
+      final mentorMap = <String, Map<String, dynamic>>{};
+      for (final row in (mentorsRes as List<dynamic>)) {
+        final m = Map<String, dynamic>.from(row as Map);
+        final mid = (m['mentor_id'] ?? m['id'] ?? '').toString().trim();
+        if (mid.isEmpty) continue;
+        mentorMap[mid.toLowerCase()] = <String, dynamic>{
+          'id': mid,
+          'name': (m['name'] ?? m['full_name'] ?? 'Mentor').toString(),
+          'email': (m['email'] ?? '').toString(),
+          'departmentCode':
+              (m['department_code'] ?? 'ALLIED').toString().toUpperCase(),
+        };
+      }
+      for (final row in profilesRes) {
+        final p = Map<String, dynamic>.from(row as Map);
+        if ((p['role'] ?? '').toString().toLowerCase() != 'mentor') continue;
+        final mid = (p['mentor_id'] ?? p['id'] ?? '').toString().trim();
+        if (mid.isEmpty) continue;
+        mentorMap.putIfAbsent(
+          mid.toLowerCase(),
+          () => <String, dynamic>{
+            'id': mid,
+            'name': (p['full_name'] ?? p['name'] ?? 'Mentor').toString(),
+            'email': (p['email'] ?? '').toString(),
+            'departmentCode':
+                (p['department_code'] ?? 'ALLIED').toString().toUpperCase(),
+          },
+        );
+      }
+      final loadedMentors = mentorMap.values.toList();
 
-      final loadedMentors = (mentorsRes as List<dynamic>)
-          .map((row) {
-            final m = Map<String, dynamic>.from(row as Map);
-            return <String, dynamic>{
-              'id': (m['mentor_id'] ?? m['id'] ?? '').toString(),
-              'name': (m['name'] ?? m['full_name'] ?? 'Mentor').toString(),
-              'email': (m['email'] ?? '').toString(),
-              'departmentCode':
-                  (m['department_code'] ?? 'UNASSIGNED').toString(),
-            };
-          })
-          .where((m) => (m['id'] as String).isNotEmpty)
-          .toList();
+      final studentMap = <String, Map<String, dynamic>>{};
+      for (final row in profilesRes) {
+        final p = Map<String, dynamic>.from(row as Map);
+        if ((p['role'] ?? '').toString().toLowerCase() != 'student') continue;
+        final sid = (p['student_id'] ?? p['id'] ?? '').toString().trim();
+        if (sid.isEmpty) continue;
+        final mid = (p['mentor_id'] ?? '').toString().trim();
+        final resolvedMentor = mentorMap[mid.toLowerCase()]?['name'] ??
+            (mid.isNotEmpty ? mid : 'Unassigned');
+        studentMap[sid.toLowerCase()] = <String, dynamic>{
+          'studentId': sid,
+          'name': (p['full_name'] ?? p['name'] ?? 'Student').toString(),
+          'email': (p['email'] ?? '').toString(),
+          'phone': (p['phone'] ?? '').toString(),
+          'year': '3rd Year',
+          'deptCode':
+              (p['department_code'] ?? 'ALLIED').toString().toUpperCase(),
+          'mentorId': mid,
+          'mentor': resolvedMentor.toString(),
+          'company': 'SMVMCH',
+          'progress': 0.0,
+          'status': InternshipStatus.onTrack,
+          'lastActivity': 'Synced from profile',
+        };
+      }
+
+      for (final row in (studentsRes as List<dynamic>)) {
+        final m = Map<String, dynamic>.from(row as Map);
+        final sid =
+            (m['student_id'] ?? m['register_number'] ?? '').toString().trim();
+        if (sid.isEmpty) continue;
+        final existing = studentMap[sid.toLowerCase()];
+        final statusStr = (m['status'] as String?) ?? 'onTrack';
+        final parsedStatus = InternshipStatus.values.firstWhere(
+          (e) => e.name.toLowerCase() == statusStr.toLowerCase(),
+          orElse: () => InternshipStatus.onTrack,
+        );
+        final mid =
+            (m['mentor_id'] ?? existing?['mentorId'] ?? '').toString().trim();
+        final resolvedMentor = mentorMap[mid.toLowerCase()]?['name'] ??
+            m['mentor_name'] ??
+            existing?['mentor'] ??
+            (mid.isNotEmpty ? mid : 'Unassigned');
+        final rawName = (m['name'] ?? m['student_name'] ?? m['full_name'] ?? '')
+            .toString()
+            .trim();
+        studentMap[sid.toLowerCase()] = <String, dynamic>{
+          'studentId': sid,
+          'name': rawName.isNotEmpty
+              ? rawName
+              : (existing?['name'] ?? 'Student').toString(),
+          'email': (m['email'] ?? existing?['email'] ?? '').toString(),
+          'phone': (m['phone'] ?? existing?['phone'] ?? '').toString(),
+          'year': (m['academic_year'] ?? existing?['year'] ?? '3rd Year')
+              .toString(),
+          'deptCode':
+              (m['department_code'] ?? existing?['deptCode'] ?? 'ALLIED')
+                  .toString()
+                  .toUpperCase(),
+          'mentorId': mid,
+          'mentor': resolvedMentor.toString(),
+          'company':
+              (m['company'] ?? existing?['company'] ?? 'SMVMCH').toString(),
+          'progress': ((m['progress'] as num?) ?? 0).toDouble() / 100.0,
+          'status': parsedStatus,
+          'lastActivity':
+              (m['work'] ?? existing?['lastActivity'] ?? 'Synced from database')
+                  .toString(),
+        };
+      }
+      final loadedStudents = studentMap.values.toList();
 
       if (mounted) {
         setState(() {
@@ -308,6 +310,21 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
           ],
         ),
         actions: [
+          const ProfileAvatarAction(),
+          IconButton(
+            icon: const Icon(Icons.campaign_outlined),
+            tooltip: 'Notice Board',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NoticeBoardScreen(
+                    canManage: true,
+                    audienceRole: 'hod',
+                  ),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.location_on_outlined),
             tooltip: 'Location & Radius',
@@ -520,231 +537,6 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                 },
               ),
 
-              const SizedBox(height: 24),
-
-              // Dynamic Department-Wise Internship Overview
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: PulseColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: PulseColors.outlineVariant),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'DEPARTMENT-WISE INTERNSHIP OVERVIEW',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                              color: PulseColors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _openDepartmentDialog(),
-                          icon:
-                              const Icon(Icons.add_business_outlined, size: 16),
-                          label: const Text('New Dept',
-                              style: TextStyle(fontSize: 12)),
-                        ),
-                        if (_selectedDept != 'All Departments')
-                          TextButton(
-                            onPressed: () => setState(
-                                () => _selectedDept = 'All Departments'),
-                            child: const Text('Show All',
-                                style: TextStyle(fontSize: 12)),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    if (_departments.isEmpty)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: PulseColors.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: PulseColors.outlineVariant),
-                        ),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'No SMVMCH departments configured yet.',
-                              style: TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Tap "New Dept" to dynamically create departments before assigning mentors and interns.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  color: PulseColors.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 320,
-                          mainAxisExtent: 110,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                        ),
-                        itemCount: _departments.length,
-                        itemBuilder: (context, idx) {
-                          final dept = _departments[idx];
-                          final isSelected = _selectedDept == dept.code;
-
-                          return InkWell(
-                            onTap: () => setState(() => _selectedDept =
-                                isSelected ? 'All Departments' : dept.code),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? PulseColors.primaryFixed
-                                    : PulseColors.surfaceContainerLow,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? PulseColors.primary
-                                      : PulseColors.outlineVariant,
-                                  width: isSelected ? 1.5 : 1,
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          dept.name,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 13,
-                                            color: isSelected
-                                                ? PulseColors.onPrimaryFixed
-                                                : PulseColors.onSurface,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        dept.code,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 11),
-                                      ),
-                                    ],
-                                  ),
-                                  Builder(
-                                    builder: (context) {
-                                      final deptStudents = _collegeStudents
-                                          .where(
-                                              (s) => s['deptCode'] == dept.code)
-                                          .toList();
-                                      final doneCount = deptStudents
-                                          .where((s) =>
-                                              s['status'] ==
-                                              InternshipStatus.completed)
-                                          .length;
-                                      final delayedCount = deptStudents
-                                          .where((s) =>
-                                              s['status'] ==
-                                              InternshipStatus.delayed)
-                                          .length;
-                                      final blockedCount = deptStudents
-                                          .where((s) =>
-                                              s['status'] ==
-                                              InternshipStatus.blocked)
-                                          .length;
-                                      final activeCount = deptStudents
-                                          .where((s) =>
-                                              s['status'] ==
-                                                  InternshipStatus.onTrack ||
-                                              s['status'] ==
-                                                  InternshipStatus.inProgress)
-                                          .length;
-                                      final avgProgress = deptStudents.isEmpty
-                                          ? 0
-                                          : (deptStudents.fold<double>(
-                                                      0,
-                                                      (sum, s) =>
-                                                          sum +
-                                                          (s['progress']
-                                                              as double)) /
-                                                  deptStudents.length)
-                                              .round();
-                                      return Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            '${deptStudents.length} Students • $activeCount Active • $avgProgress% Avg Progress',
-                                            style: const TextStyle(
-                                                fontSize: 11,
-                                                color: PulseColors
-                                                    .onSurfaceVariant),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Row(
-                                            children: [
-                                              Text('$doneCount Done  ',
-                                                  style: const TextStyle(
-                                                      fontSize: 10,
-                                                      color:
-                                                          PulseColors.success,
-                                                      fontWeight:
-                                                          FontWeight.bold)),
-                                              Text('$delayedCount Delayed  ',
-                                                  style: const TextStyle(
-                                                      fontSize: 10,
-                                                      color:
-                                                          PulseColors.warning,
-                                                      fontWeight:
-                                                          FontWeight.bold)),
-                                              Text('$blockedCount Blocked',
-                                                  style: const TextStyle(
-                                                      fontSize: 10,
-                                                      color: PulseColors.error,
-                                                      fontWeight:
-                                                          FontWeight.bold)),
-                                            ],
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                  ],
-                ),
-              ),
-
               const SizedBox(height: 16),
 
               // Year-Wise Overview Cards (1st, 2nd, 3rd, 4th Year)
@@ -883,6 +675,10 @@ class _HodDashboardScreenState extends State<HodDashboardScreen> {
                     ],
                   ),
                 ),
+
+              const SizedBox(height: 24),
+
+              const SessionOversightSection(isHod: true),
 
               const SizedBox(height: 24),
 

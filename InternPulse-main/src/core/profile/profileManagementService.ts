@@ -251,6 +251,70 @@ export class ProfileManagementService {
   }
 
   /**
+   * Hydrates the authenticated user's profile, preferences, and privacy settings from Neon Postgres.
+   */
+  public async loadOwnProfileFromBackend(targetUserId: string, caller: AuthUser): Promise<UserProfileRecord> {
+    AuthorizationPolicy.validateIdentity(caller);
+    if (caller.id !== targetUserId) {
+      throw new ForbiddenException('Your account does not have permission to access another user profile.');
+    }
+
+    const base = this.getOwnProfile(targetUserId, caller);
+    const client = getNeonClient();
+    if (!client || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(caller.id)) {
+      return base;
+    }
+
+    const [{ data: profileRow }, { data: prefRow }] = await Promise.all([
+      client
+        .from('profiles')
+        .select('id, role, full_name, email, phone, address, designation, avatar_url, department_code, student_id, mentor_id, institution_id, privacy_settings, updated_at')
+        .eq('id', caller.id)
+        .maybeSingle(),
+      client
+        .from('user_notification_preferences')
+        .select('*')
+        .eq('user_id', caller.id)
+        .maybeSingle(),
+    ]);
+
+    const merged: UserProfileRecord = {
+      ...base,
+      name: (profileRow?.full_name || base.name || '').toString(),
+      phone: (profileRow?.phone ?? base.phone ?? '').toString(),
+      address: (profileRow?.address ?? base.address ?? '').toString(),
+      designation: (profileRow?.designation ?? base.designation ?? '').toString(),
+      avatarUrl: profileRow?.avatar_url !== undefined ? profileRow.avatar_url : base.avatarUrl,
+      departmentCode: (profileRow?.department_code ?? base.departmentCode ?? 'ALLIED').toString(),
+      registerNumber: profileRow?.student_id ?? base.registerNumber,
+      mentorId: profileRow?.mentor_id ?? base.mentorId,
+      institutionId: (profileRow?.institution_id ?? base.institutionId).toString(),
+      privacySettings: profileRow?.privacy_settings
+        ? {
+            showEmailToPeers: Boolean(profileRow.privacy_settings.showEmailToPeers),
+            showPhoneToPeers: Boolean(profileRow.privacy_settings.showPhoneToPeers),
+            showPhotoToPeers: profileRow.privacy_settings.showPhotoToPeers !== false,
+          }
+        : base.privacySettings,
+      notificationPreferences: prefRow
+        ? {
+            attendanceReminders: prefRow.attendance_reminders !== false,
+            verificationUpdates: prefRow.verification_updates !== false,
+            geofenceAlerts: prefRow.geofence_alerts !== false,
+            institutionalAnnouncements: prefRow.institutional_announcements !== false,
+            securityAlerts: true,
+          }
+        : base.notificationPreferences,
+      updatedAt: (profileRow?.updated_at ?? base.updatedAt).toString(),
+    };
+
+    this.profiles.set(caller.id, merged);
+    this.saveToStorage();
+    this.notify();
+    return merged;
+  }
+
+  /**
    * Updates permitted personal profile fields only; rejects restricted fields.
    */
   public async updateOwnProfile(
@@ -281,7 +345,7 @@ export class ProfileManagementService {
       phone: updates.phone !== undefined ? updates.phone.trim() : current.phone,
       address: updates.address !== undefined ? updates.address.trim() : current.address,
       designation:
-        caller.role === 'mentor' && updates.designation !== undefined
+        caller.role !== 'student' && updates.designation !== undefined
           ? updates.designation.trim()
           : current.designation,
       avatarUrl: updates.avatarUrl !== undefined ? updates.avatarUrl : current.avatarUrl,
@@ -439,7 +503,7 @@ export class ProfileManagementService {
 
     const client = getNeonClient();
     if (client) {
-      await client.from('user_notification_preferences').upsert(
+      const { error } = await client.from('user_notification_preferences').upsert(
         {
           user_id: caller.id,
           attendance_reminders: updatedPrefs.attendanceReminders,
@@ -450,6 +514,9 @@ export class ProfileManagementService {
         },
         { onConflict: 'user_id' }
       );
+      if (error) {
+        throw new Error(error.message || 'Failed to save notification preferences.');
+      }
     }
 
     const next: UserProfileRecord = {
@@ -484,10 +551,13 @@ export class ProfileManagementService {
 
     const client = getNeonClient();
     if (client) {
-      await client
+      const { error } = await client
         .from('profiles')
         .update({ privacy_settings: updatedPrivacy })
         .eq('id', caller.id);
+      if (error) {
+        throw new Error(error.message || 'Failed to save privacy settings.');
+      }
     }
 
     const next: UserProfileRecord = {

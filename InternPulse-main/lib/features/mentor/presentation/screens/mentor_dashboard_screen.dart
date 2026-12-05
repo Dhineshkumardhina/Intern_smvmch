@@ -11,6 +11,9 @@ import '../../../../shared/widgets/force_password_change_dialog.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
 import '../../../../shared/widgets/update_banner.dart';
+import '../../../../shared/widgets/profile_avatar_action.dart';
+import '../../../../shared/widgets/session_oversight_section.dart';
+import '../../../../shared/screens/notice_board_screen.dart';
 
 class MentorDashboardScreen extends StatefulWidget {
   const MentorDashboardScreen({super.key});
@@ -26,6 +29,7 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
 
   // Students & dynamic departments loaded from Neon
   final List<Map<String, dynamic>> _allStudents = [];
+  bool _isLoadingStudents = false;
   List<DepartmentInfo> _departments = [];
   List<Map<String, dynamic>> _permissionAlerts = [];
 
@@ -33,6 +37,7 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
   void initState() {
     super.initState();
     _loadDepartments();
+    _loadAssignedStudents();
     _loadPermissionAlerts();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) {
@@ -45,6 +50,210 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
   Future<void> _loadDepartments() async {
     final list = await NeonDepartmentRepository.fetchDepartments();
     if (mounted) setState(() => _departments = list);
+  }
+
+  Future<void> _loadAssignedStudents() async {
+    if (mounted) setState(() => _isLoadingStudents = true);
+    try {
+      final auth = NeonAuthService();
+      final client = auth.client;
+      if (client == null) return;
+
+      var mentorProfile = auth.cachedProfile;
+      final currentUser = client.auth.currentUser;
+      if (mentorProfile == null && currentUser != null) {
+        mentorProfile = await auth.fetchAuthoritativeProfile(
+          currentUser.id,
+          currentUser.email ?? '',
+        );
+      }
+
+      final matchTerms = <String>{};
+      if (mentorProfile?.mentorId != null &&
+          mentorProfile!.mentorId!.trim().isNotEmpty) {
+        matchTerms.add(mentorProfile.mentorId!.trim().toLowerCase());
+      }
+      if (mentorProfile?.id != null && mentorProfile!.id.trim().isNotEmpty) {
+        matchTerms.add(mentorProfile.id.trim().toLowerCase());
+      }
+      if (mentorProfile?.displayName != null &&
+          mentorProfile!.displayName.trim().isNotEmpty) {
+        matchTerms.add(mentorProfile.displayName.trim().toLowerCase());
+      }
+      if (currentUser?.id != null && currentUser!.id.trim().isNotEmpty) {
+        matchTerms.add(currentUser.id.trim().toLowerCase());
+      }
+
+      if (matchTerms.isEmpty) {
+        if (mounted) setState(() => _isLoadingStudents = false);
+        return;
+      }
+
+      // Also resolve mentor row IDs from public.mentors when email matches
+      if (mentorProfile?.email != null && mentorProfile!.email.isNotEmpty) {
+        try {
+          final mRows = await client
+              .from('mentors')
+              .select('id, mentor_id, profile_id')
+              .ilike('email', mentorProfile.email)
+              .limit(5);
+          for (final row in (mRows as List<dynamic>)) {
+            final m = Map<String, dynamic>.from(row as Map);
+            for (final k in ['id', 'mentor_id', 'profile_id']) {
+              final val = (m[k] ?? '').toString().trim().toLowerCase();
+              if (val.isNotEmpty) matchTerms.add(val);
+            }
+          }
+        } catch (e) {
+          debugPrint('[MentorDashboardScreen] Mentors lookup note: $e');
+        }
+      }
+
+      final profilesRes = await client
+          .from('profiles')
+          .select()
+          .eq('role', 'student')
+          .order('created_at', ascending: false)
+          .limit(300);
+
+      final studentsRes = await client
+          .from('students')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(300);
+
+      final assignedViaTable = <String>{};
+      try {
+        final assignRes = await client
+            .from('internship_assignments')
+            .select('student_id, mentor_id, status')
+            .limit(300);
+        for (final row in (assignRes as List<dynamic>)) {
+          final a = Map<String, dynamic>.from(row as Map);
+          final mid = (a['mentor_id'] ?? '').toString().trim().toLowerCase();
+          final sid = (a['student_id'] ?? '').toString().trim().toLowerCase();
+          if (mid.isNotEmpty && sid.isNotEmpty && matchTerms.contains(mid)) {
+            assignedViaTable.add(sid);
+          }
+        }
+      } catch (e) {
+        debugPrint('[MentorDashboardScreen] Assignments lookup note: $e');
+      }
+
+      final deptNameMap = <String, String>{
+        for (final d in _departments) d.code.toUpperCase(): d.name,
+      };
+
+      final merged = <String, Map<String, dynamic>>{};
+      for (final row in (profilesRes as List<dynamic>)) {
+        final p = Map<String, dynamic>.from(row as Map);
+        final sid = (p['student_id'] ?? p['id'] ?? '').toString().trim();
+        if (sid.isEmpty) continue;
+        final dept =
+            (p['department_code'] ?? 'ALLIED').toString().trim().toUpperCase();
+        final mid = (p['mentor_id'] ?? '').toString().trim();
+        final batchName = (p['batch_name'] ?? '').toString().trim();
+        merged[sid.toLowerCase()] = <String, dynamic>{
+          'profileId': (p['id'] ?? '').toString().trim(),
+          'studentId': sid,
+          'name': (p['full_name'] ?? p['name'] ?? 'Student Intern').toString(),
+          'email': (p['email'] ?? '').toString(),
+          'year': '3rd Year',
+          'batchName': batchName,
+          'deptCode': dept,
+          'deptName': deptNameMap[dept] ?? dept,
+          'mentorId': mid,
+          'status': InternshipStatus.onTrack,
+          'task': batchName.isNotEmpty
+              ? 'Batch: $batchName'
+              : 'Clinical Internship Active',
+          'progress': 0.0,
+          'company': 'SMVMCH',
+          'lastActivity': 'Synced from portal',
+        };
+      }
+
+      for (final row in (studentsRes as List<dynamic>)) {
+        final s = Map<String, dynamic>.from(row as Map);
+        final sid = (s['student_id'] ?? s['register_number'] ?? s['id'] ?? '')
+            .toString()
+            .trim();
+        if (sid.isEmpty) continue;
+        final existing = merged[sid.toLowerCase()];
+        final rawName = (s['name'] ?? s['student_name'] ?? s['full_name'] ?? '')
+            .toString()
+            .trim();
+        final rawDept =
+            (s['department_code'] ?? existing?['deptCode'] ?? 'ALLIED')
+                .toString()
+                .trim()
+                .toUpperCase();
+        final dept = rawDept.isNotEmpty ? rawDept : 'ALLIED';
+        final rawMid =
+            (s['mentor_id'] ?? existing?['mentorId'] ?? '').toString().trim();
+        final batchName =
+            (s['batch_name'] ?? existing?['batchName'] ?? '').toString().trim();
+        final statusStr = (s['status'] ?? 'onTrack').toString().toLowerCase();
+        final parsedStatus = InternshipStatus.values.firstWhere(
+          (e) => e.name.toLowerCase() == statusStr,
+          orElse: () => InternshipStatus.onTrack,
+        );
+        final progressVal =
+            ((s['progress'] as num?) ?? (existing?['progress'] as num?) ?? 0)
+                .toDouble()
+                .clamp(0.0, 100.0);
+
+        merged[sid.toLowerCase()] = <String, dynamic>{
+          'profileId': (s['profile_id'] ?? existing?['profileId'] ?? '')
+              .toString()
+              .trim(),
+          'studentId': sid,
+          'name': rawName.isNotEmpty
+              ? rawName
+              : (existing?['name'] ?? 'Student Intern').toString(),
+          'email': (s['email'] ?? existing?['email'] ?? '').toString(),
+          'year': (s['academic_year'] ?? existing?['year'] ?? '3rd Year')
+              .toString(),
+          'batchName': batchName,
+          'deptCode': dept,
+          'deptName': deptNameMap[dept] ?? dept,
+          'mentorId': rawMid,
+          'status': parsedStatus,
+          'task': (s['work'] ?? '').toString().trim().isNotEmpty
+              ? (s['work'] ?? '').toString().trim()
+              : (batchName.isNotEmpty
+                  ? 'Batch: $batchName'
+                  : 'Clinical Internship Active'),
+          'progress': progressVal,
+          'company':
+              (s['company'] ?? existing?['company'] ?? 'SMVMCH').toString(),
+          'lastActivity': 'Synced from portal',
+        };
+      }
+
+      final assigned = merged.values.where((student) {
+        final mid = (student['mentorId'] ?? '').toString().trim().toLowerCase();
+        final sid =
+            (student['studentId'] ?? '').toString().trim().toLowerCase();
+        final pid =
+            (student['profileId'] ?? '').toString().trim().toLowerCase();
+        return (mid.isNotEmpty && matchTerms.contains(mid)) ||
+            (sid.isNotEmpty && assignedViaTable.contains(sid)) ||
+            (pid.isNotEmpty && assignedViaTable.contains(pid));
+      }).toList();
+
+      if (mounted) {
+        setState(() {
+          _allStudents
+            ..clear()
+            ..addAll(assigned);
+        });
+      }
+    } catch (e) {
+      debugPrint('[MentorDashboardScreen] Assigned students load note: $e');
+    } finally {
+      if (mounted) setState(() => _isLoadingStudents = false);
+    }
   }
 
   Future<void> _loadPermissionAlerts() async {
@@ -114,6 +323,32 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh Assigned Students',
+            onPressed: _isLoadingStudents
+                ? null
+                : () {
+                    _loadDepartments();
+                    _loadAssignedStudents();
+                    _loadPermissionAlerts();
+                  },
+          ),
+          IconButton(
+            icon: const Icon(Icons.campaign_outlined),
+            tooltip: 'Notice Board',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NoticeBoardScreen(
+                    canManage: false,
+                    audienceRole: 'mentor',
+                  ),
+                ),
+              );
+            },
+          ),
+          const ProfileAvatarAction(),
           IconButton(
             icon: const Icon(Icons.notifications_none_rounded),
             onPressed: () {},
@@ -407,6 +642,10 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
 
             const SizedBox(height: 24),
 
+            const SessionOversightSection(isHod: false),
+
+            const SizedBox(height: 24),
+
             // Prominent Combinable Student Filter Header & Controls
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -579,7 +818,12 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
             const SizedBox(height: 16),
 
             // Immediate Student List View (No empty state search requirement)
-            if (filtered.isEmpty)
+            if (_isLoadingStudents && _allStudents.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (filtered.isEmpty)
               Container(
                 padding: const EdgeInsets.all(32),
                 alignment: Alignment.center,
@@ -593,17 +837,26 @@ class _MentorDashboardScreenState extends State<MentorDashboardScreen> {
                     const Icon(Icons.filter_list_off_rounded,
                         size: 40, color: PulseColors.outline),
                     const SizedBox(height: 12),
-                    const Text(
-                        'No students match the selected filter combination',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    Text(
+                        _allStudents.isEmpty
+                            ? 'No students assigned to your mentor ID yet'
+                            : 'No students match the selected filter combination',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                     TextButton(
-                      onPressed: () => setState(() {
-                        _selectedYear = 'All Years';
-                        _selectedDept = 'All Departments';
-                        _selectedStatus = 'All Status';
-                      }),
-                      child: const Text('Clear Filters'),
+                      onPressed: () {
+                        if (_allStudents.isEmpty) {
+                          _loadAssignedStudents();
+                        } else {
+                          setState(() {
+                            _selectedYear = 'All Years';
+                            _selectedDept = 'All Departments';
+                            _selectedStatus = 'All Status';
+                          });
+                        }
+                      },
+                      child: Text(
+                          _allStudents.isEmpty ? 'Refresh' : 'Clear Filters'),
                     ),
                   ],
                 ),

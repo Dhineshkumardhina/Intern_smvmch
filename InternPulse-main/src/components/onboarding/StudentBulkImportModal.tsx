@@ -46,9 +46,15 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileContent, setFileContent] = useState<string | ArrayBuffer | null>(null);
   const [fileFormat, setFileFormat] = useState<'csv' | 'xlsx'>('csv');
-  const [targetDept, setTargetDept] = useState<string>(
-    currentUser.role === 'hod' ? (currentUser.departmentCode || 'ALL') : 'ALL'
-  );
+  const departments = internshipRepository.getAllDepartments(currentUser);
+  const resolvedDefaultDept = (() => {
+    const raw = (currentUser.departmentCode || '').trim().toUpperCase();
+    if (currentUser.role === 'hod' && raw && raw !== 'ADMIN' && raw !== 'ALL') {
+      return raw;
+    }
+    return departments[0]?.code || 'ALL';
+  })();
+  const [targetDept, setTargetDept] = useState<string>(resolvedDefaultDept);
   const [duplicateStrategy, setDuplicateStrategy] = useState<'skip' | 'update' | 'reject'>('skip');
   const [isDryRun, setIsDryRun] = useState<boolean>(false);
   const [autoAssignMentor, setAutoAssignMentor] = useState<boolean>(true);
@@ -61,7 +67,6 @@ export const StudentBulkImportModal: React.FC<StudentBulkImportModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const departments = internshipRepository.getAllDepartments(currentUser);
   const importHistory = studentOnboardingService.getImportBatches(
     currentUser.role === 'hod' ? currentUser.departmentCode : undefined,
     currentUser

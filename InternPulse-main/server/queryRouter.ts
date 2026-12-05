@@ -21,6 +21,7 @@ const ALLOWED_TABLES = new Set([
   'location_verifications',
   'verification_schedules',
   'notifications',
+  'notices',
   'user_notification_preferences',
   'fcm_device_tokens',
   'audit_logs',
@@ -35,8 +36,15 @@ const ALLOWED_RPCS = new Set([
   'get_public_registration_departments',
   'complete_initial_password_change',
   'get_canonical_geofence',
+  'get_student_geofence',
+  'report_student_connection_status',
   'generate_daily_verification_schedule',
+  'start_internship_session',
+  'end_internship_session',
+  'process_due_verification_checks',
   'get_student_attendance_session_progress',
+  'get_supervisor_session_oversight',
+  'hod_trigger_student_check',
   'submit_geofence_check_result',
   'review_attendance_exception',
   'update_smvmch_geofence_radius',
@@ -121,6 +129,7 @@ function authorizeAccess(caller: DbUserContext | null, body: StructuredQueryBody
       'location_verifications',
       'verification_schedules',
       'notifications',
+      'notices',
       'user_notification_preferences',
       'student_daily_logs',
       'fcm_device_tokens',
@@ -131,8 +140,6 @@ function authorizeAccess(caller: DbUserContext | null, body: StructuredQueryBody
     }
     const studentWritable = new Set([
       'profiles',
-      'attendance_sessions',
-      'location_verifications',
       'student_daily_logs',
       'notifications',
       'user_notification_preferences',
@@ -150,11 +157,14 @@ function authorizeAccess(caller: DbUserContext | null, body: StructuredQueryBody
       }
       return;
     }
+    if ((body.action === 'insert' || body.action === 'update' || body.action === 'upsert') && (body.table === 'attendance_sessions' || body.table === 'location_verifications')) {
+      throw new Error(`FORBIDDEN: ${body.table} must be mutated through authorized server RPCs.`);
+    }
     throw new Error(`FORBIDDEN: Students cannot perform ${body.action} on ${body.table}.`);
   }
 
   // Mentor permissions (department-level administrator)
-  const mentorBlockedTables = new Set(['departments', 'institutions', 'institution_registration_requests']);
+  const mentorBlockedTables = new Set(['departments', 'institutions', 'institution_registration_requests', 'notices']);
   if (body.action !== 'select' && mentorBlockedTables.has(body.table)) {
     throw new Error(`FORBIDDEN: Mentors cannot mutate ${body.table}.`);
   }
@@ -323,7 +333,17 @@ export function createQueryRouter(): Router {
         const params: unknown[] = [];
 
         if (body.action === 'select') {
-          const whereClause = buildWhereClause(body.filters, params);
+          const effectiveFilters: QueryFilter[] = [...(body.filters ?? [])];
+          // Enforce server-side row isolation even when DB pool runs as owner
+          if (caller?.role === 'student') {
+            if (table === 'attendance_sessions' || table === 'verification_schedules' || table === 'location_verifications' || table === 'internship_assignments' || table === 'student_daily_logs') {
+              effectiveFilters.push({ op: 'eq', column: 'student_id', value: caller.id });
+            } else if (table === 'notifications') {
+              effectiveFilters.push({ op: 'eq', column: 'recipient_id', value: caller.id });
+            }
+          }
+
+          const whereClause = buildWhereClause(effectiveFilters, params);
           if (body.head && body.count === 'exact') {
             const countRes = await client.query(
               `SELECT COUNT(*)::int AS total FROM public.${table} ${whereClause}`,
@@ -345,6 +365,16 @@ export function createQueryRouter(): Router {
             params
           );
           const expanded = await expandNestedRelations(queryRes.rows, table, body.select, client);
+          // Mask upcoming scheduled verification times for students on direct selects too
+          if (caller?.role === 'student' && table === 'verification_schedules') {
+            for (const row of expanded) {
+              if (row.status === 'SCHEDULED') {
+                row.scheduled_for = null;
+                row.window_start = null;
+                row.window_end = null;
+              }
+            }
+          }
           return { data: expanded, count: body.count === 'exact' ? expanded.length : null };
         }
 
@@ -476,6 +506,17 @@ export function createQueryRouter(): Router {
         }
         return rpcRes.rows.length === 1 ? rpcRes.rows[0] : rpcRes.rows;
       });
+
+      if (data && typeof data === 'object' && !Array.isArray(data) && (data as any).rejected === true) {
+        res.status(400).json({
+          data: null,
+          error: {
+            message: (data as any).message || 'RPC operation rejected.',
+            code: (data as any).error_code || 'REJECTED',
+          },
+        });
+        return;
+      }
 
       res.json({ data, error: null });
     } catch (err) {

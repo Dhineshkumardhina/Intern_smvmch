@@ -7,6 +7,7 @@ import '../../../../core/geolocation/geospatial_calculator.dart';
 import '../../../../core/geolocation/mobile_location_service.dart';
 import '../../../../core/geolocation/anti_surveillance_guard.dart';
 import '../../../../core/privacy/consent_service.dart';
+import '../../../../core/scheduler/mobile_workmanager_service.dart';
 import '../../../../models/attendance_model.dart';
 import '../../../../models/internship_model.dart';
 import '../../../../models/location_model.dart';
@@ -53,6 +54,7 @@ class StudentDashboardData {
   final List<LocationVerificationModel> recentVerifications;
   final AttendanceModel? todayAttendance;
   final int unreadNotificationsCount;
+  final Map<String, dynamic>? sessionProgress;
 
   const StudentDashboardData({
     required this.profile,
@@ -62,12 +64,30 @@ class StudentDashboardData {
     this.recentVerifications = const [],
     this.todayAttendance,
     this.unreadNotificationsCount = 0,
+    this.sessionProgress,
   });
 
   bool get hasActivePlacement => activeAssignment != null;
-  bool get isCheckedInToday =>
-      todayAttendance?.checkInAt != null && todayAttendance?.checkOutAt == null;
-  bool get isCompletedToday => todayAttendance?.checkOutAt != null;
+
+  String get sessionStatus {
+    final session = sessionProgress?['session'] as Map<String, dynamic>?;
+    final raw = session?['session_status']?.toString();
+    if (raw != null && raw.isNotEmpty) return raw;
+    if (todayAttendance?.checkOutAt != null) return 'COMPLETED';
+    if (todayAttendance?.checkInAt != null) return 'ACTIVE';
+    return 'NOT_STARTED';
+  }
+
+  bool get isSessionActive => sessionStatus == 'ACTIVE';
+  bool get isSessionCompleted => sessionStatus == 'COMPLETED';
+  bool get isCheckedInToday => isSessionActive;
+  bool get isCompletedToday => isSessionCompleted;
+
+  List<Map<String, dynamic>> get sessionChecks {
+    final raw = sessionProgress?['checks'] as List<dynamic>?;
+    if (raw == null) return const [];
+    return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
 
   StudentDashboardData copyWith({
     UserModel? profile,
@@ -77,6 +97,7 @@ class StudentDashboardData {
     List<LocationVerificationModel>? recentVerifications,
     AttendanceModel? todayAttendance,
     int? unreadNotificationsCount,
+    Map<String, dynamic>? sessionProgress,
   }) {
     return StudentDashboardData(
       profile: profile ?? this.profile,
@@ -87,6 +108,7 @@ class StudentDashboardData {
       todayAttendance: todayAttendance ?? this.todayAttendance,
       unreadNotificationsCount:
           unreadNotificationsCount ?? this.unreadNotificationsCount,
+      sessionProgress: sessionProgress ?? this.sessionProgress,
     );
   }
 }
@@ -95,6 +117,7 @@ class StudentDashboardData {
 class StudentDashboardNotifier
     extends StateNotifier<AsyncValue<StudentDashboardData>> {
   final Ref _ref;
+  final Set<String> _autoTriggeredCheckIds = {};
 
   StudentDashboardNotifier(this._ref) : super(const AsyncValue.loading()) {
     loadDashboard();
@@ -123,6 +146,7 @@ class StudentDashboardNotifier
       final studentIdQuery = currentUser.id;
 
       // Parallel data retrieval with resilience
+      Map<String, dynamic>? sessionProgress;
       final results = await Future.wait([
         internshipRepo.getActiveAssignment(studentIdQuery),
         attendanceRepo.getAttendanceHistory(studentIdQuery),
@@ -130,6 +154,18 @@ class StudentDashboardNotifier
         verificationRepo.getVerificationHistory(studentIdQuery, limit: 10),
         notificationRepo.getUnreadCount(studentIdQuery),
       ]);
+
+      if (verificationRepo is NeonVerificationRepository) {
+        try {
+          await MobileWorkmanagerService()
+              .flushOfflineCheckQueue(verificationRepo);
+          sessionProgress = await verificationRepo.getThreeCheckProgress(
+            studentId: studentIdQuery,
+          );
+        } catch (e) {
+          debugPrint('[StudentDashboardNotifier] sessionProgress note: $e');
+        }
+      }
 
       final activeAssignment = results[0] as InternshipModel?;
       final recentAttendance = results[1] as List<AttendanceModel>;
@@ -151,11 +187,172 @@ class StudentDashboardNotifier
         recentVerifications: recentVerifications,
         todayAttendance: todayAttendance,
         unreadNotificationsCount: unreadCount,
+        sessionProgress: sessionProgress,
       );
 
       state = AsyncValue.data(data);
+
+      // Keep Workmanager schedule synced ONLY while active; auto-run OPEN checks once due
+      if (data.isSessionActive &&
+          verificationRepo is NeonVerificationRepository) {
+        await MobileWorkmanagerService().syncWithBackendSchedule();
+        await _executeDueOpenChecksOnce(data, verificationRepo);
+      } else if (data.isSessionCompleted) {
+        await MobileWorkmanagerService().cancelAllTasks();
+      }
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);
+    }
+  }
+
+  Future<void> _executeDueOpenChecksOnce(
+    StudentDashboardData data,
+    NeonVerificationRepository verificationRepo,
+  ) async {
+    for (final chk in data.sessionChecks) {
+      final scheduleId = chk['id']?.toString();
+      if (scheduleId == null) continue;
+      if (chk['status'] == 'OPEN' &&
+          chk['result_state'] == null &&
+          !_autoTriggeredCheckIds.contains(scheduleId)) {
+        _autoTriggeredCheckIds.add(scheduleId);
+        await submitRandomCheck(scheduleId);
+      }
+    }
+  }
+
+  /// Authoritative START INTERNSHIP SESSION workflow (validates geofence first, schedules 3 random checks server-side)
+  Future<({bool ok, String message})> startSession({
+    DeviceLocationReading? deviceReading,
+  }) async {
+    final verificationRepo = _ref.read(verificationRepositoryProvider);
+    if (verificationRepo is! NeonVerificationRepository) {
+      return (ok: false, message: 'Session repository unavailable.');
+    }
+
+    try {
+      final locationService = MobileLocationService();
+      final reading =
+          deviceReading ?? await locationService.getCurrentLocation();
+      final permGranted =
+          reading.permissionStatus == LocationPermissionStatus.granted;
+
+      await verificationRepo.startInternshipSession(
+        latitude: reading.latitude,
+        longitude: reading.longitude,
+        accuracyMeters: reading.accuracyMeters,
+        gpsAvailable: reading.gpsAvailable,
+        permissionGranted: permGranted,
+        isMockLocation: reading.isMockLocation,
+        connectivityStatus: reading.connectivityStatus.toDbString(),
+      );
+
+      await MobileWorkmanagerService().syncWithBackendSchedule();
+      await loadDashboard(isRefresh: true);
+      return (
+        ok: true,
+        message:
+            'Internship session ACTIVE. 3 random location checks scheduled server-side.',
+      );
+    } catch (e) {
+      return (
+        ok: false,
+        message: e.toString().replaceFirst('Exception: ', ''),
+      );
+    }
+  }
+
+  /// Submits single-shot GPS telemetry for an OPEN random check (with offline retry fallback)
+  Future<({bool ok, String message})> submitRandomCheck(
+    String scheduleId, {
+    DeviceLocationReading? deviceReading,
+  }) async {
+    final verificationRepo = _ref.read(verificationRepositoryProvider);
+    if (verificationRepo is! NeonVerificationRepository) {
+      return (ok: false, message: 'Verification repository unavailable.');
+    }
+
+    final locationService = MobileLocationService();
+    final reading = deviceReading ?? await locationService.getCurrentLocation();
+
+    try {
+      final res = await verificationRepo.submitCheckVerification(
+        scheduleId: scheduleId,
+        latitude: reading.latitude,
+        longitude: reading.longitude,
+        accuracyMeters: reading.accuracyMeters,
+        timestamp: reading.timestamp.toUtc(),
+        gpsAvailable: reading.gpsAvailable,
+        permissionGranted:
+            reading.permissionStatus == LocationPermissionStatus.granted,
+        isMockLocation: reading.isMockLocation,
+        connectivityStatus: reading.connectivityStatus.toDbString(),
+        networkUnavailable:
+            reading.connectivityStatus == ConnectivityStatus.none,
+      );
+      await loadDashboard(isRefresh: true);
+      return (
+        ok: res['result_state'] == 'PASS' ||
+            res['result_state'] == 'WITHIN_GEOFENCE',
+        message: res['message']?.toString() ?? 'Verification recorded.',
+      );
+    } catch (e) {
+      await MobileWorkmanagerService().enqueueOfflineSubmission(
+        scheduleId: scheduleId,
+        reading: reading,
+      );
+      return (
+        ok: false,
+        message:
+            'Network interruption detected. Check saved safely for automatic retry.',
+      );
+    }
+  }
+
+  /// Authoritative END INTERNSHIP SESSION workflow (cancels remaining checks and builds final summary)
+  Future<({bool ok, String message})> endSession({
+    DeviceLocationReading? deviceReading,
+  }) async {
+    final current = state.value;
+    final verificationRepo = _ref.read(verificationRepositoryProvider);
+    if (verificationRepo is! NeonVerificationRepository) {
+      return (ok: false, message: 'Verification repository unavailable.');
+    }
+
+    try {
+      final locationService = MobileLocationService();
+      final reading =
+          deviceReading ?? await locationService.getCurrentLocation();
+      final sessionMap =
+          current?.sessionProgress?['session'] as Map<String, dynamic>?;
+      final sessionId =
+          sessionMap?['id']?.toString() ?? current?.todayAttendance?.id;
+
+      final res = await verificationRepo.endInternshipSession(
+        sessionId: sessionId,
+        latitude: reading.latitude,
+        longitude: reading.longitude,
+        gpsAvailable: reading.gpsAvailable,
+        permissionGranted:
+            reading.permissionStatus == LocationPermissionStatus.granted,
+      );
+
+      await MobileWorkmanagerService().cancelAllTasks();
+      await loadDashboard(isRefresh: true);
+
+      final summary = res['summary'] as Map<String, dynamic>?;
+      final hours = summary?['total_hours'] ?? 0;
+      final passed = summary?['passed_count'] ?? 0;
+      return (
+        ok: true,
+        message:
+            'Internship session COMPLETED (${hours}h logged • $passed/3 checks passed).',
+      );
+    } catch (e) {
+      return (
+        ok: false,
+        message: e.toString().replaceFirst('Exception: ', ''),
+      );
     }
   }
 

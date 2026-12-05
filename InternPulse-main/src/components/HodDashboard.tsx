@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
-  Building2, 
   Users, 
   TrendingUp, 
   AlertTriangle, 
@@ -19,7 +18,8 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
-  UserPlus
+  UserPlus,
+  Megaphone
 } from 'lucide-react';
 import { StudentRecord, MentorRecord } from '../data/initialData';
 import { AuthUser } from '../core/auth/authUser';
@@ -33,7 +33,7 @@ import { InstitutionalReportExportModal } from './analytics/InstitutionalReportE
 import { StudentAttendanceModal } from './analytics/StudentAttendanceModal';
 import { SupervisorFiveCheckPanel } from './attendance/SupervisorFiveCheckPanel';
 import { ProfileSettingsView } from './profile/ProfileSettingsView';
-import { HodDepartmentsView } from './HodDepartmentsView';
+import { NoticeBoardView } from './notices/NoticeBoardView';
 
 interface HodDashboardProps {
   currentUser: AuthUser;
@@ -42,6 +42,7 @@ interface HodDashboardProps {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; border: string }> = {
+  active: { label: 'Active', bg: 'bg-emerald-50 text-emerald-800', border: 'border-emerald-200' },
   onTrack: { label: 'On Track', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
   inProgress: { label: 'In Progress', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
   delayed: { label: 'Delayed', bg: 'bg-neutral-50 text-neutral-800', border: 'border-neutral-200' },
@@ -62,7 +63,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
   const [selectedMentorFilter, setSelectedMentorFilter] = useState<string>('All Mentors');
   const [drillDownMentor, setDrillDownMentor] = useState<MentorRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [hodActiveTab, setHodActiveTab] = useState<'directory' | 'departments' | 'people' | 'locations' | 'batches' | 'reports' | 'profile'>('directory');
+  const [hodActiveTab, setHodActiveTab] = useState<'directory' | 'people' | 'notices' | 'locations' | 'batches' | 'reports' | 'profile'>('directory');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [selectedAttendanceStudent, setSelectedAttendanceStudent] = useState<StudentRecord | null>(null);
@@ -82,16 +83,6 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
     };
   }, []);
 
-  const missingPermissionAlerts = useMemo(() => {
-    void permissionVersion;
-    return studentPermissionStatusService.getStudentsWithMissingPermissions(departmentStudents);
-  }, [departmentStudents, permissionVersion]);
-
-  const notConnectedStudents = useMemo(() => {
-    void permissionVersion;
-    return departmentStudents.filter((s) => !studentPermissionStatusService.getReport(s.studentId));
-  }, [departmentStudents, permissionVersion]);
-
   const departmentCode = currentUser.departmentCode || currentUser.dept?.split(' ')[0] || 'ADMIN';
 
   const batches = useMemo(() => {
@@ -108,14 +99,20 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
 
   // High level department statistics
   const stats = useMemo(() => {
+    void permissionVersion;
     const totalStudents = departmentStudents.length;
     const totalMentors = departmentMentors.length;
-    const active = departmentStudents.filter(s => s.status === 'onTrack' || s.status === 'inProgress').length;
+    const connected = departmentStudents.filter((s) =>
+      studentPermissionStatusService.isStudentConnected(s.studentId)
+    ).length;
+    const active = departmentStudents.filter(
+      s => s.status === 'onTrack' || s.status === 'inProgress' || (s.status as string) === 'active'
+    ).length;
     const completed = departmentStudents.filter(s => s.status === 'completed').length;
     const atRisk = departmentStudents.filter(s => s.status === 'blocked' || s.status === 'inactive').length;
     const delayed = departmentStudents.filter(s => s.status === 'delayed').length;
-    return { totalStudents, totalMentors, active, completed, atRisk, delayed };
-  }, [departmentStudents, departmentMentors]);
+    return { totalStudents, totalMentors, connected, active, completed, atRisk, delayed };
+  }, [departmentStudents, departmentMentors, permissionVersion]);
 
   // Aggregate department attendance metrics
   const attendanceMetrics = useMemo(() => {
@@ -183,14 +180,14 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200">
         <div>
           <h1 className="text-2xl font-bold text-neutral-900">
-            {departmentCode} Department
+            {departmentCode === 'ADMIN' ? 'Department of Allied Sciences' : `${departmentCode} Department`}
           </h1>
           <p className="text-xs text-neutral-500 mt-0.5">
             {currentUser.name} • Head of Department
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           {departmentStudents.length > 0 && (
             <button
               onClick={() => setIsExportModalOpen(true)}
@@ -218,115 +215,120 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
           aria-label="Department Navigation"
         >
           <nav
-            className="flex flex-row lg:flex-col gap-1.5 lg:gap-1 overflow-x-auto no-scrollbar bg-white lg:bg-transparent p-2 lg:p-0 rounded-xl border border-neutral-200 lg:border-0"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-col gap-1.5 lg:gap-1 bg-white lg:bg-transparent p-2 lg:p-0 rounded-xl border border-neutral-200 lg:border-0"
             aria-label="Department Views Navigation"
           >
             {/* 1. Student & Mentor Directory */}
             <button
               type="button"
               onClick={() => setHodActiveTab('directory')}
-              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
+              className={`w-full min-w-0 px-2.5 sm:px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-1.5 text-left font-medium ${
                 hodActiveTab === 'directory'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-neutral-50/70 lg:bg-transparent border border-neutral-200/70 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
-              <div className="flex items-center space-x-2.5 truncate">
+              <div className="flex items-center gap-2 min-w-0">
                 <Users className="w-4 h-4 shrink-0" />
                 <span className="truncate">Directory</span>
               </div>
-              <span className={`text-[11px] ${hodActiveTab === 'directory' ? 'text-neutral-100' : 'text-neutral-400'}`}>
-                {departmentStudents.length}
-              </span>
-            </button>
-
-            {/* 1a. Dynamic Departments Governance */}
-            <button
-              type="button"
-              onClick={() => setHodActiveTab('departments')}
-              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
-                hodActiveTab === 'departments'
-                  ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
-              }`}
-            >
-              <div className="flex items-center space-x-2 truncate">
-                <Building2 className="w-4 h-4 shrink-0" />
-                <span className="truncate">Departments</span>
-              </div>
-              <span className={`text-[11px] ${hodActiveTab === 'departments' ? 'text-neutral-100' : 'text-neutral-400'}`}>
-                {internshipRepository.getAllDepartments(currentUser).length}
-              </span>
+              {departmentStudents.length > 0 && (
+                <span className={`text-[11px] shrink-0 ${hodActiveTab === 'directory' ? 'text-neutral-100' : 'text-neutral-400'}`}>
+                  {departmentStudents.length}
+                </span>
+              )}
             </button>
 
             {/* 1b. Add Mentors & Students */}
             <button
               type="button"
               onClick={() => setHodActiveTab('people')}
-              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
+              className={`w-full min-w-0 px-2.5 sm:px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-1.5 text-left font-medium ${
                 hodActiveTab === 'people'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-neutral-50/70 lg:bg-transparent border border-neutral-200/70 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
-              <div className="flex items-center space-x-2 truncate">
+              <div className="flex items-center gap-2 min-w-0">
                 <UserPlus className="w-4 h-4 shrink-0" />
                 <span className="truncate">Add Mentor / Student</span>
               </div>
-              <span className={`text-[11px] ${hodActiveTab === 'people' ? 'text-neutral-100' : 'text-neutral-400'}`}>
-                {departmentMentors.length + departmentStudents.length}
-              </span>
+              {departmentMentors.length + departmentStudents.length > 0 && (
+                <span className={`text-[11px] shrink-0 ${hodActiveTab === 'people' ? 'text-neutral-100' : 'text-neutral-400'}`}>
+                  {departmentMentors.length + departmentStudents.length}
+                </span>
+              )}
+            </button>
+
+            {/* 1c. Notice Board */}
+            <button
+              type="button"
+              onClick={() => setHodActiveTab('notices')}
+              className={`w-full min-w-0 px-2.5 sm:px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-1.5 text-left font-medium ${
+                hodActiveTab === 'notices'
+                  ? 'bg-[#3A4482] text-white font-semibold'
+                  : 'bg-neutral-50/70 lg:bg-transparent border border-neutral-200/70 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Megaphone className="w-4 h-4 shrink-0" />
+                <span className="truncate">Notice Board</span>
+              </div>
             </button>
 
             {/* 2. Internship Locations & Geofences */}
             <button
               type="button"
               onClick={() => setHodActiveTab('locations')}
-              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
+              className={`w-full min-w-0 px-2.5 sm:px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-1.5 text-left font-medium ${
                 hodActiveTab === 'locations'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-neutral-50/70 lg:bg-transparent border border-neutral-200/70 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
-              <div className="flex items-center space-x-2 truncate">
+              <div className="flex items-center gap-2 min-w-0">
                 <MapPin className="w-4 h-4 shrink-0" />
                 <span className="truncate">Locations</span>
               </div>
-              <span className={`text-[11px] ${hodActiveTab === 'locations' ? 'text-neutral-100' : 'text-neutral-400'}`}>
-                {locationCount}
-              </span>
+              {locationCount > 0 && (
+                <span className={`text-[11px] shrink-0 ${hodActiveTab === 'locations' ? 'text-neutral-100' : 'text-neutral-400'}`}>
+                  {locationCount}
+                </span>
+              )}
             </button>
 
             {/* 3. Batches & Cohorts */}
             <button
               type="button"
               onClick={() => setHodActiveTab('batches')}
-              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
+              className={`w-full min-w-0 px-2.5 sm:px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-1.5 text-left font-medium ${
                 hodActiveTab === 'batches'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-neutral-50/70 lg:bg-transparent border border-neutral-200/70 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
-              <div className="flex items-center space-x-2 truncate">
+              <div className="flex items-center gap-2 min-w-0">
                 <Layers className="w-4 h-4 shrink-0" />
                 <span className="truncate">Batches</span>
               </div>
-              <span className={`text-[11px] ${hodActiveTab === 'batches' ? 'text-neutral-100' : 'text-neutral-400'}`}>
-                {batches.length}
-              </span>
+              {batches.length > 0 && (
+                <span className={`text-[11px] shrink-0 ${hodActiveTab === 'batches' ? 'text-neutral-100' : 'text-neutral-400'}`}>
+                  {batches.length}
+                </span>
+              )}
             </button>
 
             {/* 4. Department Analytics */}
             <button
               type="button"
               onClick={() => setHodActiveTab('reports')}
-              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
+              className={`w-full min-w-0 px-2.5 sm:px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-1.5 text-left font-medium ${
                 hodActiveTab === 'reports'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-neutral-50/70 lg:bg-transparent border border-neutral-200/70 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
-              <div className="flex items-center space-x-2.5 truncate">
+              <div className="flex items-center gap-2 min-w-0">
                 <FileSpreadsheet className="w-4 h-4 shrink-0" />
                 <span className="truncate">Analytics</span>
               </div>
@@ -336,13 +338,13 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
             <button
               type="button"
               onClick={() => setHodActiveTab('profile')}
-              className={`shrink-0 lg:w-full px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-2 text-left font-medium whitespace-nowrap ${
+              className={`w-full min-w-0 px-2.5 sm:px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-between gap-1.5 text-left font-medium ${
                 hodActiveTab === 'profile'
                   ? 'bg-[#3A4482] text-white font-semibold'
-                  : 'bg-white lg:bg-transparent border border-neutral-200 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  : 'bg-neutral-50/70 lg:bg-transparent border border-neutral-200/70 lg:border-0 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
-              <div className="flex items-center space-x-2 truncate">
+              <div className="flex items-center gap-2 min-w-0">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span className="truncate">Profile &amp; Settings</span>
               </div>
@@ -353,13 +355,12 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
         {/* Right Column: Tab View Contents */}
         <main className="w-full flex-1 min-w-0 space-y-6">
 
-      {hodActiveTab === 'profile' && (
-        <ProfileSettingsView currentUser={currentUser} />
+      {hodActiveTab === 'notices' && (
+        <NoticeBoardView currentUser={currentUser} canManage />
       )}
 
-      {/* RENDER DYNAMIC DEPARTMENTS CONFIGURATION WHEN ACTIVE */}
-      {hodActiveTab === 'departments' && (
-        <HodDepartmentsView currentUser={currentUser} />
+      {hodActiveTab === 'profile' && (
+        <ProfileSettingsView currentUser={currentUser} />
       )}
 
       {/* RENDER ADD MENTOR / STUDENT VIEW WHEN ACTIVE */}
@@ -406,7 +407,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
 
           <div className="bg-white rounded-xl border border-neutral-200/80 shadow-xs overflow-hidden">
             <div className="p-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50/50">
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Layers className="w-4 h-4 text-neutral-900" />
                 <h3 className="font-bold text-sm text-neutral-900">{departmentCode} Internship Cohorts</h3>
               </div>
@@ -555,87 +556,29 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
       {/* RENDER DIRECTORY VIEW WHEN ACTIVE */}
       {hodActiveTab === 'directory' && (
         <>
-          <div className="mb-5">
-            <SupervisorFiveCheckPanel
-              currentUser={currentUser}
-              students={departmentStudents}
-              title={`Daily Attendance & Checks (${departmentCode})`}
-            />
-          </div>
-          {/* Simple 4-Card Summary */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-white p-4 rounded-xl border border-neutral-200">
-              <span className="text-xs text-neutral-500 font-medium">Students</span>
-              <div className="text-2xl font-bold text-neutral-900 mt-1">{stats.totalStudents}</div>
+          {/* Clean 3-Card Summary */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200">
+              <span className="text-[11px] sm:text-xs text-neutral-500 font-medium">Students</span>
+              <div className="text-xl sm:text-2xl font-bold text-neutral-900 mt-0.5">{stats.totalStudents}</div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-neutral-200">
-              <span className="text-xs text-neutral-500 font-medium">Mentors</span>
-              <div className="text-2xl font-bold text-neutral-900 mt-1">{stats.totalMentors}</div>
+            <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200">
+              <span className="text-[11px] sm:text-xs text-neutral-500 font-medium">Mentors</span>
+              <div className="text-xl sm:text-2xl font-bold text-neutral-900 mt-0.5">{stats.totalMentors}</div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-neutral-200">
-              <span className="text-xs text-neutral-500 font-medium">Active Internships</span>
-              <div className="text-2xl font-bold text-neutral-900 mt-1">{stats.active}</div>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-neutral-200">
-              <span className="text-xs text-neutral-500 font-medium">Avg Attendance</span>
-              <div className="text-2xl font-bold text-neutral-900 mt-1">
-                {stats.totalStudents === 0 ? '--' : `${attendanceMetrics.avgRate}%`}
-              </div>
+            <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200">
+              <span className="text-[11px] sm:text-xs text-neutral-500 font-medium">Connected</span>
+              <div className="text-xl sm:text-2xl font-bold text-neutral-900 mt-0.5">{stats.connected}</div>
             </div>
           </div>
 
-          {/* Student Permission & Connection Alerts */}
-          {(missingPermissionAlerts.length > 0 || notConnectedStudents.length > 0) && (
-            <div className="bg-white rounded-xl border border-[#DBA328] p-4 space-y-2.5">
-              <div className="flex items-center space-x-2 text-xs font-bold text-neutral-900">
-                <AlertTriangle className="w-4 h-4 text-[#DBA328] shrink-0" />
-                <span>
-                  Student Connection &amp; Permission Alerts ({missingPermissionAlerts.length + notConnectedStudents.length})
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {missingPermissionAlerts.map(({ student, missing }) => (
-                  <div
-                    key={student.studentId}
-                    className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-neutral-900 break-words">
-                        {student.studentName} <span className="font-mono text-neutral-500">({student.studentId})</span>
-                      </div>
-                      <div className="text-[11px] text-neutral-600 mt-0.5">
-                        Missing: <strong className="text-neutral-900">{missing.join(', ')}</strong>
-                      </div>
-                    </div>
-                    <span className="shrink-0 px-2 py-0.5 rounded bg-[#FCF6E8] text-[#7A5910] border border-[#DBA328]/40 text-[10px] font-semibold">
-                      Action Needed
-                    </span>
-                  </div>
-                ))}
-                {notConnectedStudents.map((student) => (
-                  <div
-                    key={`nc-${student.studentId}`}
-                    className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-neutral-900 break-words">
-                        {student.studentName} <span className="font-mono text-neutral-500">({student.studentId})</span>
-                      </div>
-                      <div className="text-[11px] text-neutral-600 mt-0.5">
-                        No active student session or location permission reported yet
-                      </div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 border border-neutral-300 text-[10px] font-semibold shrink-0">
-                      Not Connected
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <SupervisorFiveCheckPanel
+            currentUser={currentUser}
+            students={departmentStudents}
+            title="Live Internship Sessions"
+          />
 
           {departmentStudents.length === 0 ? (
             <div className="bg-white rounded-xl border border-neutral-200 p-10 text-center space-y-3">
@@ -736,11 +679,9 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                   </div>
                 ) : (
                   filteredStudents.map((st) => {
-                    const config = STATUS_CONFIG[st.status] || STATUS_CONFIG.onTrack;
+                    const isConnected = studentPermissionStatusService.isStudentConnected(st.studentId);
                     const attStats = internshipRepository.getStudentAttendanceStats(st.studentId);
                     const attRate = attStats.attendanceRate;
-                    const isNotConnected = !studentPermissionStatusService.getReport(st.studentId);
-
                     return (
                       <div key={`m-${st.id}`} className="bg-white rounded-xl border border-neutral-200 p-4 space-y-2.5 text-xs">
                         <div className="flex items-start justify-between gap-2">
@@ -748,15 +689,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                             <div className="font-bold text-neutral-900 text-sm break-words">{st.studentName}</div>
                             <div className="font-mono text-[11px] text-neutral-500 mt-0.5">{st.studentId}</div>
                           </div>
-                          {isNotConnected ? (
-                            <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-300">
-                              Not Connected
-                            </span>
-                          ) : (
-                            <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium ${config.bg} border ${config.border}`}>
-                              {config.label}
-                            </span>
-                          )}
+                          <span
+                            className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                              isConnected
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-neutral-100 text-neutral-600 border-neutral-300'
+                            }`}
+                          >
+                            {isConnected ? 'Connected' : 'Offline'}
+                          </span>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2 pt-2 border-t border-neutral-100 text-[11px]">
@@ -815,7 +756,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                       </tr>
                     ) : (
                       filteredStudents.map((st) => {
-                        const config = STATUS_CONFIG[st.status] || STATUS_CONFIG.onTrack;
+                        const isConnected = studentPermissionStatusService.isStudentConnected(st.studentId);
                         const attStats = internshipRepository.getStudentAttendanceStats(st.studentId);
                         const attRate = attStats.attendanceRate;
 
@@ -839,15 +780,15 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({
                               </button>
                             </td>
                             <td className="p-3.5">
-                              {!studentPermissionStatusService.getReport(st.studentId) ? (
-                                <span className="px-2 py-0.5 rounded-full font-medium bg-neutral-100 text-neutral-600 border border-neutral-300">
-                                  Not Connected
-                                </span>
-                              ) : (
-                                <span className={`px-2 py-0.5 rounded-full font-medium ${config.bg} border ${config.border}`}>
-                                  {config.label}
-                                </span>
-                              )}
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                  isConnected
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : 'bg-neutral-100 text-neutral-600 border-neutral-300'
+                                }`}
+                              >
+                                {isConnected ? 'Connected' : 'Offline'}
+                              </span>
                             </td>
                           </tr>
                         );

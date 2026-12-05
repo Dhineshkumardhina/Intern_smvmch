@@ -63,6 +63,7 @@ export const HodLocationManagementView: React.FC<HodLocationManagementViewProps>
     };
     update();
     const unsubscribe = locationRepository.subscribe(update);
+    locationRepository.syncFromBackend().catch(() => {});
     return () => unsubscribe();
   }, []);
 

@@ -23,6 +23,13 @@ interface StudentOnboardingModalProps {
 }
 
 const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+const BATCH_OPTIONS = [
+  '2026-2027 (Batch A)',
+  '2026-2027 (Batch B)',
+  '2025-2026',
+  '2024-2025',
+  '2023-2024',
+];
 
 export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
   isOpen,
@@ -38,6 +45,8 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('+91 ');
   const [academicYear, setAcademicYear] = useState('3rd Year');
+  const [batchOption, setBatchOption] = useState('');
+  const [customBatch, setCustomBatch] = useState('');
   const [company, setCompany] = useState('');
   const [role, setRole] = useState('Intern');
   const [accountStatus, setAccountStatus] = useState<'active' | 'inactive' | 'pending_approval'>('active');
@@ -80,6 +89,12 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
       setError('Phone number must contain between 7 and 15 digits.');
       return;
     }
+    const resolvedBatch =
+      batchOption === '__CUSTOM__' ? customBatch.trim() : batchOption.trim();
+    if (!resolvedBatch) {
+      setError('Please select or enter a student batch.');
+      return;
+    }
 
     // 2. Duplicate Detection
     const duplicateReg = existingStudents.find(
@@ -109,6 +124,7 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
         dept: mentorDept,
         academicYear: academicYear,
         year: academicYear,
+        batchName: resolvedBatch,
         company: company.trim() || 'Unassigned',
         role: role.trim() || 'Intern',
         mentorId: currentUser.mentorId || currentUser.id,
@@ -268,6 +284,41 @@ export const StudentOnboardingModal: React.FC<StudentOnboardingModalProps> = ({
                   ))}
                 </select>
               </div>
+
+              {/* Batch */}
+              <div>
+                <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
+                  Batch <span className="text-neutral-700">*</span>
+                </label>
+                <select
+                  value={batchOption}
+                  onChange={(e) => setBatchOption(e.target.value)}
+                  required
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 bg-white font-medium focus:outline-none focus:border-[#24389C]"
+                >
+                  <option value="">-- Select Batch --</option>
+                  {BATCH_OPTIONS.map(b => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                  <option value="__CUSTOM__">Custom Batch...</option>
+                </select>
+              </div>
+
+              {batchOption === '__CUSTOM__' && (
+                <div>
+                  <label className="block text-xs font-semibold text-[#1A1B22] mb-1">
+                    Custom Batch Name <span className="text-neutral-700">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 2026-2027 CRRI Batch 1"
+                    value={customBatch}
+                    onChange={(e) => setCustomBatch(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#24389C]"
+                  />
+                </div>
+              )}
 
               {/* Host Organization (Optional) */}
               <div>

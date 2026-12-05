@@ -5,6 +5,7 @@ import '../../../../core/auth/neon_auth_service.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/update_banner.dart';
+import '../../../../shared/widgets/profile_avatar_action.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -73,6 +74,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       appBar: AppBar(
         title: const Text('Admin Console • SMVMCH'),
         actions: [
+          const ProfileAvatarAction(),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Refresh',
@@ -149,8 +151,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           context.push(AppRoutes.adminMentorAssignment),
                     ),
                     PulseStatCard(
-                      title: 'Departments Active',
-                      value: '$_departmentCount Depts',
+                      title: 'Department',
+                      value: _departmentCount > 1
+                          ? '$_departmentCount Depts'
+                          : 'Allied Sciences',
                       icon: Icons.account_tree_outlined,
                       iconColor: PulseColors.secondary,
                     ),

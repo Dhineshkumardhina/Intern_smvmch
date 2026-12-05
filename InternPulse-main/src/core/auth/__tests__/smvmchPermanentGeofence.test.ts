@@ -382,24 +382,26 @@ describe('SMVMCH Permanent Immutable Institutional Geofence Tests', () => {
       vi.restoreAllMocks();
     });
 
-    it('blocks creating an alternate campus geofence for SMVMCH (Single Location Policy)', async () => {
-      await expect(
-        locationRepository.createLocation(
-          {
-            locationName: 'SMVMCH Alternate Outpatient Wing',
-            companyName: 'SMVMCH',
-            address: 'Madagadipet, Puducherry',
-            latitude: 11.9220,
-            longitude: 79.6290,
-            geofenceRadiusMeters: 150,
-            internshipStartDate: '2026-01-01',
-            internshipEndDate: '2026-12-31',
-            monitoringStartTime: '08:00:00',
-            monitoringEndTime: '18:00:00',
-          },
-          hodSmvmch
-        )
-      ).rejects.toThrow('SINGLE_LOCATION_POLICY_VIOLATION');
+    it('allows HOD to add additional student locations while keeping SMVMCH permanent and non-duplicable', async () => {
+      const created = await locationRepository.createLocation(
+        {
+          locationName: 'SMVMCH Alternate Outpatient Wing',
+          companyName: 'SMVMCH Partner Facility',
+          address: 'Madagadipet, Puducherry',
+          latitude: 11.9220,
+          longitude: 79.6290,
+          geofenceRadiusMeters: 150,
+          internshipStartDate: '2026-01-01',
+          internshipEndDate: '2026-12-31',
+          monitoringStartTime: '08:00:00',
+          monitoringEndTime: '18:00:00',
+          isPermanentInstitutional: false,
+        },
+        hodSmvmch
+      );
+      expect(created.id).toBeTruthy();
+      expect(created.isPermanentInstitutional).toBeFalsy();
+      await locationRepository.deleteLocation(created.id, hodSmvmch);
     });
 
     it('blocks non-HOD admins (admin, platform_super_admin) and cross-institution HODs from changing SMVMCH radius', async () => {

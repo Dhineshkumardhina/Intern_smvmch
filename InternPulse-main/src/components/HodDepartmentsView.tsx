@@ -171,7 +171,7 @@ export const HodDepartmentsView: React.FC<HodDepartmentsViewProps> = ({ currentU
                   value={code}
                   disabled={Boolean(editingCode)}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="Short code (e.g. MED)"
+                  placeholder="Short code (e.g. ALLIED)"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 uppercase focus:outline-none focus:border-[#3A4482] disabled:bg-neutral-100"
                   required
                 />
@@ -200,7 +200,7 @@ export const HodDepartmentsView: React.FC<HodDepartmentsViewProps> = ({ currentU
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Official SMVMCH department title"
+                placeholder="Department of Allied Sciences"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                 required
               />

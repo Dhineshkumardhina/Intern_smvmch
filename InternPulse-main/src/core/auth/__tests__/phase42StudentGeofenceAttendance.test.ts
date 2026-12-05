@@ -236,14 +236,14 @@ describe('Phase 42 — Student Management & 5-Check Geofence Attendance', () => 
   });
 
   // =========================================================================
-  // FIVE RANDOMIZED CHECKS & ATTENDANCE CALCULATION (Scenarios 15 - 26)
+  // THREE RANDOMIZED CHECKS & ATTENDANCE CALCULATION (Scenarios 15 - 26)
   // =========================================================================
-  it('15-17. Generates exactly 5 unique checks, hides future times from student, and marks PRESENT when all 5 inside', async () => {
+  it('15-17. Generates exactly 3 unique checks, hides future times from student, and marks PRESENT when all 3 inside', async () => {
     const today = '2026-11-29';
     const progress = fiveCheckAttendanceEngine.getStudentVisibleProgress('23CSEBS901', today, studentUser);
-    expect(progress.checks).toHaveLength(5);
+    expect(progress.checks).toHaveLength(3);
     const ids = new Set(progress.checks.map((c) => c.id));
-    expect(ids.size).toBe(5);
+    expect(ids.size).toBe(3);
     // Future scheduled checks hide windowStart/windowEnd from student
     expect(progress.checks.filter((c) => c.status === 'SCHEDULED').every((c) => c.windowStart === null)).toBe(true);
 
@@ -266,9 +266,95 @@ describe('Phase 42 — Student Management & 5-Check Geofence Attendance', () => 
       latest = res.progress;
     }
 
-    expect(latest.completedChecks).toBe(5);
-    expect(latest.insideCount).toBe(5);
+    expect(latest.completedChecks).toBe(3);
+    expect(latest.insideCount).toBe(3);
     expect(latest.attendanceStatus).toBe('PRESENT');
+  });
+
+  it('34-39. Student Session Lifecycle: start inside geofence, block outside/duplicate, end cancels pending checks & blocks restart', async () => {
+    const dateStr = '2026-12-02';
+
+    // Cannot start outside geofence
+    await expect(
+      fiveCheckAttendanceEngine.startInternshipSession(
+        '23CSEBS901',
+        {
+          latitude: CANONICAL_SMVMCH_LAT + 0.05,
+          longitude: CANONICAL_SMVMCH_LNG + 0.05,
+          timestamp: new Date(),
+          gpsAvailable: true,
+          permissionGranted: true,
+        },
+        dateStr,
+        studentUser
+      )
+    ).rejects.toThrow('OUTSIDE_GEOFENCE');
+
+    // Start inside geofence -> schedules 3 hidden random checks
+    const started = await fiveCheckAttendanceEngine.startInternshipSession(
+      '23CSEBS901',
+      {
+        latitude: CANONICAL_SMVMCH_LAT,
+        longitude: CANONICAL_SMVMCH_LNG,
+        timestamp: new Date(),
+        gpsAvailable: true,
+        permissionGranted: true,
+      },
+      dateStr,
+      studentUser
+    );
+    expect(started.sessionStatus).toBe('ACTIVE');
+    expect(started.checks).toHaveLength(3);
+    expect(started.startedAt).toBeTruthy();
+
+    // Prevent duplicate active session
+    await expect(
+      fiveCheckAttendanceEngine.startInternshipSession(
+        '23CSEBS901',
+        {
+          latitude: CANONICAL_SMVMCH_LAT,
+          longitude: CANONICAL_SMVMCH_LNG,
+          timestamp: new Date(),
+          gpsAvailable: true,
+          permissionGranted: true,
+        },
+        dateStr,
+        studentUser
+      )
+    ).rejects.toThrow('ACTIVE_SESSION_EXISTS');
+
+    // Network unavailable is NEVER classified as OUTSIDE_GEOFENCE
+    const netOut = fiveCheckAttendanceEngine.verifyStudentLocation({
+      latitude: null,
+      longitude: null,
+      timestamp: new Date(),
+      gpsAvailable: false,
+      permissionGranted: true,
+      connectivityStatus: 'OFFLINE',
+    });
+    expect(netOut.resultState).toBe('NETWORK_UNAVAILABLE');
+    expect(netOut.isTechnicalFailure).toBe(true);
+
+    // End session -> stops/cancels remaining checks, generates summary, blocks restart
+    const ended = await fiveCheckAttendanceEngine.endInternshipSession('23CSEBS901', dateStr, studentUser);
+    expect(ended.sessionStatus).toBe('COMPLETED');
+    expect(ended.endedAt).toBeTruthy();
+    expect(ended.checks.every((c) => c.status === 'CANCELLED')).toBe(true);
+
+    await expect(
+      fiveCheckAttendanceEngine.startInternshipSession(
+        '23CSEBS901',
+        {
+          latitude: CANONICAL_SMVMCH_LAT,
+          longitude: CANONICAL_SMVMCH_LNG,
+          timestamp: new Date(),
+          gpsAvailable: true,
+          permissionGranted: true,
+        },
+        dateStr,
+        studentUser
+      )
+    ).rejects.toThrow('SESSION_ALREADY_COMPLETED');
   });
 
   it('18. One confirmed outside result marks attendance ABSENT', async () => {

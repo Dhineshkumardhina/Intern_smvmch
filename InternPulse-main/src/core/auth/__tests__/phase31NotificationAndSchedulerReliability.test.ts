@@ -144,13 +144,13 @@ describe('Phase 31: Reliable Notification Delivery & Randomized Attendance Verif
   });
 
   describe('3. Randomized Scheduler Idempotency, Timezone & Safety', () => {
-    it('generates 5 idempotent IST windows, hides future windows from students, and handles GPS failure without misconduct', async () => {
+    it('generates 3 idempotent IST windows, hides future windows from students, and handles GPS failure without misconduct', async () => {
       const first = scheduler.generateDailySchedules([assignment], '2026-11-28');
-      expect(first.generatedCount).toBe(5);
+      expect(first.generatedCount).toBe(3);
 
       const second = scheduler.generateDailySchedules([assignment], '2026-11-28');
       expect(second.generatedCount).toBe(0);
-      expect(second.existingCount).toBe(5);
+      expect(second.existingCount).toBe(3);
 
       // Before first window opens, student sees 0 future SCHEDULED windows
       const beforeStart = new Date('2026-11-28T02:00:00Z'); // 07:30 IST

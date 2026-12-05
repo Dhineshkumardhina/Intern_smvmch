@@ -50,12 +50,36 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   const [savingPassword, setSavingPassword] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  const hasEditedProfileRef = useRef(false);
+
   useEffect(() => {
+    let active = true;
+    const syncFields = (latest: UserProfileRecord) => {
+      setProfile(latest);
+      if (!hasEditedProfileRef.current) {
+        setName(latest.name);
+        setPhone(latest.phone);
+        setAddress(latest.address);
+        setDesignation(latest.designation);
+      }
+    };
+
     const unsub = profileManagementService.subscribe(() => {
       const latest = profileManagementService.getOwnProfile(currentUser.id, currentUser);
-      setProfile(latest);
+      syncFields(latest);
     });
-    return unsub;
+
+    profileManagementService
+      .loadOwnProfileFromBackend(currentUser.id, currentUser)
+      .then((hydrated) => {
+        if (active) syncFields(hydrated);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+      unsub();
+    };
   }, [currentUser]);
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -128,10 +152,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           name,
           phone,
           address: currentUser.role === 'student' ? address : undefined,
-          designation: currentUser.role === 'mentor' ? designation : undefined,
+          designation: currentUser.role !== 'student' ? designation : undefined,
         },
         currentUser
       );
+      hasEditedProfileRef.current = false;
       setProfile(updated);
       setFeedback({ type: 'success', text: 'Profile updated successfully.' });
     } catch (err: any) {
@@ -309,7 +334,10 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 type="text"
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  hasEditedProfileRef.current = true;
+                  setName(e.target.value);
+                }}
                 className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
               />
             </div>
@@ -318,7 +346,10 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               <input
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  hasEditedProfileRef.current = true;
+                  setPhone(e.target.value);
+                }}
                 placeholder="+91 ..."
                 className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
               />
@@ -330,7 +361,10 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 <input
                   type="text"
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  onChange={(e) => {
+                    hasEditedProfileRef.current = true;
+                    setAddress(e.target.value);
+                  }}
                   placeholder="Enter your residential address"
                   className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                 />
@@ -341,7 +375,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 <input
                   type="text"
                   value={designation}
-                  onChange={(e) => setDesignation(e.target.value)}
+                  onChange={(e) => {
+                    hasEditedProfileRef.current = true;
+                    setDesignation(e.target.value);
+                  }}
+                  placeholder="e.g. Head of Department / Assistant Professor"
                   className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                 />
               </div>
@@ -363,11 +401,17 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               <input
                 type="text"
                 disabled
-                value={
-                  currentUser.role === 'student' && profile.registerNumber
-                    ? `${profile.registerNumber} • ${profile.departmentCode}`
-                    : profile.departmentCode
-                }
+                value={(() => {
+                  const deptDisplay =
+                    !profile.departmentCode ||
+                    profile.departmentCode === 'ADMIN' ||
+                    profile.departmentCode === 'ALLIED'
+                      ? 'ALLIED — Department of Allied Sciences'
+                      : profile.departmentCode;
+                  return currentUser.role === 'student' && profile.registerNumber
+                    ? `${profile.registerNumber} • ${deptDisplay}`
+                    : deptDisplay;
+                })()}
                 className="w-full px-3 py-2 rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-500"
               />
             </div>
@@ -462,13 +506,13 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               ['institutionalAnnouncements', 'College Announcements'],
             ] as const
           ).map(([key, label]) => (
-            <label key={key} className="flex items-center justify-between text-xs text-neutral-700 cursor-pointer">
+            <label key={key} className="flex items-center justify-between gap-3 text-xs text-neutral-700 cursor-pointer">
               <span>{label}</span>
               <input
                 type="checkbox"
                 checked={profile.notificationPreferences[key]}
                 onChange={(e) => handleToggleNotification(key, e.target.checked)}
-                className="rounded border-neutral-300 text-[#3A4482]"
+                className="rounded border-neutral-300 text-[#3A4482] shrink-0"
               />
             </label>
           ))}
@@ -490,20 +534,20 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               ['showPhoneToPeers', 'Show phone number to department peers'],
             ] as const
           ).map(([key, label]) => (
-            <label key={key} className="flex items-center justify-between text-xs text-neutral-700 cursor-pointer">
+            <label key={key} className="flex items-center justify-between gap-3 text-xs text-neutral-700 cursor-pointer">
               <span>{label}</span>
               <input
                 type="checkbox"
                 checked={profile.privacySettings[key]}
                 onChange={(e) => handleTogglePrivacy(key, e.target.checked)}
-                className="rounded border-neutral-300 text-[#3A4482]"
+                className="rounded border-neutral-300 text-[#3A4482] shrink-0"
               />
             </label>
           ))}
 
           <div className="pt-2 border-t border-neutral-100 flex flex-wrap gap-2 justify-between items-center text-xs">
             <span className="text-neutral-500">Signed in as {currentUser.role.toUpperCase()}</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleSignOutOthers}
@@ -511,16 +555,14 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               >
                 Sign Out Other Devices
               </button>
-              {onLogout && (
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-medium flex items-center space-x-1"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => (onLogout ? onLogout() : void authService.logout())}
+                className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-medium flex items-center space-x-1"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
             </div>
           </div>
         </div>

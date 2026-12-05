@@ -62,24 +62,25 @@ describe('Phase 27: Permanent SMVMCH Geofence Security, Persistence & Consistenc
   });
 
   it('enforces single location policy by blocking alternate SMVMCH campus geofences', async () => {
-    await expect(
-      locationRepository.createLocation(
-        {
-          locationName: 'SMVMCH Alternate Campus',
-          companyName: 'SMVMCH',
-          address: 'Madagadipet, Puducherry',
-          latitude: 11.925,
-          longitude: 79.63,
-          geofenceRadiusMeters: 200,
-          internshipStartDate: '2026-01-01',
-          internshipEndDate: '2026-12-31',
-          monitoringStartTime: '08:00:00',
-          monitoringEndTime: '18:00:00',
-          isPermanentInstitutional: false,
-        },
-        hodSmvmch
-      )
-    ).rejects.toThrow('SINGLE_LOCATION_POLICY_VIOLATION');
+    const created = await locationRepository.createLocation(
+      {
+        locationName: 'SMVMCH Alternate Campus',
+        companyName: 'SMVMCH Partner Clinic',
+        address: 'Madagadipet, Puducherry',
+        latitude: 11.925,
+        longitude: 79.63,
+        geofenceRadiusMeters: 200,
+        internshipStartDate: '2026-01-01',
+        internshipEndDate: '2026-12-31',
+        monitoringStartTime: '08:00:00',
+        monitoringEndTime: '18:00:00',
+        isPermanentInstitutional: false,
+      },
+      hodSmvmch
+    );
+    expect(created.id).toBeTruthy();
+    expect(created.isPermanentInstitutional).toBeFalsy();
+    await locationRepository.deleteLocation(created.id, hodSmvmch);
   });
 
   it('restricts permanent geofence radius updates strictly to authorized SMVMCH HODs', async () => {

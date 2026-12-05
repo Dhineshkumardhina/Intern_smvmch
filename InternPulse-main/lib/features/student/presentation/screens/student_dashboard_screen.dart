@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,12 +7,15 @@ import '../../../../core/auth/auth_provider.dart';
 import '../../../../core/constants/status_constants.dart';
 import '../../../../core/geolocation/geolocation_types.dart';
 import '../../../../core/geolocation/mobile_location_service.dart';
+import '../../../../repositories/neon_verification_repository.dart';
 import '../../../../core/theme/color_schemes.dart';
 import '../../../../core/update/app_update_service.dart';
 import '../../../../shared/widgets/force_password_change_dialog.dart';
 import '../../../../shared/widgets/pulse_stat_card.dart';
 import '../../../../shared/widgets/pulse_status_badge.dart';
 import '../../../../shared/widgets/update_banner.dart';
+import '../../../../shared/widgets/profile_avatar_action.dart';
+import '../../../../shared/screens/notice_board_screen.dart';
 import '../providers/student_dashboard_provider.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
@@ -28,10 +32,23 @@ class _StudentDashboardScreenState
       LocationPermissionStatus.denied;
   bool _gpsEnabled = true;
   bool _promptedPermissionsThisSession = false;
+  bool _sessionActionLoading = false;
+  Timer? _activeSessionPollTimer;
 
   @override
   void initState() {
     super.initState();
+    _activeSessionPollTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+      final current = ref.read(studentDashboardProvider).value;
+      if (mounted) {
+        unawaited(_refreshConnectionTelemetry());
+      }
+      if (mounted && (current?.isSessionActive ?? false)) {
+        ref
+            .read(studentDashboardProvider.notifier)
+            .loadDashboard(isRefresh: true);
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) {
         await ForcePasswordChangeDialog.enforceIfRequired(context);
@@ -44,6 +61,37 @@ class _StudentDashboardScreenState
     });
   }
 
+  @override
+  void dispose() {
+    _activeSessionPollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshConnectionTelemetry() async {
+    try {
+      final locationService = MobileLocationService();
+      final perm = await locationService.checkPermission();
+      final gps = await locationService.isGpsAvailable();
+      if (mounted) {
+        setState(() {
+          _locationPermission = perm;
+          _gpsEnabled = gps;
+        });
+      }
+      await _syncConnectionStatus(perm, gps);
+    } catch (_) {
+      // Non-fatal in unit tests or offline state
+    }
+  }
+
+  Future<void> _syncConnectionStatus(
+      LocationPermissionStatus perm, bool gps) async {
+    await NeonVerificationRepository().reportConnectionStatus(
+      locationGranted: perm == LocationPermissionStatus.granted,
+      gpsEnabled: gps,
+    );
+  }
+
   Future<void> _checkAndPromptPermissions() async {
     final locationService = MobileLocationService();
     final perm = await locationService.checkPermission();
@@ -54,6 +102,7 @@ class _StudentDashboardScreenState
       _locationPermission = perm;
       _gpsEnabled = gps;
     });
+    unawaited(_syncConnectionStatus(perm, gps));
 
     if (!_promptedPermissionsThisSession &&
         perm != LocationPermissionStatus.granted &&
@@ -97,6 +146,7 @@ class _StudentDashboardScreenState
       _locationPermission = updatedPerm;
       _gpsEnabled = gps;
     });
+    unawaited(_syncConnectionStatus(updatedPerm, gps));
 
     if (updatedPerm == LocationPermissionStatus.permanentlyDenied && mounted) {
       await locationService.openAppSettings();
@@ -114,6 +164,21 @@ class _StudentDashboardScreenState
       appBar: AppBar(
         title: const Text('Student Dashboard'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.campaign_outlined),
+            tooltip: 'Notice Board',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NoticeBoardScreen(
+                    canManage: false,
+                    audienceRole: 'student',
+                  ),
+                ),
+              );
+            },
+          ),
+          const ProfileAvatarAction(),
           // Notifications with dynamic unread badge
           Stack(
             alignment: Alignment.center,
@@ -644,9 +709,69 @@ class _StudentDashboardScreenState
 
   Widget _buildAttendanceActionBar(
       BuildContext context, WidgetRef ref, StudentDashboardData data) {
-    final isCheckedIn = data.isCheckedInToday;
-    final isCompleted = data.isCompletedToday;
-    final hasPlacement = data.hasActivePlacement;
+    final sessionMap =
+        data.sessionProgress?['session'] as Map<String, dynamic>?;
+    final sessionStatus = data.sessionStatus;
+    final isActive = sessionStatus == 'ACTIVE';
+    final isCompleted = sessionStatus == 'COMPLETED';
+    final startedAtRaw = sessionMap?['started_at']?.toString();
+    final endedAtRaw = sessionMap?['ended_at']?.toString();
+    final checks = data.sessionChecks;
+    final geofenceMap =
+        data.sessionProgress?['geofence'] as Map<String, dynamic>?;
+    final radius =
+        (geofenceMap?['geofence_radius_meters'] as num?)?.round() ?? 150;
+
+    Map<String, dynamic>? openCheck;
+    for (final c in checks) {
+      if (c['status'] == 'OPEN' && c['result_state'] == null) {
+        openCheck = c;
+        break;
+      }
+    }
+
+    String formatTime(String? iso) {
+      if (iso == null || iso.isEmpty) return '--';
+      final dt = DateTime.tryParse(iso)?.toLocal();
+      if (dt == null) return '--';
+      final h = dt.hour.toString().padLeft(2, '0');
+      final m = dt.minute.toString().padLeft(2, '0');
+      return '$h:$m';
+    }
+
+    String checkLabel(Map<String, dynamic> chk) {
+      final resultState = chk['result_state']?.toString();
+      final status = chk['status']?.toString() ?? 'SCHEDULED';
+      if (status == 'CANCELLED') return 'CANCELLED';
+      if (status == 'MISSED' || resultState == 'MISSED') return 'MISSED';
+      if (resultState == 'PASS' || resultState == 'WITHIN_GEOFENCE') {
+        return 'PASS';
+      }
+      if (resultState == 'OUTSIDE' || resultState == 'OUTSIDE_GEOFENCE') {
+        return 'OUTSIDE';
+      }
+      if (resultState == 'GPS_UNAVAILABLE' ||
+          resultState == 'LOCATION_UNAVAILABLE') {
+        return 'GPS_UNAVAILABLE';
+      }
+      if (resultState == 'PERMISSION_DENIED') return 'PERMISSION_DENIED';
+      if (resultState == 'NETWORK_UNAVAILABLE') return 'NETWORK_UNAVAILABLE';
+      if (status == 'OPEN') return 'OPEN NOW';
+      return 'SCHEDULED (Hidden)';
+    }
+
+    Color checkColor(String label) {
+      if (label == 'PASS') return PulseColors.success;
+      if (label == 'OUTSIDE') return PulseColors.error;
+      if (label == 'OPEN NOW') return PulseColors.primary;
+      if (label == 'GPS_UNAVAILABLE' ||
+          label == 'PERMISSION_DENIED' ||
+          label == 'NETWORK_UNAVAILABLE' ||
+          label == 'MISSED') {
+        return PulseColors.warning;
+      }
+      return PulseColors.onSurfaceVariant;
+    }
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -656,23 +781,25 @@ class _StudentDashboardScreenState
         border: Border.all(color: PulseColors.outlineVariant),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: isCheckedIn
-                      ? PulseColors.success.withValues(alpha: 0.1)
+                  color: isActive
+                      ? PulseColors.success.withValues(alpha: 0.12)
                       : PulseColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  isCheckedIn
-                      ? Icons.how_to_reg_rounded
-                      : Icons.schedule_rounded,
-                  color:
-                      isCheckedIn ? PulseColors.success : PulseColors.primary,
+                  isCompleted
+                      ? Icons.task_alt_rounded
+                      : isActive
+                          ? Icons.radio_button_checked_rounded
+                          : Icons.play_circle_outline_rounded,
+                  color: isActive ? PulseColors.success : PulseColors.primary,
                   size: 22,
                 ),
               ),
@@ -683,10 +810,10 @@ class _StudentDashboardScreenState
                   children: [
                     Text(
                       isCompleted
-                          ? 'Shift Completed Today'
-                          : (isCheckedIn
-                              ? 'Currently Checked In'
-                              : 'Attendance Check-In'),
+                          ? 'Internship Session • COMPLETED'
+                          : isActive
+                              ? 'Internship Session • ACTIVE'
+                              : 'Internship Session (${radius}m Geofence)',
                       style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -694,10 +821,10 @@ class _StudentDashboardScreenState
                     ),
                     Text(
                       isCompleted
-                          ? '${data.todayAttendance?.totalHours.toStringAsFixed(1)} hours logged'
-                          : (isCheckedIn
-                              ? 'Active presence being tracked via GPS'
-                              : 'Record presence at facility geofence'),
+                          ? 'Started ${formatTime(startedAtRaw)} • Ended ${formatTime(endedAtRaw)} • ${data.sessionProgress?['inside_count'] ?? 0}/3 Passed'
+                          : isActive
+                              ? 'Started at ${formatTime(startedAtRaw)} • 3 random checks managed by server'
+                              : 'Start your session inside the SMVMCH geofence to schedule 3 random checks',
                       style: const TextStyle(
                           fontSize: 11, color: PulseColors.onSurfaceVariant),
                     ),
@@ -713,18 +840,126 @@ class _StudentDashboardScreenState
               ),
             ],
           ),
-          if (hasPlacement && !isCompleted) ...[
+          if (checks.isNotEmpty) ...[
             const SizedBox(height: 12),
             const Divider(height: 1, color: PulseColors.outlineVariant),
+            const SizedBox(height: 10),
+            const Text(
+              '3 Random Geofence Checks',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: PulseColors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ...checks.map((chk) {
+              final label = checkLabel(chk);
+              final col = checkColor(label);
+              final idx = chk['check_index'] ?? 1;
+              final completedAt = formatTime(chk['completed_at']?.toString());
+              final dist = (chk['distance_meters'] as num?)?.round();
+              return Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: col.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: col.withValues(alpha: 0.25)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Check #$idx of 3',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: PulseColors.onSurface,
+                            ),
+                          ),
+                          if (chk['completed_at'] != null)
+                            Text(
+                              'Recorded $completedAt${dist != null ? ' • ${dist}m' : ''}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: PulseColors.onSurfaceVariant,
+                              ),
+                            )
+                          else if (chk['status'] == 'SCHEDULED')
+                            const Text(
+                              'Verification time kept private by server',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: PulseColors.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: col,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+          if (!isCompleted) ...[
             const SizedBox(height: 12),
+            if (isActive && openCheck != null) ...[
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _sessionActionLoading
+                      ? null
+                      : () async {
+                          final scheduleId = openCheck!['id'].toString();
+                          setState(() => _sessionActionLoading = true);
+                          final res = await ref
+                              .read(studentDashboardProvider.notifier)
+                              .submitRandomCheck(scheduleId);
+                          if (!mounted) return;
+                          setState(() => _sessionActionLoading = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(res.message),
+                              backgroundColor: res.ok
+                                  ? PulseColors.success
+                                  : PulseColors.warning,
+                            ),
+                          );
+                        },
+                  icon: const Icon(Icons.my_location_rounded, size: 18),
+                  label: Text(
+                      'RESPOND TO CHECK #${openCheck['check_index'] ?? ''}'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: PulseColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             SizedBox(
               width: double.infinity,
-              child: isCheckedIn
+              child: isActive
                   ? ElevatedButton.icon(
-                      onPressed: () => _handleAttendanceAction(context, ref,
-                          isCheckIn: false),
-                      icon: const Icon(Icons.logout_rounded, size: 18),
-                      label: const Text('Check Out with Device GPS'),
+                      onPressed: _sessionActionLoading
+                          ? null
+                          : () => _handleEndSession(context, ref),
+                      icon: const Icon(Icons.stop_circle_outlined, size: 18),
+                      label: const Text('END INTERNSHIP SESSION'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: PulseColors.error,
                         foregroundColor: Colors.white,
@@ -732,10 +967,11 @@ class _StudentDashboardScreenState
                       ),
                     )
                   : ElevatedButton.icon(
-                      onPressed: () => _handleAttendanceAction(context, ref,
-                          isCheckIn: true),
-                      icon: const Icon(Icons.login_rounded, size: 18),
-                      label: const Text('Check In with Device GPS'),
+                      onPressed: _sessionActionLoading
+                          ? null
+                          : () => _handleStartSession(context, ref),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                      label: const Text('START INTERNSHIP SESSION'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: PulseColors.primary,
                         foregroundColor: Colors.white,
@@ -749,105 +985,52 @@ class _StudentDashboardScreenState
     );
   }
 
-  Future<void> _handleAttendanceAction(
-    BuildContext context,
-    WidgetRef ref, {
-    required bool isCheckIn,
-  }) async {
+  Future<void> _handleStartSession(BuildContext context, WidgetRef ref) async {
+    setState(() => _sessionActionLoading = true);
+    final res =
+        await ref.read(studentDashboardProvider.notifier).startSession();
+    if (!context.mounted) return;
+    setState(() => _sessionActionLoading = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
-          children: [
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: Colors.white),
-            ),
-            const SizedBox(width: 12),
-            Text(isCheckIn
-                ? 'Acquiring GPS fix for check-in...'
-                : 'Acquiring GPS fix for check-out...'),
-          ],
-        ),
+        content: Text(res.message),
+        backgroundColor: res.ok ? PulseColors.success : PulseColors.error,
         duration: const Duration(seconds: 4),
       ),
     );
-
-    final result = isCheckIn
-        ? await ref.read(studentDashboardProvider.notifier).checkIn()
-        : await ref.read(studentDashboardProvider.notifier).checkOut();
-
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    _showVerificationFeedback(context, result, isCheckIn: isCheckIn);
   }
 
-  void _showVerificationFeedback(
-    BuildContext context,
-    VerificationResultState result, {
-    required bool isCheckIn,
-  }) {
-    String message;
-    Color bgColor;
-    IconData icon;
+  Future<void> _handleEndSession(BuildContext context, WidgetRef ref) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('End Internship Session?'),
+        content: const Text(
+          'Are you sure you want to end your internship session? This records your completion timestamp, stops all pending checks, cancels remaining scheduled checks, and prevents restarting today\'s session.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: PulseColors.error),
+            child: const Text('End Session'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !context.mounted) return;
 
-    switch (result) {
-      case VerificationResultState.withinGeofence:
-        message = isCheckIn
-            ? 'Success: Verified within approved workplace geofence radius!'
-            : 'Success: Shift checkout verified within workplace geofence!';
-        bgColor = PulseColors.success;
-        icon = Icons.check_circle_outline_rounded;
-        break;
-      case VerificationResultState.outsideGeofence:
-        message =
-            'Notice: Device position is outside the designated facility geofence.';
-        bgColor = PulseColors.warning;
-        icon = Icons.location_off_rounded;
-        break;
-      case VerificationResultState.gpsDisabled:
-        message =
-            'GPS Disabled: Please turn on device location services to verify attendance.';
-        bgColor = PulseColors.error;
-        icon = Icons.gps_off_rounded;
-        break;
-      case VerificationResultState.permissionDenied:
-        message =
-            'Permission Denied: Location permission is required for attendance verification.';
-        bgColor = PulseColors.error;
-        icon = Icons.lock_outline_rounded;
-        break;
-      case VerificationResultState.lowAccuracy:
-        message =
-            'Low Accuracy: GPS signal precision is below the acceptable threshold (65m).';
-        bgColor = PulseColors.warning;
-        icon = Icons.gps_not_fixed_rounded;
-        break;
-      case VerificationResultState.networkUnavailable:
-        message =
-            'Network Offline: Telemetry recorded locally and will synchronize once online.';
-        bgColor = PulseColors.warning;
-        icon = Icons.wifi_off_rounded;
-        break;
-      default:
-        message =
-            'Location Unavailable: Unable to obtain a valid GPS fix. Please try again.';
-        bgColor = PulseColors.error;
-        icon = Icons.error_outline_rounded;
-        break;
-    }
-
+    setState(() => _sessionActionLoading = true);
+    final res = await ref.read(studentDashboardProvider.notifier).endSession();
+    if (!context.mounted) return;
+    setState(() => _sessionActionLoading = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
-          children: [
-            Icon(icon, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: bgColor,
+        content: Text(res.message),
+        backgroundColor: res.ok ? PulseColors.primary : PulseColors.error,
         duration: const Duration(seconds: 4),
       ),
     );

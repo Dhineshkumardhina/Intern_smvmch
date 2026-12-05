@@ -26,11 +26,11 @@ class HodDepartmentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PulseColors.background,
-      appBar: AppBar(title: const Text('Departments Overview')),
+      appBar: AppBar(title: const Text('Department of Allied Sciences')),
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Center(
-          child: Text('Dynamic Clinical & Academic Departments Managed by HOD'),
+          child: Text('SMVMCH — Department of Allied Sciences (ALLIED)'),
         ),
       ),
     );

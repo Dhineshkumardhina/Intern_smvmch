@@ -129,7 +129,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-2 py-2.5 px-4 bg-[#3A4482] hover:bg-[#2D3566] disabled:bg-neutral-300 text-white rounded-xl font-semibold text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer"
+              className="w-full mt-2 min-h-[44px] py-2.5 px-4 bg-[#3A4482] hover:bg-[#2D3566] disabled:bg-neutral-300 text-white rounded-xl font-semibold text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer"
             >
               <span>{isLoading ? 'Signing in...' : 'Sign In'}</span>
               {!isLoading && <ArrowRight className="w-3.5 h-3.5" />}

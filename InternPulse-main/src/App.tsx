@@ -16,6 +16,7 @@ import { ForcePasswordChangeModal } from './components/ForcePasswordChangeModal'
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppLogo } from './components/AppLogo';
 import { UpdateBanner } from './components/UpdateBanner';
+import { OfflinePage } from './components/OfflinePage';
 
 const StudentDashboard = lazy(() => import('./components/StudentDashboard').then(m => ({ default: m.StudentDashboard })));
 const MentorDashboard = lazy(() => import('./components/MentorDashboard').then(m => ({ default: m.MentorDashboard })));
@@ -25,6 +26,8 @@ import { authService } from './core/auth/authService';
 import { AuthUser, InternshipSetupParams, UserRole } from './core/auth/authUser';
 import { internshipRepository } from './core/repository/internshipRepository';
 import { AuthorizationPolicy } from './core/auth/rbac/authorizationPolicy';
+import { profileManagementService, UserProfileRecord } from './core/profile/profileManagementService';
+import { locationRepository } from './core/repository/locationRepository';
 
 export type AppRoute = 
   | '/login' 
@@ -47,6 +50,44 @@ export default function App() {
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
   const [isSubmittingLog, setIsSubmittingLog] = useState(false);
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOffline = () => setIsOffline(true);
+    const handleOnline = () => {
+      setIsOffline(false);
+      void internshipRepository.syncWithSupabase();
+    };
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
+
+  const handleRetryConnection = async (): Promise<boolean> => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return false;
+    }
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch('/livez', { cache: 'no-store', signal: controller.signal });
+      clearTimeout(timeout);
+      if (res.ok) {
+        setIsOffline(false);
+        void internshipRepository.syncWithSupabase();
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
 
   // RBAC Routing & Navigation States
   const [redirectAfterLogin, setRedirectAfterLogin] = useState<AppRoute | null>(null);
@@ -137,6 +178,7 @@ export default function App() {
   }, []);
 
   // Subscribe to Supabase Auth State changes & Session Expiration
+  const [ownProfile, setOwnProfile] = useState<UserProfileRecord | null>(null);
   const currentUserRef = useRef<AuthUser | null>(currentUser);
   useEffect(() => {
     currentUserRef.current = currentUser;
@@ -220,11 +262,21 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Re-sync repository with Supabase whenever an authenticated user logs in or restores session
+  // Re-sync repositories and own profile with Neon whenever an authenticated user logs in or restores session
   useEffect(() => {
     if (currentUser?.id) {
       internshipRepository.syncWithSupabase();
+      locationRepository.syncFromBackend().catch(() => {});
+      setOwnProfile(profileManagementService.getOwnProfile(currentUser.id, currentUser));
+      profileManagementService
+        .loadOwnProfileFromBackend(currentUser.id, currentUser)
+        .then((profile) => setOwnProfile(profile))
+        .catch(() => {});
+      return profileManagementService.subscribe(() => {
+        setOwnProfile(profileManagementService.getOwnProfile(currentUser.id, currentUser));
+      });
     }
+    setOwnProfile(null);
   }, [currentUser?.id]);
 
   // Read institutional students list (only for HOD/Admin governance roles)
@@ -555,6 +607,7 @@ export default function App() {
   if (preAuthScreen) {
     return (
       <>
+        {isOffline && <OfflinePage onRetry={handleRetryConnection} />}
         {showLaunchSplash && <LogoLoader fadingOut={splashFadingOut} />}
         {preAuthScreen}
       </>
@@ -566,11 +619,12 @@ export default function App() {
   // ====================================================
   return (
     <>
+      {isOffline && <OfflinePage onRetry={handleRetryConnection} />}
       {showLaunchSplash && <LogoLoader fadingOut={splashFadingOut} />}
-      <div className="min-h-screen bg-neutral-50/70 text-neutral-900 font-sans flex flex-col selection:bg-neutral-100">
+      <div className="min-h-[100dvh] bg-neutral-50/70 text-neutral-900 font-sans flex flex-col selection:bg-neutral-100">
       <UpdateBanner />
       {/* Top Institutional Header with Clean Controls */}
-      <header className="bg-white border-b border-neutral-200 sticky top-0 z-50">
+      <header className="bg-white border-b border-neutral-200 sticky top-0 z-50 safe-top">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             
@@ -619,18 +673,28 @@ export default function App() {
             <div className="flex items-center space-x-3">
               {/* User Identity Chip */}
               <div className="flex items-center space-x-2.5 bg-neutral-50 px-3 py-1.5 rounded-xl border border-neutral-200 text-xs">
-                <div className="w-8 h-8 rounded-lg bg-[#3A4482] text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                  {currentUser?.name?.slice(0, 1) || 'U'}
+                <div className="w-8 h-8 rounded-lg bg-[#3A4482] text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden">
+                  {ownProfile?.avatarUrl ? (
+                    <img
+                      src={ownProfile.avatarUrl}
+                      alt={ownProfile.name || currentUser?.name || 'Profile'}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    (ownProfile?.name || currentUser?.name)?.slice(0, 1) || 'U'
+                  )}
                 </div>
                 <div className="text-left hidden sm:block">
                   <div className="font-semibold text-neutral-900 leading-tight text-xs flex items-center space-x-1.5">
-                    <span className="truncate max-w-[140px]">{currentUser?.name}</span>
+                    <span className="truncate max-w-[140px]">{ownProfile?.name || currentUser?.name}</span>
                     <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 bg-neutral-50 text-neutral-800 border border-neutral-200 rounded">
                       {currentUser?.role === 'hod' ? 'HOD' : currentUser?.role === 'mentor' ? 'Mentor' : currentUser?.role === 'student' ? 'Student' : 'Admin'}
                     </span>
                   </div>
                   <div className="text-[10px] text-neutral-500 font-medium truncate mt-0.5">
-                    {currentUser?.departmentCode || currentUser?.dept || 'SMVMCH'}
+                    {(currentUser?.departmentCode || currentUser?.dept) === 'ADMIN'
+                      ? 'ALLIED'
+                      : currentUser?.departmentCode || currentUser?.dept || 'SMVMCH'}
                   </div>
                 </div>
               </div>
@@ -648,7 +712,7 @@ export default function App() {
           </div>
           {/* Mobile & Tablet Portal Switcher for Admins */}
           {currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin' || currentUser.role === 'platform_super_admin') && (
-            <nav className="md:hidden flex items-center bg-neutral-100 p-1 rounded-xl space-x-1 mb-2.5 text-xs font-medium overflow-x-auto no-scrollbar">
+            <nav className="md:hidden grid grid-cols-2 items-center bg-neutral-100 p-1 rounded-xl gap-1 mb-2.5 text-xs font-medium">
               <button
                 type="button"
                 onClick={() => navigateTo('/hod/dashboard')}
@@ -679,7 +743,7 @@ export default function App() {
       </header>
 
       {/* Main Workspace Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 safe-bottom">
         <ErrorBoundary>
         <Suspense fallback={<LogoLoader inline message="Loading workspace..." />}>
         {/* ==================================================== */}

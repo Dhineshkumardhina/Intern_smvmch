@@ -298,21 +298,15 @@ class LocationRepository {
       throw new Error('Monitoring end time must be after monitoring start time.');
     }
 
-    // Prevent duplicate permanent institutional geofences & enforce SMVMCH Single Location Policy
+    // Prevent duplicate permanent institutional geofences while allowing HOD to add additional student locations
     const existingPermanent = this.locations.find(l => l.isPermanentInstitutional || l.id === SMVMCH_PERMANENT_GEOFENCE_ID);
     if (locationData.isPermanentInstitutional && existingPermanent) {
       throw new Error('DUPLICATE_PERMANENT_GEOFENCE: An immutable institutional geofence already exists for SMVMCH.');
     }
-    const isSmvmchCaller =
-      caller.college?.toUpperCase() === 'SMVMCH' ||
-      caller.institutionCode?.toUpperCase() === 'SMVMCH';
-    if (isSmvmchCaller && existingPermanent) {
-      throw new Error('SINGLE_LOCATION_POLICY_VIOLATION: Exactly one permanent institutional geofence is permitted for SMVMCH. Alternate campus geofences are prohibited.');
-    }
 
     const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `loc_${Date.now()}`;
     const now = new Date().toISOString();
-    const status: LocationRecord['status'] = locationData.status || 'pending_approval';
+    const status: LocationRecord['status'] = locationData.status || 'active';
     const isActive = status === 'active';
     // Server-side authoritative institution resolution: Non-platform admins cannot spoof institutionId in payload
     const callerInst = canonicalizeInstitutionId(caller.institutionId || caller.college || 'a0000000-0000-0000-0000-000000000001');
@@ -371,6 +365,8 @@ class LocationRepository {
         department_code: newRecord.departmentCode,
         status: newRecord.status,
         is_active: newRecord.isActive,
+        is_locked: false,
+        is_permanent_institutional: false,
         created_by: caller.id,
       });
       this.throwIfSupabaseError(insertRes, 'createLocation.internship_locations');
@@ -378,6 +374,7 @@ class LocationRepository {
       const historyRes = await client.from('location_change_history').insert({
         id: historyEntry.id,
         location_id: newId,
+        institution_id: instId,
         changed_by: caller.id,
         change_type: historyEntry.changeType,
         new_state: historyEntry.newState,
@@ -712,19 +709,18 @@ class LocationRepository {
 
     const client = getNeonClient();
     if (client) {
+      // Re-point any students currently assigned to this deleted location back to permanent SMVMCH Hospital
+      try {
+        await client
+          .from('students')
+          .update({ location_id: 'loc-smvmch-permanent-001' })
+          .eq('location_id', id);
+      } catch {
+        // Non-blocking fallback if no students reference this location
+      }
+
       const delRes = await client.from('internship_locations').delete().eq('id', id);
       this.throwIfSupabaseError(delRes, 'deleteLocation.internship_locations');
-
-      const historyRes = await client.from('location_change_history').insert({
-        id: historyEntry.id,
-        location_id: id,
-        changed_by: caller.id,
-        change_type: historyEntry.changeType,
-        previous_state: historyEntry.previousState,
-        new_state: historyEntry.newState,
-        remarks: historyEntry.remarks,
-      });
-      this.throwIfSupabaseError(historyRes, 'deleteLocation.location_change_history');
     }
 
     this.changeHistory.unshift(historyEntry);
@@ -914,26 +910,34 @@ class LocationRepository {
     const client = getNeonClient();
     if (client) {
       try {
-        const updateRes = await client
-          .from('internship_locations')
-          .update({
-            geofence_radius_meters: Number(newRadiusMeters),
-            updated_at: now,
-            updated_by: caller.id,
-          })
-          .eq('id', locationId);
-        this.throwIfSupabaseError(updateRes, 'updateGeofenceRadius.internship_locations');
+        if (isPermanent && typeof (client as any).rpc === 'function') {
+          const rpcRes = await (client as any).rpc('update_smvmch_geofence_radius', {
+            p_new_radius: Number(newRadiusMeters),
+            p_reason: changeReason.trim(),
+          });
+          this.throwIfSupabaseError(rpcRes, 'updateGeofenceRadius.rpc');
+        } else {
+          const updateRes = await client
+            .from('internship_locations')
+            .update({
+              geofence_radius_meters: Number(newRadiusMeters),
+              updated_at: now,
+              updated_by: caller.id,
+            })
+            .eq('id', locationId);
+          this.throwIfSupabaseError(updateRes, 'updateGeofenceRadius.internship_locations');
 
-        const historyRes = await client.from('location_change_history').insert({
-          id: historyEntry.id,
-          location_id: locationId,
-          changed_by: caller.id,
-          change_type: historyEntry.changeType,
-          previous_state: historyEntry.previousState,
-          new_state: historyEntry.newState,
-          remarks: historyEntry.remarks,
-        });
-        this.throwIfSupabaseError(historyRes, 'updateGeofenceRadius.location_change_history');
+          const historyRes = await client.from('location_change_history').insert({
+            id: historyEntry.id,
+            location_id: locationId,
+            changed_by: caller.id,
+            change_type: historyEntry.changeType,
+            previous_state: historyEntry.previousState,
+            new_state: historyEntry.newState,
+            remarks: historyEntry.remarks,
+          });
+          this.throwIfSupabaseError(historyRes, 'updateGeofenceRadius.location_change_history');
+        }
       } catch (err: any) {
         const msg = String(err?.message || err || '').toLowerCase();
         const isOfflineFetch =
@@ -987,6 +991,102 @@ class LocationRepository {
     this.changeHistory = this.changeHistory.filter((h) => !DUMMY_LOCATION_IDS.has(h.locationId));
     this.persistToStorage();
     this.notify();
+  }
+
+  /**
+   * Synchronize institutional locations and geofence change history from Neon Postgres.
+   */
+  public async syncFromBackend(): Promise<void> {
+    const client = getNeonClient();
+    if (!client) return;
+
+    try {
+      const locRes = await client.from('internship_locations').select('*');
+      if (!locRes.error && Array.isArray(locRes.data) && locRes.data.length > 0) {
+        const mappedLocations: LocationRecord[] = locRes.data
+          .map((r: any) => {
+            const rawId = String(r.id || '');
+            const isPermanent =
+              Boolean(r.is_permanent_institutional) ||
+              rawId === 'c0000000-0000-0000-0000-000000000099' ||
+              rawId === SMVMCH_PERMANENT_GEOFENCE_ID;
+            const normalizedId = isPermanent ? SMVMCH_PERMANENT_GEOFENCE_ID : rawId;
+            return {
+              id: normalizedId,
+              institutionId: r.institution_id || undefined,
+              locationName: r.location_name || SMVMCH_PERMANENT_LOCATION.locationName,
+              companyName: r.company_name || r.location_name || SMVMCH_PERMANENT_LOCATION.companyName,
+              address: r.address || SMVMCH_PERMANENT_LOCATION.address,
+              latitude: Number(r.latitude ?? SMVMCH_CANONICAL_COORDINATES.latitude),
+              longitude: Number(r.longitude ?? SMVMCH_CANONICAL_COORDINATES.longitude),
+              geofenceRadiusMeters: Number(
+                r.geofence_radius_meters ?? SMVMCH_CANONICAL_COORDINATES.defaultRadiusMeters
+              ),
+              internshipStartDate:
+                r.internship_start_date || SMVMCH_PERMANENT_LOCATION.internshipStartDate,
+              internshipEndDate:
+                r.internship_end_date || SMVMCH_PERMANENT_LOCATION.internshipEndDate,
+              monitoringStartTime:
+                r.monitoring_start_time || SMVMCH_PERMANENT_LOCATION.monitoringStartTime,
+              monitoringEndTime:
+                r.monitoring_end_time || SMVMCH_PERMANENT_LOCATION.monitoringEndTime,
+              departmentCode: String(r.department_code || 'ALL').toUpperCase(),
+              status: r.status || 'active',
+              isActive: r.is_active !== false,
+              createdBy: r.created_by || undefined,
+              createdAt: r.created_at || undefined,
+              updatedAt: r.updated_at || undefined,
+              approvedBy: r.approved_by || undefined,
+              approvedAt: r.approved_at || undefined,
+              updatedBy: r.updated_by || undefined,
+              isLocked: isPermanent ? true : Boolean(r.is_locked),
+              lockedBy: r.locked_by || undefined,
+              lockedAt: r.locked_at || undefined,
+              isPermanentInstitutional: isPermanent,
+              mapsUrl: r.maps_url || SMVMCH_CANONICAL_COORDINATES.googleMapsUrl,
+            } as LocationRecord;
+          })
+          .filter((l: LocationRecord) => !DUMMY_LOCATION_IDS.has(l.id));
+
+        if (mappedLocations.length > 0) {
+          this.locations = mappedLocations;
+        }
+      }
+
+      const histRes = await client
+        .from('location_change_history')
+        .select('*')
+        .order('changed_at', { ascending: false });
+      if (!histRes.error && Array.isArray(histRes.data) && histRes.data.length > 0) {
+        this.changeHistory = histRes.data.map((h: any) => {
+          const rawLocId = String(h.location_id || '');
+          const locId =
+            rawLocId === 'c0000000-0000-0000-0000-000000000099'
+              ? SMVMCH_PERMANENT_GEOFENCE_ID
+              : rawLocId;
+          const matchingLoc = this.locations.find((l) => l.id === locId);
+          return {
+            id: String(h.id),
+            locationId: locId,
+            locationName:
+              matchingLoc?.locationName || SMVMCH_PERMANENT_LOCATION.locationName,
+            changedById: String(h.changed_by || 'SMVMCH_INSTITUTIONAL_ADMIN'),
+            changedByName: String(h.changed_by_name || h.changed_by || 'SMVMCH HOD'),
+            changeType: (h.change_type ||
+              'geofence_updated') as LocationChangeHistoryRecord['changeType'],
+            previousState: h.previous_state || undefined,
+            newState: h.new_state || undefined,
+            remarks: h.remarks || undefined,
+            changedAt: h.changed_at || h.created_at || new Date().toISOString(),
+          };
+        });
+      }
+
+      this.persistToStorage();
+      this.notify();
+    } catch {
+      // Keep local storage cache if backend is temporarily unreachable
+    }
   }
 
   public resetToDefaults(): void {

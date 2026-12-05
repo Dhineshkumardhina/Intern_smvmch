@@ -113,13 +113,13 @@ describe('Phase 31: Reliable Notification Delivery & Randomized Verification', (
     };
 
     const first = scheduler.generateDailySchedules([assignment], '2026-11-28');
-    expect(first.generatedCount).toBe(5);
+    expect(first.generatedCount).toBe(3);
     expect(first.existingCount).toBe(0);
 
     // Idempotent repeat call
     const second = scheduler.generateDailySchedules([assignment], '2026-11-28');
     expect(second.generatedCount).toBe(0);
-    expect(second.existingCount).toBe(5);
+    expect(second.existingCount).toBe(3);
 
     // Anti-prediction: before 09:00 IST (03:30 UTC), student sees 0 future SCHEDULED windows
     const earlyUtc = '2026-11-28T03:00:00.000Z';

@@ -81,7 +81,7 @@ export interface EligibleAssignment {
  * Scheduler Generation Options
  */
 export interface ScheduleGenerationOptions {
-  windowsPerDay?: number; // Default 5
+  windowsPerDay?: number; // Default 3
   windowDurationMinutes?: number; // Default 15
   minBufferBetweenWindowsMinutes?: number; // Default 30
   randomSeed?: number; // Optional seed for determinism in testing

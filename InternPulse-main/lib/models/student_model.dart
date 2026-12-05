@@ -11,6 +11,7 @@ class StudentModel {
   final String departmentCode;
   final String departmentName;
   final String academicYear;
+  final String? batchName;
   final String phone;
   final String? profilePhoto;
   final List<String> mentorIds;
@@ -32,6 +33,7 @@ class StudentModel {
     required this.departmentCode,
     required this.departmentName,
     required this.academicYear,
+    this.batchName,
     required this.phone,
     this.profilePhoto,
     this.mentorIds = const [],
@@ -55,6 +57,7 @@ class StudentModel {
       'departmentCode': departmentCode,
       'departmentName': departmentName,
       'academicYear': academicYear,
+      'batchName': batchName,
       'phone': phone,
       'profilePhoto': profilePhoto,
       'mentorIds': mentorIds,
@@ -81,6 +84,7 @@ class StudentModel {
       departmentCode: map['departmentCode'] ?? '',
       departmentName: map['departmentName'] ?? '',
       academicYear: map['academicYear'] ?? '1st Year',
+      batchName: map['batchName'] ?? map['batch_name'] ?? map['batch_year'],
       phone: map['phone'] ?? '',
       profilePhoto: map['profilePhoto'],
       mentorIds: List<String>.from(map['mentorIds'] ?? []),

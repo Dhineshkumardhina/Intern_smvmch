@@ -1089,7 +1089,7 @@ export class InstitutionAdministrationService {
         defaultShiftStart: '08:00:00',
         defaultShiftEnd: '16:00:00',
         requiredDailyHours: 8.0,
-        verificationWindowsPerDay: 4,
+        verificationWindowsPerDay: 3,
         windowDurationMinutes: 15,
         complianceThresholdPercentage: 85.0,
         geofenceDefaultRadiusMeters: 200.0,
@@ -1099,7 +1099,7 @@ export class InstitutionAdministrationService {
       defaultShiftStart: '09:00:00',
       defaultShiftEnd: '17:00:00',
       requiredDailyHours: 8.0,
-      verificationWindowsPerDay: 5,
+      verificationWindowsPerDay: 3,
       windowDurationMinutes: 15,
       complianceThresholdPercentage: 75.0,
       geofenceDefaultRadiusMeters: 150.0,
@@ -1110,10 +1110,7 @@ export class InstitutionAdministrationService {
     switch (type) {
       case 'medical':
         return [
-          { code: 'COMM_MED', name: 'Community Medicine', maxCapacity: 80 },
-          { code: 'GEN_MED', name: 'General Medicine', maxCapacity: 100 },
-          { code: 'PAED', name: 'Paediatrics', maxCapacity: 60 },
-          { code: 'SURGERY', name: 'General Surgery', maxCapacity: 80 },
+          { code: 'ALLIED', name: 'Department of Allied Sciences', maxCapacity: 120 },
         ];
       case 'arts_science':
         return [

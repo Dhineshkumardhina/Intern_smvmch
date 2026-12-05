@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 import { createApiApp } from '../server/index.js';
+import { startSessionScheduler } from '../server/sessionScheduler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,6 +24,7 @@ async function startDevServer() {
   app.use(vite.middlewares);
 
   app.listen(port, '0.0.0.0', () => {
+    startSessionScheduler();
     console.log(`[InternPulse Dev + Neon API] Ready at http://localhost:${port}`);
   });
 }

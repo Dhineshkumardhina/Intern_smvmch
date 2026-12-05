@@ -16,11 +16,17 @@ import {
   Pencil,
   Trash2,
   X,
+  MapPin,
 } from 'lucide-react';
 import { AuthUser } from '../../core/auth/authUser';
 import { authService } from '../../core/auth/authService';
 import { MentorRecord, StudentRecord, DepartmentRecord } from '../../data/initialData';
 import { internshipRepository } from '../../core/repository/internshipRepository';
+import {
+  locationRepository,
+  LocationRecord,
+  SMVMCH_PERMANENT_GEOFENCE_ID,
+} from '../../core/repository/locationRepository';
 
 interface HodPeopleManagementViewProps {
   currentUser: AuthUser;
@@ -49,7 +55,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   const defaultDept =
     rawDefaultDept && rawDefaultDept !== 'ADMIN' && rawDefaultDept !== 'ALL'
       ? rawDefaultDept
-      : departments[0]?.code || 'UNASSIGNED';
+      : departments[0]?.code || 'ALLIED';
   const [activeSubTab, setActiveSubTab] = useState<'mentor' | 'student'>('mentor');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -66,6 +72,13 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   const [mentorCapacity, setMentorCapacity] = useState('15');
 
   // Student Form State (Create + Edit)
+  const PRESET_BATCHES = [
+    '2026-2027 (Batch A)',
+    '2026-2027 (Batch B)',
+    '2025-2026',
+    '2024-2025',
+    '2023-2024',
+  ];
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
   const [studentRegNo, setStudentRegNo] = useState('');
   const [studentName, setStudentName] = useState('');
@@ -74,10 +87,35 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   const [showStudentPassword, setShowStudentPassword] = useState(false);
   const [studentPhone, setStudentPhone] = useState('');
   const [studentYear, setStudentYear] = useState('3rd Year');
+  const [studentBatch, setStudentBatch] = useState('');
+  const [customBatchName, setCustomBatchName] = useState('');
   const [studentDept, setStudentDept] = useState(defaultDept);
   const [assignedMentorId, setAssignedMentorId] = useState('');
+  const [studentLocationId, setStudentLocationId] = useState(SMVMCH_PERMANENT_GEOFENCE_ID);
+  const [availableLocations, setAvailableLocations] = useState<LocationRecord[]>(() =>
+    locationRepository.getLocations()
+  );
   const [studentCompany, setStudentCompany] = useState('SMVMCH');
   const [studentRole, setStudentRole] = useState('Intern');
+
+  useEffect(() => {
+    const syncLocs = () => setAvailableLocations(locationRepository.getLocations());
+    syncLocs();
+    const unsub = locationRepository.subscribe(syncLocs);
+    locationRepository.syncFromBackend().catch(() => {});
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (departments.length === 0) return;
+    const fallback = defaultDept;
+    if (!editingMentorId && (!mentorDept || mentorDept === 'UNASSIGNED')) {
+      setMentorDept(fallback);
+    }
+    if (!editingStudentId && (!studentDept || studentDept === 'UNASSIGNED')) {
+      setStudentDept(fallback);
+    }
+  }, [departments, defaultDept, editingMentorId, editingStudentId, mentorDept, studentDept]);
 
   const resetMentorForm = () => {
     setEditingMentorId(null);
@@ -98,8 +136,11 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
     setStudentPassword('');
     setStudentPhone('');
     setStudentYear('3rd Year');
+    setStudentBatch('');
+    setCustomBatchName('');
     setStudentDept(defaultDept);
     setAssignedMentorId('');
+    setStudentLocationId(SMVMCH_PERMANENT_GEOFENCE_ID);
     setStudentCompany('SMVMCH');
     setStudentRole('Intern');
   };
@@ -139,8 +180,24 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
     setStudentPassword('');
     setStudentPhone(s.phone || '');
     setStudentYear(s.year || s.academicYear || '3rd Year');
+    const existingBatch = s.batchName || '';
+    if (!existingBatch) {
+      setStudentBatch('');
+      setCustomBatchName('');
+    } else if (PRESET_BATCHES.includes(existingBatch)) {
+      setStudentBatch(existingBatch);
+      setCustomBatchName('');
+    } else {
+      setStudentBatch('__CUSTOM__');
+      setCustomBatchName(existingBatch);
+    }
     setStudentDept(s.departmentCode || s.dept || defaultDept);
     setAssignedMentorId(s.mentorId || '');
+    const normalizedLocId =
+      s.internshipLocationId === 'c0000000-0000-0000-0000-000000000099'
+        ? SMVMCH_PERMANENT_GEOFENCE_ID
+        : s.internshipLocationId || SMVMCH_PERMANENT_GEOFENCE_ID;
+    setStudentLocationId(normalizedLocId);
     setStudentCompany(s.company || 'SMVMCH');
     setStudentRole(s.role || 'Intern');
   };
@@ -171,12 +228,12 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
     }
 
     // Password required on create; optional on edit (only update if provided)
-    if (!editingMentorId && mentorPassword.length < 6) {
-      setFeedback({ type: 'error', text: 'Please set a login password of at least 6 characters for the mentor.' });
+    if (!editingMentorId && mentorPassword.length < 8) {
+      setFeedback({ type: 'error', text: 'Please set a login password of at least 8 characters for the mentor.' });
       return;
     }
-    if (editingMentorId && mentorPassword.length > 0 && mentorPassword.length < 6) {
-      setFeedback({ type: 'error', text: 'New password must be at least 6 characters.' });
+    if (editingMentorId && mentorPassword.length > 0 && mentorPassword.length < 8) {
+      setFeedback({ type: 'error', text: 'New password must be at least 8 characters.' });
       return;
     }
 
@@ -199,9 +256,23 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         designation: mentorDesignation.trim() || 'Faculty Mentor',
       };
 
-      await internshipRepository.saveMentor(updatedMentor, currentUser);
-
-      if (!editingMentorId || mentorPassword.length >= 6) {
+      if (editingMentorId) {
+        const updateRes = await authService.updateProvisionedAccount({
+          email: cleanEmail,
+          previousEmail: existing?.email,
+          password: mentorPassword.length >= 8 ? mentorPassword : undefined,
+          role: 'mentor',
+          fullName: cleanName,
+          departmentCode: mentorDept,
+          mentorId: cleanId,
+        });
+        if (!updateRes.success) {
+          setFeedback({ type: 'error', text: updateRes.message || 'Failed to update mentor login credentials.' });
+          setIsSaving(false);
+          return;
+        }
+        await internshipRepository.saveMentor(updatedMentor, currentUser);
+      } else {
         const authRes = await authService.provisionSupabaseAccount(cleanEmail, mentorPassword, 'mentor', {
           id: cleanId,
           mentorId: cleanId,
@@ -209,16 +280,17 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
           departmentCode: mentorDept,
         });
         if (!authRes.success) {
-          setFeedback({ type: 'error', text: authRes.message || 'Mentor saved, but login credential update failed.' });
+          setFeedback({ type: 'error', text: authRes.message || 'Failed to create mentor login credentials.' });
           setIsSaving(false);
           return;
         }
+        await internshipRepository.saveMentor(updatedMentor, currentUser);
       }
 
       setFeedback({
         type: 'success',
         text: editingMentorId
-          ? `Mentor "${cleanName}" (${cleanId}) updated.`
+          ? `Mentor "${cleanName}" (${cleanId}) updated${mentorPassword.length >= 8 ? ' with new password' : ''}.`
           : `Mentor "${cleanName}" (${cleanId}) added with login credentials (${cleanEmail}).`,
       });
       resetMentorForm();
@@ -237,17 +309,25 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
     const cleanName = studentName.trim();
     const cleanEmail = (studentEmail.trim() || `${cleanReg.toLowerCase()}@smvmch.ac.in`).toLowerCase();
 
+    const resolvedBatch =
+      studentBatch === '__CUSTOM__' ? customBatchName.trim() : studentBatch.trim();
+
     if (!cleanReg || !cleanName) {
       setFeedback({ type: 'error', text: 'Please enter the student register number and full name.' });
       return;
     }
 
-    if (!editingStudentId && studentPassword.length < 6) {
-      setFeedback({ type: 'error', text: 'Please set a login password of at least 6 characters for the student.' });
+    if (!resolvedBatch) {
+      setFeedback({ type: 'error', text: 'Please select or enter the student batch.' });
       return;
     }
-    if (editingStudentId && studentPassword.length > 0 && studentPassword.length < 6) {
-      setFeedback({ type: 'error', text: 'New password must be at least 6 characters.' });
+
+    if (!editingStudentId && studentPassword.length < 8) {
+      setFeedback({ type: 'error', text: 'Please set a login password of at least 8 characters for the student.' });
+      return;
+    }
+    if (editingStudentId && studentPassword.length > 0 && studentPassword.length < 8) {
+      setFeedback({ type: 'error', text: 'New password must be at least 8 characters.' });
       return;
     }
 
@@ -267,8 +347,10 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         phone: studentPhone.trim() || undefined,
         academicYear: studentYear,
         year: studentYear,
+        batchName: resolvedBatch,
         departmentCode: studentDept,
         dept: studentDept,
+        internshipLocationId: studentLocationId || SMVMCH_PERMANENT_GEOFENCE_ID,
         company: studentCompany.trim() || 'SMVMCH',
         mentorId: selectedMentor?.id || '',
         mentor: selectedMentor?.name || 'Unassigned',
@@ -282,9 +364,26 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
         time: existing?.time || 'Just now',
       };
 
-      await internshipRepository.saveStudent(updatedStudent, currentUser);
-
-      if (!editingStudentId || studentPassword.length >= 6) {
+      if (editingStudentId) {
+        const updateRes = await authService.updateProvisionedAccount({
+          email: cleanEmail,
+          previousEmail: existing?.email,
+          password: studentPassword.length >= 8 ? studentPassword : undefined,
+          role: 'student',
+          fullName: cleanName,
+          phone: studentPhone.trim() || undefined,
+          departmentCode: studentDept,
+          studentId: cleanReg,
+          mentorId: selectedMentor?.id || '',
+          batchName: resolvedBatch,
+        });
+        if (!updateRes.success) {
+          setFeedback({ type: 'error', text: updateRes.message || 'Failed to update student login credentials.' });
+          setIsSaving(false);
+          return;
+        }
+        await internshipRepository.saveStudent(updatedStudent, currentUser);
+      } else {
         const authRes = await authService.provisionSupabaseAccount(cleanEmail, studentPassword, 'student', {
           id: cleanReg,
           studentId: cleanReg,
@@ -295,18 +394,20 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
           phone: studentPhone.trim() || undefined,
           company: studentCompany.trim() || 'SMVMCH',
           internshipRole: studentRole.trim() || 'Intern',
-        });
+          ...(resolvedBatch ? { batchName: resolvedBatch } : {}),
+        } as any);
         if (!authRes.success) {
-          setFeedback({ type: 'error', text: authRes.message || 'Student saved, but login credential update failed.' });
+          setFeedback({ type: 'error', text: authRes.message || 'Failed to create student login credentials.' });
           setIsSaving(false);
           return;
         }
+        await internshipRepository.saveStudent(updatedStudent, currentUser);
       }
 
       setFeedback({
         type: 'success',
         text: editingStudentId
-          ? `Student "${cleanName}" (${cleanReg}) updated.`
+          ? `Student "${cleanName}" (${cleanReg}) updated${studentPassword.length >= 8 ? ' with new password' : ''}.`
           : `Student "${cleanName}" (${cleanReg}) added with login credentials (${cleanEmail})${selectedMentor ? ` and assigned to ${selectedMentor.name}` : ''}.`,
       });
       resetStudentForm();
@@ -320,32 +421,32 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
   return (
     <div className="space-y-6">
       {/* Header & Sub-tab Switcher */}
-      <div className="bg-white rounded-xl border border-neutral-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-base font-bold text-neutral-900 flex items-center space-x-2">
-            <UserPlus className="w-4 h-4 text-[#3A4482]" />
+      <div className="bg-white rounded-xl border border-neutral-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-base font-bold text-neutral-900 flex items-start gap-2">
+            <UserPlus className="w-4 h-4 text-[#3A4482] shrink-0 mt-1" />
             <span>Manage Teachers (Mentors) &amp; Students ({defaultDept})</span>
           </h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-xs text-neutral-500 mt-1">
             Create, edit, or delete faculty mentors and student interns with their login credentials.
           </p>
         </div>
 
-        <div className="flex bg-neutral-100 p-1 rounded-xl text-xs font-semibold w-full sm:w-auto overflow-x-auto no-scrollbar whitespace-nowrap">
+        <div className="grid grid-cols-2 sm:inline-flex gap-1 bg-neutral-100 p-1 rounded-xl text-xs font-semibold w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => {
               setActiveSubTab('mentor');
               setFeedback(null);
             }}
-            className={`shrink-0 px-3.5 sm:px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
+            className={`min-w-0 w-full sm:w-auto px-2.5 sm:px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
               activeSubTab === 'mentor'
                 ? 'bg-white text-[#3A4482] shadow-2xs'
                 : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
-            <span>Teachers / Mentors ({departmentMentors.length})</span>
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Mentors ({departmentMentors.length})</span>
           </button>
           <button
             type="button"
@@ -353,14 +454,14 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
               setActiveSubTab('student');
               setFeedback(null);
             }}
-            className={`shrink-0 px-3.5 sm:px-4 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
+            className={`min-w-0 w-full sm:w-auto px-2.5 sm:px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
               activeSubTab === 'student'
                 ? 'bg-white text-[#3A4482] shadow-2xs'
                 : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Students ({departmentStudents.length})</span>
+            <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Students ({departmentStudents.length})</span>
           </button>
         </div>
       </div>
@@ -446,8 +547,8 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     type={showMentorPassword ? 'text' : 'password'}
                     value={mentorPassword}
                     onChange={e => setMentorPassword(e.target.value)}
-                    placeholder={editingMentorId ? 'Leave blank to keep existing' : 'Minimum 6 characters'}
-                    minLength={editingMentorId ? undefined : 6}
+                    placeholder={editingMentorId ? 'Leave blank to keep existing (min 8 chars)' : 'Minimum 8 characters'}
+                    minLength={editingMentorId ? undefined : 8}
                     className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                     required={!editingMentorId}
                   />
@@ -489,7 +590,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                   >
                     {departments.length === 0 ? (
-                      <option value={defaultDept}>No departments created (configure in Departments tab)</option>
+                      <option value="ALLIED">ALLIED — Department of Allied Sciences</option>
                     ) : (
                       departments.map(d => (
                         <option key={d.code} value={d.code}>
@@ -590,6 +691,44 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-neutral-700 mb-1">
+                    Batch <span className="text-neutral-900">*</span>
+                  </label>
+                  <select
+                    value={studentBatch}
+                    onChange={e => setStudentBatch(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
+                    required
+                  >
+                    <option value="">-- Select Batch --</option>
+                    {PRESET_BATCHES.map(b => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                    <option value="__CUSTOM__">Custom Batch...</option>
+                  </select>
+                </div>
+
+                {studentBatch === '__CUSTOM__' && (
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1">
+                      Custom Batch Name <span className="text-neutral-900">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={customBatchName}
+                      onChange={e => setCustomBatchName(e.target.value)}
+                      placeholder="e.g. 2026-2027 CRRI Batch 1"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
+                      required
+                    />
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="block font-semibold text-neutral-700 mb-1">
                   Student Full Name <span className="text-neutral-900">*</span>
@@ -629,8 +768,8 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                       type={showStudentPassword ? 'text' : 'password'}
                       value={studentPassword}
                       onChange={e => setStudentPassword(e.target.value)}
-                      placeholder={editingStudentId ? 'Leave blank to keep' : 'Min 6 chars'}
-                      minLength={editingStudentId ? undefined : 6}
+                      placeholder={editingStudentId ? 'Leave blank to keep (min 8 chars)' : 'Min 8 chars'}
+                      minLength={editingStudentId ? undefined : 8}
                       className="w-full pl-8 pr-8 py-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#3A4482]"
                       required={!editingStudentId}
                     />
@@ -672,7 +811,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
                   >
                     {departments.length === 0 ? (
-                      <option value={defaultDept}>No departments created (configure in Departments tab)</option>
+                      <option value="ALLIED">ALLIED — Department of Allied Sciences</option>
                     ) : (
                       departments.map(d => (
                         <option key={d.code} value={d.code}>
@@ -700,6 +839,43 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-neutral-700 mb-1">
+                  Internship Location *
+                </label>
+                <div className="relative">
+                  <MapPin className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-3 pointer-events-none" />
+                  <select
+                    value={studentLocationId}
+                    onChange={e => {
+                      const nextId = e.target.value;
+                      setStudentLocationId(nextId);
+                      const picked = availableLocations.find(l => l.id === nextId);
+                      if (picked) {
+                        setStudentCompany(
+                          picked.isPermanentInstitutional || picked.id === SMVMCH_PERMANENT_GEOFENCE_ID
+                            ? 'SMVMCH'
+                            : picked.companyName || picked.locationName
+                        );
+                      }
+                    }}
+                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-neutral-200 bg-white focus:outline-none focus:border-[#3A4482]"
+                    required
+                  >
+                    {availableLocations.map(loc => (
+                      <option key={loc.id} value={loc.id}>
+                        {loc.isPermanentInstitutional || loc.id === SMVMCH_PERMANENT_GEOFENCE_ID
+                          ? `${loc.locationName} (Permanent)`
+                          : `${loc.locationName}${loc.companyName && loc.companyName !== loc.locationName ? ` — ${loc.companyName}` : ''}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="text-[11px] text-neutral-500 mt-1">
+                  SMVMCH Hospital is the permanent default. You can assign or update this student to any added location.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -832,7 +1008,7 @@ export const HodPeopleManagementView: React.FC<HodPeopleManagementViewProps> = (
                           <span className="font-mono text-[11px] text-neutral-500">({s.studentId})</span>
                         </div>
                         <div className="text-neutral-500 truncate">
-                          {s.year || s.academicYear} • {s.company || 'SMVMCH'} • Mentor: {s.mentor || 'Unassigned'}
+                          {s.year || s.academicYear}{s.batchName ? ` • Batch: ${s.batchName}` : ''} • {s.company || 'SMVMCH'} • Mentor: {s.mentor || 'Unassigned'}
                         </div>
                       </div>
 

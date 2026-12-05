@@ -60,7 +60,9 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
   final _studentPasswordCtrl = TextEditingController();
   final _studentPhoneCtrl = TextEditingController();
   final _studentCompanyCtrl = TextEditingController(text: 'SMVMCH');
+  final _customBatchCtrl = TextEditingController();
   String _studentYear = '3rd Year';
+  String? _selectedBatch;
   String _studentDept = 'UNASSIGNED';
   String? _selectedMentorId;
   bool _obscureStudentPassword = true;
@@ -78,15 +80,86 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     } else {
       _loadDepartments();
     }
+    _loadLocations();
+  }
+
+  static const String _permanentSmvmchLocationId =
+      'c0000000-0000-0000-0000-000000000099';
+  String _selectedLocationId = _permanentSmvmchLocationId;
+  List<Map<String, dynamic>> _locations = [
+    {
+      'id': _permanentSmvmchLocationId,
+      'name': 'SMVMCH Hospital (Permanent)',
+      'company': 'SMVMCH',
+      'isPermanent': true,
+    },
+  ];
+
+  Future<void> _loadLocations() async {
+    try {
+      final client = NeonAuthService().client;
+      if (client == null) return;
+      final res = await client
+          .from('internship_locations')
+          .select('id, location_name, company_name, is_permanent_institutional')
+          .eq('is_active', true)
+          .limit(50);
+      final loaded = <Map<String, dynamic>>[];
+      bool hasPerm = false;
+      for (final row in (res as List<dynamic>)) {
+        final m = Map<String, dynamic>.from(row as Map);
+        final id = (m['id'] ?? '').toString();
+        if (id.isEmpty) continue;
+        final isPerm = m['is_permanent_institutional'] == true ||
+            id == _permanentSmvmchLocationId;
+        if (isPerm) hasPerm = true;
+        loaded.add({
+          'id': id,
+          'name': isPerm
+              ? '${m['location_name'] ?? 'SMVMCH Hospital'} (Permanent)'
+              : (m['location_name'] ?? m['company_name'] ?? 'Location')
+                  .toString(),
+          'company': (m['company_name'] ?? 'SMVMCH').toString(),
+          'isPermanent': isPerm,
+        });
+      }
+      if (!hasPerm) {
+        loaded.insert(0, {
+          'id': _permanentSmvmchLocationId,
+          'name': 'SMVMCH Hospital (Permanent)',
+          'company': 'SMVMCH',
+          'isPermanent': true,
+        });
+      }
+      if (mounted) {
+        setState(() {
+          _locations = loaded;
+          if (!_locations.any((l) => l['id'] == _selectedLocationId)) {
+            _selectedLocationId = _permanentSmvmchLocationId;
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('[HodAddPeopleScreen] Load locations note: $e');
+    }
   }
 
   Future<void> _loadDepartments() async {
     final loaded = await NeonDepartmentRepository.fetchDepartments();
-    if (!mounted || loaded.isEmpty) return;
+    final resolved = loaded.isNotEmpty
+        ? loaded
+        : const [
+            DepartmentInfo(
+              code: 'ALLIED',
+              name: 'Department of Allied Sciences',
+              shortName: 'ALLIED',
+            ),
+          ];
+    if (!mounted) return;
     setState(() {
-      _departments = loaded;
-      if (_mentorDept == 'UNASSIGNED') _mentorDept = loaded.first.code;
-      if (_studentDept == 'UNASSIGNED') _studentDept = loaded.first.code;
+      _departments = resolved;
+      if (_mentorDept == 'UNASSIGNED') _mentorDept = resolved.first.code;
+      if (_studentDept == 'UNASSIGNED') _studentDept = resolved.first.code;
     });
   }
 
@@ -105,6 +178,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     _studentPasswordCtrl.dispose();
     _studentPhoneCtrl.dispose();
     _studentCompanyCtrl.dispose();
+    _customBatchCtrl.dispose();
     super.dispose();
   }
 
@@ -150,9 +224,25 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
       _studentPasswordCtrl.clear();
       _studentPhoneCtrl.text = student['phone'] as String? ?? '';
       _studentYear = (student['year'] as String?) ?? '3rd Year';
+      final existingBatch = (student['batchName'] as String?) ?? '';
+      if (existingBatch.isEmpty) {
+        _selectedBatch = null;
+        _customBatchCtrl.clear();
+      } else if (AcademicConstants.studentBatches.contains(existingBatch)) {
+        _selectedBatch = existingBatch;
+        _customBatchCtrl.clear();
+      } else {
+        _selectedBatch = 'Custom';
+        _customBatchCtrl.text = existingBatch;
+      }
       _studentDept = (student['deptCode'] as String?) ??
           (_departments.isNotEmpty ? _departments.first.code : 'UNASSIGNED');
       _selectedMentorId = student['mentorId'] as String?;
+      final locId = (student['locationId'] as String?) ?? '';
+      _selectedLocationId =
+          locId.isNotEmpty && _locations.any((l) => l['id'] == locId)
+              ? locId
+              : _permanentSmvmchLocationId;
       _studentCompanyCtrl.text = student['company'] as String? ?? 'SMVMCH';
     });
   }
@@ -206,11 +296,13 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
       if (client != null) {
         await client.from('mentors').upsert({
           'mentor_id': mentorId,
+          'institution_id': 'a0000000-0000-0000-0000-000000000001',
           'name': name,
           'email': email,
           'department_code': _mentorDept,
           'designation': designation,
-          'capacity': capacity,
+          'max_capacity': capacity,
+          'status': 'active',
         }, onConflict: 'mentor_id');
       }
       await authService.provisionAccount(
@@ -269,6 +361,9 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
           orElse: () => null,
         );
     final mentorName = assignedMentor?['name'] as String? ?? 'Unassigned';
+    final resolvedBatch = _selectedBatch == 'Custom'
+        ? _customBatchCtrl.text.trim()
+        : (_selectedBatch ?? '').trim();
 
     final studentRecord = <String, dynamic>{
       'id': 'st_${regNo.toLowerCase()}',
@@ -277,9 +372,11 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
       'email': email,
       'phone': phone,
       'year': _studentYear,
+      'batchName': resolvedBatch,
       'deptCode': _studentDept,
       'mentorId': _selectedMentorId ?? '',
       'mentor': mentorName,
+      'locationId': _selectedLocationId,
       'company': company,
       'progress': 0.0,
       'status': InternshipStatus.onTrack,
@@ -291,19 +388,24 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
       final client = authService.client;
       if (client != null) {
         await client.from('students').upsert({
+          'institution_id': 'a0000000-0000-0000-0000-000000000001',
           'student_id': regNo,
-          'student_name': name,
+          'register_number': regNo,
+          'name': name,
           'email': email,
+          if (phone.isNotEmpty) 'phone': phone,
           'department_code': _studentDept,
           'academic_year': _studentYear,
+          if (resolvedBatch.isNotEmpty) 'batch_name': resolvedBatch,
+          if (resolvedBatch.isNotEmpty)
+            'batch_year': resolvedBatch.length > 20
+                ? resolvedBatch.substring(0, 20)
+                : resolvedBatch,
           'company': company,
-          'role': 'Intern',
-          'mentor_id': _selectedMentorId ?? '',
-          'mentor_name': mentorName,
-          'status': 'onTrack',
-          'progress': 0,
-          'hours': 0,
-          'work': 'Added by HOD.',
+          'mentor_id': _selectedMentorId,
+          'location_id': _selectedLocationId,
+          'status': 'active',
+          'account_status': 'active',
         }, onConflict: 'student_id');
       }
       await authService.provisionAccount(
@@ -313,6 +415,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
         fullName: name,
         departmentCode: _studentDept,
         studentId: regNo,
+        mentorId: _selectedMentorId,
         phone: phone,
       );
     } catch (e) {
@@ -333,6 +436,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
     _studentEmailCtrl.clear();
     _studentPasswordCtrl.clear();
     _studentPhoneCtrl.clear();
+    _customBatchCtrl.clear();
+    setState(() => _selectedBatch = null);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -425,7 +530,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                     obscureText: _obscureMentorPassword,
                     decoration: InputDecoration(
                       labelText: 'Login Password *',
-                      hintText: 'Minimum 6 characters',
+                      hintText: 'Minimum 8 characters',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -442,8 +547,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                           (v == null || v.isEmpty)) {
                         return null;
                       }
-                      return (v == null || v.length < 6)
-                          ? 'Password must be at least 6 characters'
+                      return (v == null || v.length < 8)
+                          ? 'Password must be at least 8 characters'
                           : null;
                     },
                   ),
@@ -615,7 +720,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                     obscureText: _obscureStudentPassword,
                     decoration: InputDecoration(
                       labelText: 'Login Password *',
-                      hintText: 'Minimum 6 characters',
+                      hintText: 'Minimum 8 characters',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -632,8 +737,8 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                           (v == null || v.isEmpty)) {
                         return null;
                       }
-                      return (v == null || v.length < 6)
-                          ? 'Password must be at least 6 characters'
+                      return (v == null || v.length < 8)
+                          ? 'Password must be at least 8 characters'
                           : null;
                     },
                   ),
@@ -683,6 +788,42 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                     ],
                   ),
                   const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    value: _selectedBatch,
+                    decoration: const InputDecoration(
+                      labelText: 'Batch *',
+                      prefixIcon: Icon(Icons.layers_outlined),
+                    ),
+                    items: [
+                      ...AcademicConstants.studentBatches.map(
+                        (b) => DropdownMenuItem(value: b, child: Text(b)),
+                      ),
+                      const DropdownMenuItem(
+                        value: 'Custom',
+                        child: Text('Custom Batch...'),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => _selectedBatch = v),
+                    validator: (v) => (v == null || v.isEmpty)
+                        ? 'Please select a batch'
+                        : null,
+                  ),
+                  if (_selectedBatch == 'Custom') ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _customBatchCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Custom Batch Name *',
+                        hintText: 'e.g. 2026-2027 CRRI Batch 1',
+                        prefixIcon: Icon(Icons.edit_note_outlined),
+                      ),
+                      validator: (v) => (_selectedBatch == 'Custom' &&
+                              (v == null || v.trim().isEmpty))
+                          ? 'Enter batch name'
+                          : null,
+                    ),
+                  ],
+                  const SizedBox(height: 14),
                   DropdownButtonFormField<String?>(
                     value: _selectedMentorId,
                     decoration: const InputDecoration(
@@ -702,6 +843,47 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                       ),
                     ],
                     onChanged: (v) => setState(() => _selectedMentorId = v),
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    initialValue:
+                        _locations.any((l) => l['id'] == _selectedLocationId)
+                            ? _selectedLocationId
+                            : _permanentSmvmchLocationId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Internship Location *',
+                      helperText:
+                          'SMVMCH Hospital is permanent default; update to any added location',
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                    ),
+                    items: _locations
+                        .map(
+                          (loc) => DropdownMenuItem<String>(
+                            value: loc['id'] as String,
+                            child: Text(
+                              loc['name'] as String,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setState(() {
+                        _selectedLocationId = v;
+                        final picked = _locations.firstWhere(
+                          (l) => l['id'] == v,
+                          orElse: () => const {},
+                        );
+                        if (picked.isNotEmpty) {
+                          _studentCompanyCtrl.text =
+                              picked['isPermanent'] == true
+                                  ? 'SMVMCH'
+                                  : (picked['company'] as String? ?? 'SMVMCH');
+                        }
+                      });
+                    },
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -741,7 +923,7 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
                     child: ListTile(
                       title: Text('${s['name']} (${s['studentId']})'),
                       subtitle: Text(
-                          '${s['deptCode']} • ${s['year']} • Mentor: ${s['mentor']}'),
+                          '${s['deptCode']} • ${s['year']}${((s['batchName'] as String?) ?? '').isNotEmpty ? ' • Batch: ${s['batchName']}' : ''} • Mentor: ${s['mentor']}'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

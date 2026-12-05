@@ -34,15 +34,18 @@ enum VerificationResultState {
 
   static VerificationResultState fromDbString(String? val) {
     switch (val?.toUpperCase()) {
+      case 'PASS':
       case 'WITHIN_GEOFENCE':
       case 'VERIFIED':
         return VerificationResultState.withinGeofence;
+      case 'OUTSIDE':
       case 'OUTSIDE_GEOFENCE':
       case 'OUT_OF_BOUNDS':
         return VerificationResultState.outsideGeofence;
       case 'LOCATION_UNAVAILABLE':
       case 'TIMEOUT':
         return VerificationResultState.locationUnavailable;
+      case 'GPS_UNAVAILABLE':
       case 'GPS_DISABLED':
         return VerificationResultState.gpsDisabled;
       case 'PERMISSION_DENIED':

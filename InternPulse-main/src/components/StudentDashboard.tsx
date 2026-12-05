@@ -15,7 +15,8 @@ import {
   Download,
   Briefcase,
   Compass,
-  ArrowRight
+  ArrowRight,
+  Megaphone
 } from 'lucide-react';
 import { StudentRecord } from '../data/initialData';
 import { AuthUser } from '../core/auth/authUser';
@@ -25,6 +26,8 @@ import { studentPermissionStatusService, PermissionState } from '../core/privacy
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
 import { FiveCheckVerificationCard } from './attendance/FiveCheckVerificationCard';
 import { ProfileSettingsView } from './profile/ProfileSettingsView';
+import { NoticeBoardView } from './notices/NoticeBoardView';
+import { NoticeNotificationPopup } from './notices/NoticeNotificationPopup';
 
 interface StudentDashboardProps {
   currentUser: AuthUser;
@@ -48,7 +51,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onSubmitDailyLog,
   isSubmitting,
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'log' | 'profile'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'log' | 'notices' | 'profile'>('overview');
   const [work, setWork] = useState('');
   const [hours, setHours] = useState('8');
   const [status, setStatus] = useState<StudentRecord['status']>('onTrack');
@@ -59,17 +62,36 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    let permStatusObj: PermissionStatus | null = null;
+
     const checkPermissions = async () => {
       let locPerm: PermissionState = 'prompt';
       let notifPerm: PermissionState = 'prompt';
+      let gpsOk = false;
 
       try {
         if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
           const geoStatus = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
+          permStatusObj = geoStatus;
           locPerm = geoStatus.state as PermissionState;
         }
       } catch {
         // Ignore unsupported permissions query
+      }
+
+      if (locPerm === 'granted' && typeof navigator !== 'undefined' && navigator.geolocation) {
+        gpsOk = await new Promise<boolean>((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            () => resolve(true),
+            (err) => {
+              if (err.code === err.PERMISSION_DENIED) {
+                locPerm = 'denied';
+              }
+              resolve(false);
+            },
+            { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+          );
+        });
       }
 
       try {
@@ -91,7 +113,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         studentName: studentData.studentName,
         departmentCode: studentData.departmentCode || studentData.dept || 'UNASSIGNED',
         locationPermission: locPerm,
-        gpsEnabled: locPerm !== 'denied',
+        gpsEnabled: gpsOk,
         backgroundLocation: locPerm,
         notificationsPermission: notifPerm,
         updatedAt: new Date().toISOString(),
@@ -100,9 +122,29 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       setMissingPermissions(studentPermissionStatusService.getMissingPermissionsList(report));
     };
 
-    checkPermissions();
+    void checkPermissions().then(() => {
+      if (permStatusObj && !cancelled) {
+        permStatusObj.onchange = () => void checkPermissions();
+      }
+    });
+
+    const onVisibility = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        void checkPermissions();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    const interval = setInterval(() => void checkPermissions(), 60000);
+
     return () => {
       cancelled = true;
+      clearInterval(interval);
+      if (permStatusObj) permStatusObj.onchange = null;
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
     };
   }, [studentData.studentId, studentData.studentName, studentData.departmentCode, studentData.dept]);
 
@@ -127,13 +169,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   return (
     <div className="space-y-6">
+      <NoticeNotificationPopup
+        currentUser={currentUser}
+        onOpenNoticeBoard={() => setActiveTab('notices')}
+      />
       {/* Missing Permission Warning for Student */}
       {missingPermissions.length > 0 && (
         <div className="p-3.5 rounded-xl bg-neutral-50 border border-[#DBA328] text-xs flex items-center justify-between gap-3">
           <div className="flex items-center space-x-2 text-neutral-900">
             <AlertTriangle className="w-4 h-4 text-[#DBA328] shrink-0" />
             <span>
-              Missing required permissions: <strong>{missingPermissions.join(', ')}</strong>. Please enable them so your 5 daily random attendance checks can run. This status is visible to your Mentor and HOD.
+              Missing required permissions: <strong>{missingPermissions.join(', ')}</strong>. Please enable them so your 3 daily random attendance checks can run. This status is visible to your Mentor and HOD.
             </span>
           </div>
         </div>
@@ -141,10 +187,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
       {/* Top Header & Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-neutral-200 gap-3">
-        <div className="flex items-center space-x-1.5 bg-neutral-100 p-1 rounded-xl w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar whitespace-nowrap">
+        <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-neutral-100 p-1 rounded-xl w-full sm:w-fit max-w-full">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`shrink-0 px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`w-full sm:w-auto min-w-0 px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold truncate text-center transition-all ${
               activeTab === 'overview'
                 ? 'bg-white text-neutral-900 shadow-xs'
                 : 'text-neutral-600 hover:text-neutral-900'
@@ -154,25 +200,36 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('log')}
-            className={`shrink-0 px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 ${
+            className={`w-full sm:w-auto min-w-0 px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1 ${
               activeTab === 'log'
                 ? 'bg-white text-neutral-900 shadow-xs'
                 : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
-            <Plus className="w-3.5 h-3.5 text-neutral-900" />
-            <span>Submit Log</span>
+            <Plus className="w-3.5 h-3.5 text-neutral-900 shrink-0" />
+            <span className="truncate">Submit Log</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('notices')}
+            className={`w-full sm:w-auto min-w-0 px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1 ${
+              activeTab === 'notices'
+                ? 'bg-white text-neutral-900 shadow-xs'
+                : 'text-neutral-600 hover:text-neutral-900'
+            }`}
+          >
+            <Megaphone className="w-3.5 h-3.5 text-neutral-900 shrink-0" />
+            <span className="truncate">Notice Board</span>
           </button>
           <button
             onClick={() => setActiveTab('profile')}
-            className={`shrink-0 px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 ${
+            className={`w-full sm:w-auto min-w-0 px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1 ${
               activeTab === 'profile'
                 ? 'bg-white text-neutral-900 shadow-xs'
                 : 'text-neutral-600 hover:text-neutral-900'
             }`}
           >
-            <Users className="w-3.5 h-3.5 text-neutral-900" />
-            <span>Profile &amp; Settings</span>
+            <Users className="w-3.5 h-3.5 text-neutral-900 shrink-0" />
+            <span className="truncate">Profile</span>
           </button>
         </div>
 
@@ -204,6 +261,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       )}
 
       {/* VIEW 1: OVERVIEW */}
+      {activeTab === 'notices' && (
+        <NoticeBoardView currentUser={currentUser} />
+      )}
+
       {activeTab === 'profile' && (
         <ProfileSettingsView currentUser={currentUser} />
       )}

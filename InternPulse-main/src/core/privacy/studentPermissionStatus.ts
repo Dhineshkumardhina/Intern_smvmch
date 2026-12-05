@@ -1,4 +1,5 @@
 import { StudentRecord } from '../../data/initialData';
+import { getNeonClient, isNeonConfigured } from '../../lib/neonClient';
 
 export type PermissionState = 'granted' | 'denied' | 'prompt';
 
@@ -59,13 +60,73 @@ class StudentPermissionStatusService {
     this.listeners.forEach(fn => fn());
   }
 
-  public reportStudentPermissions(report: StudentPermissionReport): void {
-    this.reports.set(report.studentId.toUpperCase(), {
+  public reportStudentPermissions(
+    report: StudentPermissionReport,
+    options: { syncRemote?: boolean } = { syncRemote: true }
+  ): void {
+    const normalized: StudentPermissionReport = {
       ...report,
       updatedAt: report.updatedAt || new Date().toISOString(),
-    });
+    };
+    this.reports.set(report.studentId.toUpperCase(), normalized);
     this.saveToStorage();
     this.notify();
+
+    if (options.syncRemote !== false && isNeonConfigured) {
+      const client = getNeonClient();
+      if (client) {
+        void Promise.resolve(
+          client.rpc('report_student_connection_status', {
+            p_location_granted: normalized.locationPermission === 'granted',
+            p_gps_enabled: Boolean(normalized.gpsEnabled),
+            p_notifications_granted: normalized.notificationsPermission === 'granted',
+          })
+        ).catch(() => {
+          // Non-fatal in offline/local preview sessions
+        });
+      }
+    }
+  }
+
+  public hydrateFromProfiles(profiles: any[]): void {
+    if (!Array.isArray(profiles) || profiles.length === 0) return;
+    let changed = false;
+    for (const p of profiles) {
+      const sid = (p?.student_id || p?.register_number || p?.id || '').toString().trim();
+      if (!sid) continue;
+      if (
+        p.location_permission_granted === undefined &&
+        p.gps_enabled === undefined &&
+        !p.permissions_updated_at
+      ) {
+        continue;
+      }
+      const locGranted = Boolean(p.location_permission_granted);
+      const gpsOn = Boolean(p.gps_enabled);
+      const notifGranted = Boolean(p.notifications_permission_granted);
+      this.reports.set(sid.toUpperCase(), {
+        studentId: sid,
+        studentName: (p.full_name || p.name || 'Student').toString(),
+        departmentCode: (p.department_code || 'ALLIED').toString().toUpperCase(),
+        locationPermission: locGranted ? 'granted' : 'denied',
+        gpsEnabled: gpsOn,
+        backgroundLocation: locGranted ? 'granted' : 'denied',
+        notificationsPermission: notifGranted ? 'granted' : 'prompt',
+        updatedAt: (p.permissions_updated_at || p.updated_at || new Date().toISOString()).toString(),
+      });
+      changed = true;
+    }
+    if (changed) {
+      this.saveToStorage();
+      this.notify();
+    }
+  }
+
+  public isStudentConnected(studentId: string): boolean {
+    if (!studentId) return false;
+    const report = this.reports.get(studentId.trim().toUpperCase());
+    if (!report) return false;
+    return report.locationPermission === 'granted' && Boolean(report.gpsEnabled);
   }
 
   public getReport(studentId: string): StudentPermissionReport | undefined {

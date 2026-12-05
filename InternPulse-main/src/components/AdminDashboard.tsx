@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   ShieldCheck, 
   Users, 
@@ -7,14 +7,18 @@ import {
   Download, 
   Search, 
   CheckCircle2, 
-  Upload
+  Upload,
+  MapPin
 } from 'lucide-react';
 import { StudentRecord } from '../data/initialData';
 import { AuthUser } from '../core/auth/authUser';
 import { internshipRepository } from '../core/repository/internshipRepository';
+import { locationRepository, LocationRecord, SMVMCH_PERMANENT_GEOFENCE_ID } from '../core/repository/locationRepository';
+import { studentPermissionStatusService } from '../core/privacy/studentPermissionStatus';
 import { StudentBulkImportModal } from './onboarding/StudentBulkImportModal';
 import { InstitutionalReportExportModal } from './analytics/InstitutionalReportExportModal';
 import { CsvSecurity } from '../core/utils/csvSecurity';
+import { ProfileSettingsView } from './profile/ProfileSettingsView';
 
 interface AdminDashboardProps {
   currentUser: AuthUser;
@@ -27,7 +31,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   students,
   onUpdateStudents,
 }) => {
-  const [adminTab, setAdminTab] = useState<'overview' | 'students' | 'mentors' | 'departments' | 'companies' | 'reports'>('overview');
+  const [adminTab, setAdminTab] = useState<'overview' | 'students' | 'mentors' | 'companies' | 'reports' | 'profile'>('overview');
   const [filterDept, setFilterDept] = useState('All');
   const [filterYear, setFilterYear] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,6 +40,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [selectedStudentForMentor, setSelectedStudentForMentor] = useState<StudentRecord | null>(null);
   const [newMentorName, setNewMentorName] = useState('');
   const [assignmentSuccess, setAssignmentSuccess] = useState(false);
+
+  // Update Student Geolocation Modal State
+  const [availableLocations, setAvailableLocations] = useState<LocationRecord[]>(() =>
+    locationRepository.getLocations().filter((l) => l.status === 'active' || l.isPermanentInstitutional)
+  );
+  const [selectedStudentForLocation, setSelectedStudentForLocation] = useState<StudentRecord | null>(null);
+  const [selectedLocationId, setSelectedLocationId] = useState<string>(SMVMCH_PERMANENT_GEOFENCE_ID);
+  const [isSavingLocation, setIsSavingLocation] = useState(false);
+  const [locationUpdateFeedback, setLocationUpdateFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    const refreshLocations = () => {
+      setAvailableLocations(
+        locationRepository.getLocations().filter((l) => l.status === 'active' || l.isPermanentInstitutional)
+      );
+    };
+    const unsub = locationRepository.subscribe(refreshLocations);
+    void locationRepository.syncFromBackend().then(refreshLocations);
+    return unsub;
+  }, []);
+
+  const resolveLocationForStudent = (student: StudentRecord): LocationRecord | undefined => {
+    const rawId = student.internshipLocationId;
+    const normalizedId =
+      !rawId || rawId === 'c0000000-0000-0000-0000-000000000099'
+        ? SMVMCH_PERMANENT_GEOFENCE_ID
+        : rawId;
+    return (
+      availableLocations.find(
+        (loc) =>
+          loc.id === normalizedId ||
+          (normalizedId === SMVMCH_PERMANENT_GEOFENCE_ID && loc.isPermanentInstitutional)
+      ) || availableLocations.find((loc) => loc.isPermanentInstitutional)
+    );
+  };
 
   // Derive active mentors and companies
   const dynamicMentors = useMemo(() => {
@@ -88,17 +127,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return internshipRepository.getMultiDepartmentInternshipStats(currentUser);
   }, [currentUser, students]);
 
-  const handleAssignMentor = (e: React.FormEvent) => {
+  const handleAssignMentor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudentForMentor || !newMentorName.trim()) return;
 
-    const updated = students.map((s) => {
-      if (s.id === selectedStudentForMentor.id) {
-        return { ...s, mentor: newMentorName.trim() };
-      }
-      return s;
-    });
+    const updatedStudent: StudentRecord = {
+      ...selectedStudentForMentor,
+      mentor: newMentorName.trim(),
+    };
 
+    try {
+      await internshipRepository.saveStudent(updatedStudent, currentUser);
+    } catch (err) {
+      console.error('Failed to persist mentor reassignment:', err);
+    }
+
+    const updated = students.map((s) => (s.id === selectedStudentForMentor.id ? updatedStudent : s));
     onUpdateStudents(updated);
     setAssignmentSuccess(true);
     setTimeout(() => {
@@ -106,6 +150,59 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setSelectedStudentForMentor(null);
       setNewMentorName('');
     }, 1200);
+  };
+
+  const handleOpenLocationModal = (student: StudentRecord) => {
+    setLocationUpdateFeedback(null);
+    setSelectedStudentForLocation(student);
+    const normalizedId =
+      !student.internshipLocationId || student.internshipLocationId === 'c0000000-0000-0000-0000-000000000099'
+        ? SMVMCH_PERMANENT_GEOFENCE_ID
+        : student.internshipLocationId;
+    setSelectedLocationId(normalizedId);
+  };
+
+  const handleSaveStudentLocation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedStudentForLocation || !selectedLocationId) return;
+
+    setIsSavingLocation(true);
+    setLocationUpdateFeedback(null);
+    try {
+      const chosenLoc = availableLocations.find(
+        (loc) =>
+          loc.id === selectedLocationId ||
+          (selectedLocationId === SMVMCH_PERMANENT_GEOFENCE_ID && loc.isPermanentInstitutional)
+      );
+      const updatedStudent: StudentRecord = {
+        ...selectedStudentForLocation,
+        internshipLocationId: selectedLocationId,
+        company: chosenLoc?.locationName || selectedStudentForLocation.company || 'SMVMCH',
+      };
+
+      await internshipRepository.saveStudent(updatedStudent, currentUser);
+      const updated = students.map((s) =>
+        s.id === selectedStudentForLocation.id || s.studentId === selectedStudentForLocation.studentId
+          ? updatedStudent
+          : s
+      );
+      onUpdateStudents(updated);
+      setLocationUpdateFeedback({
+        type: 'success',
+        text: `Geolocation updated to ${chosenLoc?.locationName || 'selected location'}.`,
+      });
+      setTimeout(() => {
+        setSelectedStudentForLocation(null);
+        setLocationUpdateFeedback(null);
+      }, 1000);
+    } catch (err: any) {
+      setLocationUpdateFeedback({
+        type: 'error',
+        text: err?.message || 'Failed to update student geolocation. Please try again.',
+      });
+    } finally {
+      setIsSavingLocation(false);
+    }
   };
 
   const handleExportCsv = () => {
@@ -157,19 +254,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Tab Controls */}
-        <div className="flex items-center space-x-1 bg-neutral-100 p-1 rounded-xl overflow-x-auto text-xs">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 bg-neutral-100 p-1 rounded-xl text-xs w-full sm:w-auto">
           {[
             { key: 'overview', label: 'Overview' },
             { key: 'students', label: `Students (${students.length})` },
             { key: 'mentors', label: `Mentors (${dynamicMentors.length})` },
-            { key: 'departments', label: `Departments (${multiDeptStats.length})` },
             { key: 'companies', label: `Companies (${dynamicCompanies.length})` },
             { key: 'reports', label: 'Reports' },
+            { key: 'profile', label: 'Profile' },
           ].map((tab) => (
             <button
               key={tab.key}
               onClick={() => setAdminTab(tab.key as any)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+              className={`w-full sm:w-auto px-3 py-1.5 rounded-lg text-xs font-medium truncate text-center transition-all ${
                 adminTab === tab.key
                   ? 'bg-white text-neutral-900 shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900'
@@ -189,7 +286,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="bg-white p-4 rounded-xl border border-neutral-200/80 shadow-2xs">
               <div className="text-xs font-medium text-neutral-500">Total Students</div>
               <div className="text-2xl font-semibold text-neutral-900 mt-1">{students.length}</div>
-              <div className="text-[11px] text-neutral-400 mt-0.5">{multiDeptStats.length} Departments</div>
+              <div className="text-[11px] text-neutral-400 mt-0.5">Department of Allied Sciences</div>
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-neutral-200/80 shadow-2xs">
@@ -234,15 +331,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-neutral-200/80 shadow-xs">
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-neutral-100">
                 <h3 className="font-semibold text-xs uppercase tracking-wider text-neutral-500">
-                  Department Progress Matrix
+                  Department of Allied Sciences
                 </h3>
                 <span className="text-xs text-neutral-900 font-medium">
-                  {multiDeptStats.length} Registered SMVMCH Departments
+                  ALLIED
                 </span>
               </div>
               {multiDeptStats.length === 0 ? (
                 <div className="py-10 text-center text-xs text-neutral-500 border border-dashed border-neutral-200 rounded-xl">
-                  No SMVMCH departments configured yet. Create departments from the HOD Console to track departmental metrics.
+                  Department of Allied Sciences (ALLIED) — Onboard mentors and interns to track internship metrics.
                 </div>
               ) : (
               <div className="space-y-2.5">
@@ -349,8 +446,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {adminTab === 'students' && (
         <div className="space-y-4">
           <div className="bg-white p-4 rounded-2xl border border-neutral-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center space-x-2 flex-1">
-              <div className="relative flex-1 max-w-xs">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <div className="relative flex-1 min-w-[180px] sm:max-w-xs">
                 <Search className="w-4 h-4 text-[#757684] absolute left-3 top-2.5" />
                 <input
                   type="text"
@@ -407,14 +504,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           <div className="bg-white rounded-2xl border border-neutral-200/80 shadow-xs overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[720px] text-left text-xs">
               <thead className="bg-neutral-50 text-neutral-500 border-b border-neutral-200">
                 <tr>
                   <th className="p-3.5 font-medium">Student ID</th>
                   <th className="p-3.5 font-medium">Student Name</th>
                   <th className="p-3.5 font-medium">Dept & Year</th>
                   <th className="p-3.5 font-medium">Faculty Mentor</th>
-                  <th className="p-3.5 font-medium">Host Company</th>
+                  <th className="p-3.5 font-medium">Assigned Geolocation</th>
                   <th className="p-3.5 font-medium">Progress</th>
                   <th className="p-3.5 font-medium">Status</th>
                   <th className="p-3.5 font-medium text-right">Actions</th>
@@ -434,7 +531,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <td className="p-3.5 font-medium text-neutral-900">{st.studentName}</td>
                       <td className="p-3.5 text-neutral-500">{st.dept} • {st.year}</td>
                       <td className="p-3.5 text-neutral-700">{st.mentor}</td>
-                      <td className="p-3.5 text-neutral-500">{st.company}</td>
+                      <td className="p-3.5 text-neutral-600">
+                        {(() => {
+                          const assignedLoc = resolveLocationForStudent(st);
+                          return (
+                            <div className="flex flex-col">
+                              <span className="font-medium text-neutral-800">
+                                {assignedLoc?.locationName || st.company || 'SMVMCH Hospital'}
+                              </span>
+                              <span className="text-[11px] text-neutral-400">
+                                {assignedLoc?.isPermanentInstitutional ? 'Permanent • ' : ''}
+                                {assignedLoc?.geofenceRadiusMeters ?? 150}m radius
+                              </span>
+                            </div>
+                          );
+                        })()}
+                      </td>
                       <td className="p-3.5">
                         <div className="flex items-center space-x-2">
                           <span className="font-medium text-neutral-700">{st.progress}%</span>
@@ -447,24 +559,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
                       </td>
                       <td className="p-3.5">
-                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
-                          st.status === 'blocked' 
-                            ? 'bg-neutral-50 text-neutral-800 border border-neutral-200' 
-                            : 'bg-neutral-50 text-neutral-800 border border-neutral-200'
-                        }`}>
-                          {st.status === 'onTrack' ? 'On Track' : st.status}
-                        </span>
+                        {studentPermissionStatusService.isStudentConnected(st.studentId) ? (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            Connected
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-100 text-neutral-600 border border-neutral-300">
+                            Offline
+                          </span>
+                        )}
                       </td>
-                      <td className="p-3.5 text-right">
-                        <button
-                          onClick={() => {
-                            setSelectedStudentForMentor(st);
-                            setNewMentorName(st.mentor);
-                          }}
-                          className="text-xs font-medium text-neutral-900 hover:text-neutral-800 px-2.5 py-1 rounded-lg bg-neutral-50/70 hover:bg-neutral-100/70 transition-colors"
-                        >
-                          Re-assign Guide
-                        </button>
+                      <td className="p-3.5 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleOpenLocationModal(st)}
+                            className="min-h-[34px] text-xs font-medium text-[#3A4482] hover:text-[#2a3264] px-2.5 py-1 rounded-lg bg-[#3A4482]/5 hover:bg-[#3A4482]/10 transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                          >
+                            <MapPin className="w-3 h-3" />
+                            <span>Update Location</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSelectedStudentForMentor(st);
+                              setNewMentorName(st.mentor);
+                            }}
+                            className="min-h-[34px] text-xs font-medium text-neutral-900 hover:text-neutral-800 px-2.5 py-1 rounded-lg bg-neutral-50/70 hover:bg-neutral-100/70 transition-colors whitespace-nowrap"
+                          >
+                            Re-assign Guide
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -506,85 +629,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               ))}
             </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 4: DEPARTMENTS */}
-      {adminTab === 'departments' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-sm text-neutral-900">Department Governance & Overview</h3>
-            <span className="text-xs text-neutral-600 bg-neutral-100 px-3 py-1 rounded-lg">
-              {multiDeptStats.length} Registered Departments
-            </span>
-          </div>
-
-          {multiDeptStats.length === 0 ? (
-            <div className="bg-white p-10 rounded-2xl border border-neutral-200/80 text-center space-y-2">
-              <Building2 className="w-8 h-8 text-neutral-400 mx-auto" />
-              <div className="text-sm font-semibold text-neutral-800">No Departments Configured Yet</div>
-              <p className="text-xs text-neutral-500">
-                The HOD can dynamically create and configure SMVMCH clinical departments from the Departments tab.
-              </p>
-            </div>
-          ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {multiDeptStats.map((dept) => {
-              return (
-                <div key={dept.code} className="bg-white p-5 rounded-2xl border border-neutral-200/80 shadow-xs space-y-3">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-bold text-base text-neutral-900">{dept.code}</span>
-                        <span className={`text-[10px] font-medium uppercase px-2 py-0.5 rounded-full border ${
-                          dept.status === 'active' 
-                            ? 'bg-neutral-50 text-neutral-800 border-neutral-200' 
-                            : 'bg-neutral-100 text-neutral-700 border-neutral-300'
-                        }`}>
-                          {dept.status}
-                        </span>
-                        {dept.isPilotAuthorized && (
-                          <span className="text-[10px] font-medium uppercase px-2 py-0.5 rounded-full bg-neutral-50 text-neutral-800 border border-neutral-200">
-                            Pilot
-                          </span>
-                        )}
-                      </div>
-                      <h4 className="font-medium text-xs text-neutral-600 mt-0.5">{dept.name}</h4>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-neutral-100 text-neutral-800 font-semibold text-xs">
-                      {dept.totalStudents} Interns
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-neutral-100 text-xs">
-                    <div className="p-2 bg-neutral-50 rounded-lg border border-neutral-200/60">
-                      <span className="text-[10px] text-neutral-500 block">Active Placements:</span>
-                      <strong className="text-neutral-800">{dept.activeInternships}</strong>
-                    </div>
-                    <div className="p-2 bg-neutral-50 rounded-lg border border-neutral-200/60">
-                      <span className="text-[10px] text-neutral-500 block">Completed:</span>
-                      <strong className="text-neutral-800">{dept.completedInternships}</strong>
-                    </div>
-                    <div className="p-2 bg-neutral-50 rounded-lg border border-neutral-200/60">
-                      <span className="text-[10px] text-neutral-500 block">At Risk / Blocked:</span>
-                      <strong className="text-neutral-800">{dept.atRiskInternships}</strong>
-                    </div>
-                    <div className="p-2 bg-neutral-50 rounded-lg border border-neutral-200/60">
-                      <span className="text-[10px] text-neutral-500 block">Active Batches:</span>
-                      <strong className="text-neutral-800">{dept.activeBatches}</strong>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs pt-2 border-t border-neutral-100 text-neutral-500">
-                    <span>Mentors: <strong className="text-neutral-800">{dept.activeMentors}</strong></span>
-                    <span>Locations: <strong className="text-neutral-800">{dept.approvedLocations}</strong></span>
-                    <span>Attendance: <strong className="text-neutral-800">{dept.attendanceRate}%</strong></span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
           )}
         </div>
       )}
@@ -723,6 +767,91 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <span className="text-[11px] text-neutral-800">Verification Windows</span>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {adminTab === 'profile' && (
+        <ProfileSettingsView currentUser={currentUser} />
+      )}
+
+      {/* UPDATE STUDENT GEOLOCATION MODAL */}
+      {selectedStudentForLocation && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-neutral-900/50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[88dvh] overflow-y-auto p-5 sm:p-6 shadow-md border border-neutral-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-2 mb-1">
+              <MapPin className="w-4 h-4 text-[#3A4482]" />
+              <h3 className="font-semibold text-base text-neutral-900">Update Student Geolocation</h3>
+            </div>
+            <p className="text-xs text-neutral-500 mb-4">
+              Choose the active internship geofence for <strong>{selectedStudentForLocation.studentName}</strong> ({selectedStudentForLocation.studentId}). SMVMCH Hospital remains permanently available as the default campus geofence.
+            </p>
+
+            {locationUpdateFeedback && (
+              <div
+                className={`mb-4 p-3 text-xs rounded-xl flex items-center space-x-2 border ${
+                  locationUpdateFeedback.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-rose-50 border-rose-200 text-rose-800'
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{locationUpdateFeedback.text}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveStudentLocation} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-medium text-neutral-700 mb-1.5">
+                  Assigned Internship Location
+                </label>
+                <select
+                  value={selectedLocationId}
+                  onChange={(e) => setSelectedLocationId(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-neutral-200 text-xs bg-white text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                  required
+                >
+                  {availableLocations.map((loc) => (
+                    <option key={loc.id} value={loc.id}>
+                      {loc.locationName}
+                      {loc.isPermanentInstitutional ? ' (Permanent)' : ''} — {loc.geofenceRadiusMeters}m
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {(() => {
+                const previewLoc = availableLocations.find((l) => l.id === selectedLocationId);
+                if (!previewLoc) return null;
+                return (
+                  <div className="p-3 rounded-xl bg-neutral-50 border border-neutral-200/80 text-[11px] text-neutral-600 space-y-1">
+                    <div className="font-semibold text-neutral-800">{previewLoc.locationName}</div>
+                    <div>
+                      Coordinates: <span className="font-mono">{previewLoc.latitude.toFixed(6)}, {previewLoc.longitude.toFixed(6)}</span>
+                    </div>
+                    <div>Geofence Radius: {previewLoc.geofenceRadiusMeters} meters</div>
+                  </div>
+                );
+              })()}
+
+              <div className="flex justify-end space-x-2 pt-2">
+                <button
+                  type="button"
+                  disabled={isSavingLocation}
+                  onClick={() => setSelectedStudentForLocation(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-neutral-600 hover:bg-neutral-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingLocation}
+                  className="px-4 py-2 rounded-xl text-xs font-medium bg-[#3A4482] text-white hover:bg-[#2f386c] disabled:opacity-60"
+                >
+                  {isSavingLocation ? 'Saving...' : 'Save Geolocation'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

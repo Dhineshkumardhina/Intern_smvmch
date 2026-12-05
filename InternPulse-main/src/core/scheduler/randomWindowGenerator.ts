@@ -12,7 +12,7 @@ import {
   ScheduleGenerationOptions,
 } from './schedulerTypes';
 
-export const DEFAULT_WINDOWS_PER_DAY = 5;
+export const DEFAULT_WINDOWS_PER_DAY = 3;
 export const DEFAULT_WINDOW_DURATION_MINUTES = 15;
 export const DEFAULT_MIN_BUFFER_MINUTES = 25;
 export const DEFAULT_TIMEZONE = 'Asia/Kolkata';

@@ -257,7 +257,7 @@ class ProductionSupabaseAuthService implements IAuthService {
           id: st.student_id || st.id || userId,
           studentId: st.student_id || st.id,
           mentorId: st.mentor_id,
-          name: st.student_name,
+          name: st.name || st.student_name || 'Student Intern',
           email: st.email,
           role: 'student',
           dept: `${dept} Department`,
@@ -495,22 +495,22 @@ class ProductionSupabaseAuthService implements IAuthService {
       console.warn('Profiles table upsert notice:', e);
     }
 
-    // 3. Insert into legacy `students` table for compatibility
+    // 3. Insert into `students` table with canonical schema columns
     try {
       await client
         .from('students')
         .upsert({
+          profile_id: newUser.id,
+          institution_id: canonicalizeInstitutionId(newUser.institutionId),
           student_id: studentId,
-          student_name: newUser.name,
+          register_number: studentId,
+          name: newUser.name,
           email: newUser.email,
           department_code: params.department,
-          academic_year: params.academicYear,
-          company: 'Not Assigned',
-          role: 'Intern',
-          status: 'onTrack',
-          progress: 0,
-          hours: 0,
-          work: 'Account created via Supabase Auth.',
+          academic_year: params.academicYear || '3rd Year',
+          company: 'SMVMCH',
+          status: 'active',
+          account_status: 'active',
         }, { onConflict: 'student_id' });
     } catch (e) {
       console.warn('Supabase students table insert notice:', e);
@@ -595,12 +595,12 @@ class ProductionSupabaseAuthService implements IAuthService {
   }
 
   /**
-   * Password reset request via Supabase Auth
+   * Password reset request via Neon Postgres Auth
    */
   public async resetPassword(email: string): Promise<{ success: boolean; message: string }> {
     const client = getNeonClient();
     if (!client) {
-      return { success: false, message: 'Supabase client is not initialized.' };
+      return { success: false, message: 'Backend client is not initialized.' };
     }
 
     if (!email || !email.includes('@')) {
@@ -614,7 +614,7 @@ class ProductionSupabaseAuthService implements IAuthService {
 
     return {
       success: true,
-      message: `Password reset link dispatched by Supabase Auth to ${email}.`,
+      message: `Password reset token recorded for ${email}. Note: automated reset emails are not enabled on this server — update your password below while signed in, or contact your HOD/administrator if locked out.`,
     };
   }
 
@@ -816,24 +816,58 @@ class ProductionSupabaseAuthService implements IAuthService {
         };
       }
 
-      // Also sync student into relational `public.students` table when department_id & institution_id are available
-      if (targetRole === 'student' && metadata.studentId && resolvedDeptId && resolvedInstId) {
-        await client
+      const resolvedInstitution = resolvedInstId || canonicalizeInstitutionId(undefined);
+
+      // Also sync student into relational `public.students` table
+      if (targetRole === 'student' && metadata.studentId) {
+        const batchVal = (metadata as { batchName?: string }).batchName || null;
+        const { error: stErr } = await client
           .from('students')
           .upsert(
             {
               profile_id: data.user.id,
-              institution_id: resolvedInstId,
+              institution_id: resolvedInstitution,
               department_id: resolvedDeptId,
+              department_code: deptCode,
+              student_id: metadata.studentId,
               register_number: metadata.studentId,
+              name: provisionedUser.name,
+              email: cleanEmail,
+              phone: metadata.phone || null,
               academic_year: metadata.year || '3rd Year',
+              batch_name: batchVal,
+              batch_year: batchVal ? String(batchVal).slice(0, 20) : null,
+              mentor_id: metadata.mentorId || null,
+              company: 'SMVMCH',
+              status: 'active',
+              account_status: 'active',
+            },
+            { onConflict: 'student_id' }
+          );
+        if (stErr) console.warn('Relational students sync note:', stErr.message);
+      }
+
+      // Also sync mentor into relational `public.mentors` table
+      if (targetRole === 'mentor') {
+        const { error: mtErr } = await client
+          .from('mentors')
+          .upsert(
+            {
+              profile_id: data.user.id,
+              institution_id: resolvedInstitution,
+              department_id: resolvedDeptId,
+              department_code: deptCode,
+              mentor_id: metadata.mentorId || data.user.id,
+              name: provisionedUser.name,
+              email: cleanEmail,
+              phone: metadata.phone || null,
+              designation: 'Faculty Mentor',
+              max_capacity: 15,
               status: 'active',
             },
-            { onConflict: 'register_number' }
-          )
-          .then(({ error: stErr }) => {
-            if (stErr) console.warn('Relational students sync note:', stErr.message);
-          });
+            { onConflict: 'mentor_id' }
+          );
+        if (mtErr) console.warn('Relational mentors sync note:', mtErr.message);
       }
 
       return {
@@ -843,6 +877,86 @@ class ProductionSupabaseAuthService implements IAuthService {
       };
     } catch (err: any) {
       return { success: false, message: err?.message || 'Provisioning failed' };
+    }
+  }
+
+  /**
+   * Updates an existing provisioned Mentor or Student account's login credentials (email/password)
+   * and profile metadata without colliding on existing email addresses.
+   */
+  public async updateProvisionedAccount(params: {
+    email: string;
+    previousEmail?: string;
+    password?: string;
+    role: 'student' | 'mentor';
+    fullName?: string;
+    phone?: string;
+    departmentCode?: string;
+    studentId?: string;
+    mentorId?: string;
+    batchName?: string;
+  }): Promise<{ success: boolean; message?: string }> {
+    const client = getNeonClient();
+    if (!client) {
+      return { success: true, message: 'Updated locally.' };
+    }
+    const payload = {
+      email: params.email.trim().toLowerCase(),
+      previousEmail: params.previousEmail?.trim().toLowerCase(),
+      password: params.password || undefined,
+      role: params.role,
+      fullName: params.fullName,
+      phone: params.phone,
+      departmentCode: params.departmentCode,
+      studentId: params.studentId,
+      mentorId: params.mentorId,
+      batchName: params.batchName,
+    };
+    try {
+      if (typeof (client.auth as any)?.adminUpdateUser === 'function') {
+        const { error } = await client.auth.adminUpdateUser(payload);
+        if (error) {
+          return { success: false, message: error.message || 'Failed to update login credentials.' };
+        }
+        return { success: true };
+      }
+
+      // Fallback when browser holds a pre-HMR NeonClient singleton
+      const token =
+        typeof (client as any).getAccessToken === 'function'
+          ? (client as any).getAccessToken()
+          : (() => {
+              try {
+                const raw = localStorage.getItem('internpulse_neon_session_v1');
+                return raw ? JSON.parse(raw)?.access_token ?? null : null;
+              } catch {
+                return null;
+              }
+            })();
+      const res = await fetch('/api/auth/admin/user', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
+      const text = await res.text();
+      let json: any = null;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        return {
+          success: false,
+          message: 'Backend server needs a restart to apply credential updates. Please restart the server and try again.',
+        };
+      }
+      if (!res.ok || json?.error) {
+        return { success: false, message: json?.error?.message || 'Failed to update login credentials.' };
+      }
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Failed to update login credentials.' };
     }
   }
 

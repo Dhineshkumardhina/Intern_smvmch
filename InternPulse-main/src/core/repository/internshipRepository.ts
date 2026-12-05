@@ -36,6 +36,7 @@ import { locationRepository } from './locationRepository';
 import { LicensingEngine } from '../commercial/licensingEngine';
 import { SecureStorage } from '../security/secureStorage';
 import { auditLogService } from '../audit/auditLogService';
+import { studentPermissionStatusService } from '../privacy/studentPermissionStatus';
 
 export interface IInternshipRepository {
   // Status
@@ -476,11 +477,15 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
         work: s.work || 'No logs submitted yet.',
         blocker: s.blocker || undefined,
         time: s.last_log_at ? new Date(s.last_log_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (s.time || 'Recent'),
-        internshipLocationId: s.internship_location_id || s.internshipLocationId || undefined,
+        internshipLocationId: (() => {
+          const rawLoc = s.location_id || s.internship_location_id || s.internshipLocationId || undefined;
+          if (rawLoc === 'c0000000-0000-0000-0000-000000000099') return 'loc-smvmch-permanent-001';
+          return rawLoc;
+        })(),
         internshipStartDate: s.internship_start_date || s.internshipStartDate || undefined,
         internshipEndDate: s.internship_end_date || s.internshipEndDate || undefined,
         batchId: s.batch_id || s.batchId || undefined,
-        batchName: s.batch_name || s.batchName || undefined,
+        batchName: s.batch_name || s.batch_year || s.batchName || undefined,
       };
     });
   }
@@ -544,6 +549,7 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
         mergedMap.set(localStu.studentId.trim().toLowerCase(), localStu);
       }
       if (Array.isArray(dbStudentProfiles) && dbStudentProfiles.length > 0) {
+        studentPermissionStatusService.hydrateFromProfiles(dbStudentProfiles);
         for (const p of dbStudentProfiles) {
           const sid = (p.student_id || p.register_number || p.id || '').toString().trim();
           if (!sid) continue;
@@ -571,7 +577,30 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
         for (const normalized of this.normalizeStudentRecords(dbStudents)) {
           const key = normalized.studentId.trim().toLowerCase();
           const existing = mergedMap.get(key);
-          mergedMap.set(key, existing ? { ...existing, ...normalized } : normalized);
+          if (existing) {
+            mergedMap.set(key, {
+              ...existing,
+              ...normalized,
+              studentName: (normalized.studentName && normalized.studentName !== 'Student Intern')
+                ? normalized.studentName
+                : existing.studentName,
+              email: normalized.email || existing.email,
+              phone: normalized.phone || existing.phone,
+              departmentCode: (normalized.departmentCode && normalized.departmentCode !== 'UNASSIGNED')
+                ? normalized.departmentCode
+                : existing.departmentCode,
+              mentorId: normalized.mentorId || existing.mentorId || '',
+              mentor: (normalized.mentor && normalized.mentor !== 'Unassigned')
+                ? normalized.mentor
+                : existing.mentor,
+              batchName: normalized.batchName || existing.batchName,
+              company: normalized.company || existing.company,
+              academicYear: normalized.academicYear || existing.academicYear,
+              internshipLocationId: normalized.internshipLocationId || existing.internshipLocationId,
+            });
+          } else {
+            mergedMap.set(key, normalized);
+          }
         }
       }
       this.students = Array.from(mergedMap.values());
@@ -623,13 +652,24 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
               departmentCode: dept,
               departmentCodes: [dept],
               assignedStudentsCount: 0,
-              capacity: m.capacity || 10,
+              capacity: m.max_capacity || m.capacity || 10,
               designation: m.designation || 'Assistant Professor',
               studentIds: [],
             });
           }
         }
         this.mentors = Array.from(mentorMap.values());
+        const mentorNameById = new Map(
+          this.mentors.map(m => [m.id.trim().toLowerCase(), m.name])
+        );
+        this.students = this.students.map(s => {
+          const mid = (s.mentorId || '').trim().toLowerCase();
+          const matchedMentorName = mid ? mentorNameById.get(mid) : undefined;
+          if (matchedMentorName && (!s.mentor || s.mentor === 'Unassigned')) {
+            return { ...s, mentor: matchedMentorName };
+          }
+          return s;
+        });
       }
 
       // 3. Fetch HODs from Supabase profiles (role = 'hod')
@@ -763,18 +803,25 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
         throw new ForbiddenException('Access denied. Students cannot query mentor cohort lists.');
       }
       if (caller.role === 'mentor') {
-        const callerId = (caller.mentorId || caller.id).trim().toLowerCase();
+        const callerIds = [caller.mentorId, caller.id, caller.name]
+          .filter(Boolean)
+          .map(v => String(v).trim().toLowerCase());
         const query = mentorIdOrName.trim().toLowerCase();
-        if (query !== callerId && query !== caller.name.trim().toLowerCase()) {
+        if (!callerIds.includes(query)) {
           throw new ForbiddenException('Access denied. Mentor cannot access an unrelated mentor\'s assigned students.');
         }
       }
     }
     if (!mentorIdOrName) return [];
-    const query = mentorIdOrName.trim().toLowerCase();
-    return this.students.filter(s => 
-      s.mentorId?.toLowerCase() === query || 
-      s.mentor.toLowerCase() === query
+    const matchTerms = new Set<string>([mentorIdOrName.trim().toLowerCase()]);
+    if (caller?.role === 'mentor') {
+      if (caller.mentorId) matchTerms.add(caller.mentorId.trim().toLowerCase());
+      if (caller.id) matchTerms.add(caller.id.trim().toLowerCase());
+      if (caller.name) matchTerms.add(caller.name.trim().toLowerCase());
+    }
+    return this.students.filter(s =>
+      (s.mentorId && matchTerms.has(s.mentorId.trim().toLowerCase())) ||
+      (s.mentor && matchTerms.has(s.mentor.trim().toLowerCase()))
     );
   }
 
@@ -965,19 +1012,35 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
 
     const client = getNeonClient();
     if (client) {
-      try {
-        await client
+      const mentorPayload = {
+        mentor_id: mentor.id,
+        institution_id: canonicalizeInstitutionId((mentor as unknown as { institutionId?: string }).institutionId),
+        name: mentor.name,
+        email: mentor.email,
+        department_code: (mentor.departmentCode || 'ALLIED').toUpperCase(),
+        designation: mentor.designation || 'Faculty Mentor',
+        max_capacity: mentor.capacity || 15,
+        status: 'active',
+        updated_at: new Date().toISOString(),
+      };
+      const { error: mentorUpsertErr } = await client
+        .from('mentors')
+        .upsert(mentorPayload, { onConflict: 'mentor_id' });
+      if (mentorUpsertErr) {
+        const { error: mentorUpdateErr } = await client
           .from('mentors')
-          .upsert({
-            mentor_id: mentor.id,
-            name: mentor.name,
-            email: mentor.email,
-            department_code: mentor.departmentCode,
-            designation: mentor.designation || 'Faculty Mentor',
-            capacity: mentor.capacity || 10,
-          }, { onConflict: 'mentor_id' });
-      } catch (err) {
-        console.warn('Supabase save mentor error:', err);
+          .update({
+            name: mentorPayload.name,
+            email: mentorPayload.email,
+            department_code: mentorPayload.department_code,
+            designation: mentorPayload.designation,
+            max_capacity: mentorPayload.max_capacity,
+            updated_at: mentorPayload.updated_at,
+          })
+          .eq('mentor_id', mentor.id);
+        if (mentorUpdateErr) {
+          throw new Error(`Failed to save mentor to cloud: ${mentorUpdateErr.message}`);
+        }
       }
     }
   }
@@ -1007,10 +1070,22 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
 
     const client = getNeonClient();
     if (client) {
-      try {
-        await client.from('mentors').delete().eq('mentor_id', existing.id);
-      } catch (err) {
-        console.warn('Supabase delete mentor error:', err);
+      // Unassign any students linked to this mentor in cloud database
+      await client.from('students').update({ mentor_id: null }).eq('mentor_id', existing.id);
+      await client.from('profiles').update({ mentor_id: null }).eq('mentor_id', existing.id);
+
+      const { error: delMentorErr } = await client.from('mentors').delete().eq('mentor_id', existing.id);
+      if (delMentorErr) {
+        throw new Error(`Failed to delete mentor from cloud: ${delMentorErr.message}`);
+      }
+      if (typeof (client.auth as any)?.adminDeleteUser === 'function') {
+        const { error: authDelErr } = await client.auth.adminDeleteUser({
+          email: existing.email,
+          mentorId: existing.id,
+        });
+        if (authDelErr && !String(authDelErr.message || '').toLowerCase().includes('not found')) {
+          throw new Error(`Failed to remove mentor login from cloud: ${authDelErr.message}`);
+        }
       }
     }
   }
@@ -1034,10 +1109,18 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
 
     const client = getNeonClient();
     if (client) {
-      try {
-        await client.from('students').delete().eq('student_id', existing.studentId);
-      } catch (err) {
-        console.warn('Supabase delete student error:', err);
+      const { error: delStuErr } = await client.from('students').delete().eq('student_id', existing.studentId);
+      if (delStuErr) {
+        throw new Error(`Failed to delete student from cloud: ${delStuErr.message}`);
+      }
+      if (typeof (client.auth as any)?.adminDeleteUser === 'function') {
+        const { error: authDelErr } = await client.auth.adminDeleteUser({
+          email: existing.email,
+          studentId: existing.studentId,
+        });
+        if (authDelErr && !String(authDelErr.message || '').toLowerCase().includes('not found')) {
+          throw new Error(`Failed to remove student login from cloud: ${authDelErr.message}`);
+        }
       }
     }
   }
@@ -2512,10 +2595,33 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
     this.persistToStorage();
     this.notifyListeners();
 
-    // Push update directly to Supabase
+    // Push daily work log directly to Neon Cloud Postgres using exact schema columns
     const client = getNeonClient();
     if (client) {
-      try {
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const profileUuid =
+        caller?.id && uuidPattern.test(caller.id)
+          ? caller.id
+          : uuidPattern.test(updated.id)
+          ? updated.id
+          : null;
+
+      if (profileUuid) {
+        const { error: logErr } = await client
+          .from('student_daily_logs')
+          .insert({
+            student_id: profileUuid,
+            hours_worked: log.hours,
+            work_summary: log.work.trim(),
+            blockers_faced: log.blocker?.trim() || null,
+            review_status: 'pending',
+          });
+        if (logErr) {
+          throw new Error(`Failed to save daily log to cloud: ${logErr.message}`);
+        }
+      }
+
+      if (caller && caller.role !== 'student') {
         await client
           .from('students')
           .update({
@@ -2527,19 +2633,6 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
             last_log_at: new Date().toISOString(),
           })
           .eq('student_id', updated.studentId);
-
-        // Also write entry to student_daily_logs table
-        await client
-          .from('student_daily_logs')
-          .insert({
-            student_id: updated.studentId,
-            hours_logged: log.hours,
-            work_summary: log.work.trim(),
-            blockers_faced: log.blocker?.trim() || null,
-            status: log.status,
-          });
-      } catch (err) {
-        console.warn('Supabase log submission error:', err);
       }
     }
 
@@ -2576,33 +2669,47 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
 
     const client = getNeonClient();
     if (client) {
-      try {
-        const { error: upsertErr } = await client
+      const payload = {
+        student_id: student.studentId,
+        register_number: student.studentId,
+        name: student.studentName,
+        email: student.email || `${student.studentId.toLowerCase()}@smvmch.ac.in`,
+        institution_id: canonicalizeInstitutionId(student.institutionId),
+        department_code: student.departmentCode,
+        academic_year: student.academicYear || '3rd Year',
+        batch_name: student.batchName || null,
+        batch_year: student.batchName ? student.batchName.slice(0, 20) : null,
+        phone: student.phone || null,
+        account_status: student.accountStatus || 'active',
+        company: student.company || 'SMVMCH',
+        mentor_id: student.mentorId || null,
+        location_id: student.internshipLocationId || 'loc-smvmch-permanent-001',
+        status: 'active',
+        updated_at: new Date().toISOString(),
+      };
+      const { error: upsertErr } = await client
+        .from('students')
+        .upsert(payload, { onConflict: 'student_id' });
+      if (upsertErr) {
+        // Fallback: update existing student row directly by student_id or register_number
+        const { error: updateErr } = await client
           .from('students')
-          .upsert({
-            student_id: student.studentId,
-            student_name: student.studentName,
-            email: student.email || `${student.studentId.toLowerCase()}@smvmch.ac.in`,
-            institution_id: canonicalizeInstitutionId(student.institutionId),
-            department_code: student.departmentCode,
-            academic_year: student.academicYear,
-            phone: student.phone || null,
-            account_status: student.accountStatus || 'active',
-            company: student.company,
-            role: student.role,
-            mentor_id: student.mentorId || null,
-            mentor_name: student.mentor || 'Unassigned',
-            status: student.status,
-            progress: student.progress,
-            hours: student.hours,
-            work: student.work,
-            blocker: student.blocker || null,
-          }, { onConflict: 'student_id' });
-        if (upsertErr) {
-          console.warn('Supabase save student error:', upsertErr.message);
+          .update({
+            name: payload.name,
+            department_code: payload.department_code,
+            academic_year: payload.academic_year,
+            batch_name: payload.batch_name,
+            batch_year: payload.batch_year,
+            phone: payload.phone,
+            company: payload.company,
+            mentor_id: payload.mentor_id,
+            location_id: payload.location_id,
+            updated_at: payload.updated_at,
+          })
+          .eq('student_id', student.studentId);
+        if (updateErr) {
+          throw new Error(`Failed to save student record: ${updateErr.message}`);
         }
-      } catch (err) {
-        console.warn('Supabase save student error:', err);
       }
     }
   }
@@ -2636,26 +2743,27 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
 
     const client = getNeonClient();
     if (client && newStudents.length > 0) {
-      try {
-        const rows = newStudents.map(student => ({
-          student_id: student.studentId,
-          student_name: student.studentName,
-          email: student.email || `${student.studentId.toLowerCase()}@college.edu`,
-          department_code: student.departmentCode,
-          academic_year: student.academicYear,
-          company: student.company,
-          role: student.role,
-          mentor_id: student.mentorId,
-          mentor_name: student.mentor,
-          status: student.status,
-          progress: student.progress,
-          hours: student.hours,
-          work: student.work,
-          blocker: student.blocker || null,
-        }));
-        await client.from('students').upsert(rows, { onConflict: 'student_id' });
-      } catch (err) {
-        console.warn('Supabase batch save student error:', err);
+      const rows = newStudents.map(student => ({
+        student_id: student.studentId,
+        register_number: student.studentId,
+        name: student.studentName,
+        email: student.email || `${student.studentId.toLowerCase()}@smvmch.ac.in`,
+        institution_id: canonicalizeInstitutionId(student.institutionId),
+        department_code: student.departmentCode,
+        academic_year: student.academicYear || '3rd Year',
+        batch_name: student.batchName || null,
+        batch_year: student.batchName ? student.batchName.slice(0, 20) : null,
+        phone: student.phone || null,
+        account_status: student.accountStatus || 'active',
+        company: student.company || 'SMVMCH',
+        mentor_id: student.mentorId || null,
+        location_id: student.internshipLocationId || 'loc-smvmch-permanent-001',
+        status: 'active',
+        updated_at: new Date().toISOString(),
+      }));
+      const { error: batchErr } = await client.from('students').upsert(rows, { onConflict: 'student_id' });
+      if (batchErr) {
+        throw new Error(`Failed to save students batch to cloud: ${batchErr.message}`);
       }
     }
   }
@@ -2774,17 +2882,23 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
           student_id: newStudent.studentId,
         });
 
-        await client.from('students').insert({
-          institution_id: newStudent.institutionId,
-          profile_id: newStudent.id,
+        await client.from('students').upsert({
+          institution_id: canonicalizeInstitutionId(newStudent.institutionId),
+          ...( /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(newStudent.id || '')) ? { profile_id: newStudent.id } : {} ),
+          student_id: newStudent.studentId,
           register_number: newStudent.studentId,
-          academic_year: newStudent.academicYear,
-          status: newStudent.status,
-          company: newStudent.company,
-          role: newStudent.role,
-          mentor_id: newStudent.mentorId,
-          mentor_name: newStudent.mentor,
-        });
+          name: newStudent.studentName,
+          email: newStudent.email,
+          phone: newStudent.phone || null,
+          department_code: newStudent.departmentCode,
+          academic_year: newStudent.academicYear || '3rd Year',
+          batch_name: newStudent.batchName || null,
+          batch_year: newStudent.batchName ? newStudent.batchName.slice(0, 20) : null,
+          status: 'active',
+          account_status: newStudent.accountStatus || 'active',
+          company: newStudent.company || 'SMVMCH',
+          mentor_id: newStudent.mentorId || null,
+        }, { onConflict: 'student_id' });
       } catch (err) {
         console.warn('Supabase student onboarding sync warning:', err);
       }
@@ -3580,17 +3694,22 @@ class SupabaseIntegratedRepository implements IInternshipRepository {
 
       const client = getNeonClient();
       if (client) {
-        try {
-          await client
-            .from('students')
-            .update({
-              mentor_id: newMentorId,
-              mentor_name: newMentorName,
-            })
-            .eq('student_id', this.students[index].studentId);
-        } catch (err) {
-          console.warn('Failed to sync mentor reassignment to Supabase:', err);
+        const { error: stuErr } = await client
+          .from('students')
+          .update({
+            mentor_id: newMentorId,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('student_id', this.students[index].studentId);
+        if (stuErr) {
+          throw new Error(`Failed to update student mentor in cloud: ${stuErr.message}`);
         }
+        await client
+          .from('profiles')
+          .update({
+            mentor_id: newMentorId,
+          })
+          .eq('student_id', this.students[index].studentId);
       }
 
       if (caller) {

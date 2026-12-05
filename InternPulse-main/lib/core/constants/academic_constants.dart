@@ -34,6 +34,14 @@ class AcademicConstants {
     'CRMI / Intern',
   ];
 
+  static const List<String> studentBatches = [
+    '2026-2027 (Batch A)',
+    '2026-2027 (Batch B)',
+    '2025-2026',
+    '2024-2025',
+    '2023-2024',
+  ];
+
   /// Departments are dynamically configured by the HOD in Neon (`public.departments`).
   /// No hardcoded engineering departments exist in SMVMCH Medical College Edition.
   static const List<DepartmentInfo> departments = [];

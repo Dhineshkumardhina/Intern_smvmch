@@ -68,6 +68,7 @@ interface QueryFilter {
 class NeonQueryBuilder<T = any> implements PromiseLike<NeonQueryResponse<T>> {
   private readonly table: string;
   private readonly getToken: () => string | null;
+  private readonly refreshToken?: () => Promise<string | null>;
   private readonly baseUrl: string;
   private action: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
   private selectCols: string = '*';
@@ -82,10 +83,16 @@ class NeonQueryBuilder<T = any> implements PromiseLike<NeonQueryResponse<T>> {
   private isSingle = false;
   private isMaybeSingle = false;
 
-  constructor(table: string, baseUrl: string, getToken: () => string | null) {
+  constructor(
+    table: string,
+    baseUrl: string,
+    getToken: () => string | null,
+    refreshToken?: () => Promise<string | null>
+  ) {
     this.table = table;
     this.baseUrl = baseUrl;
     this.getToken = getToken;
+    this.refreshToken = refreshToken;
   }
 
   select(columns = '*', options?: { count?: 'exact'; head?: boolean }): this {
@@ -204,35 +211,50 @@ class NeonQueryBuilder<T = any> implements PromiseLike<NeonQueryResponse<T>> {
     return this;
   }
 
+  private async sendQuery(token: string | null): Promise<{ status: number; json: NeonQueryResponse<T> }> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const res = await fetch(`${this.baseUrl}/api/db/query`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        table: this.table,
+        action: this.action,
+        select: this.selectCols,
+        count: this.countMode,
+        head: this.headOnly,
+        data: this.payload,
+        onConflict: this.onConflictCol,
+        filters: this.filters,
+        order: this.orders,
+        limit: this.limitCount,
+        offset: this.offsetCount,
+        single: this.isSingle,
+        maybeSingle: this.isMaybeSingle,
+      }),
+    });
+
+    const json = (await res.json()) as NeonQueryResponse<T>;
+    return { status: res.status, json };
+  }
+
   private async execute(): Promise<NeonQueryResponse<T>> {
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      const token = this.getToken();
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
+      const initialToken = this.getToken();
+      let { status, json } = await this.sendQuery(initialToken);
+      const isAuthErr =
+        status === 401 ||
+        Boolean(json?.error?.message && json.error.message.includes('UNAUTHORIZED'));
+
+      if (isAuthErr && this.refreshToken) {
+        const refreshed = await this.refreshToken();
+        if (refreshed && refreshed !== initialToken) {
+          ({ json } = await this.sendQuery(refreshed));
+        }
       }
-
-      const res = await fetch(`${this.baseUrl}/api/db/query`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          table: this.table,
-          action: this.action,
-          select: this.selectCols,
-          count: this.countMode,
-          head: this.headOnly,
-          data: this.payload,
-          onConflict: this.onConflictCol,
-          filters: this.filters,
-          order: this.orders,
-          limit: this.limitCount,
-          offset: this.offsetCount,
-          single: this.isSingle,
-          maybeSingle: this.isMaybeSingle,
-        }),
-      });
-
-      const json = (await res.json()) as NeonQueryResponse<T>;
       return json;
     } catch (err) {
       return {
@@ -256,6 +278,7 @@ export class NeonClient {
   private readonly listeners = new Set<AuthListener>();
   private inMemorySession: NeonSession | null = null;
   private fixedAccessToken: string | null = null;
+  private pendingRefresh: Promise<string | null> | null = null;
 
   constructor(options?: { baseUrl?: string; persistSession?: boolean; accessToken?: string | null }) {
     this.baseUrl = (options?.baseUrl ?? apiBaseUrl).replace(/\/+$/, '');
@@ -460,6 +483,77 @@ export class NeonClient {
       }
     },
 
+    adminUpdateUser: async (payload: {
+      email?: string;
+      previousEmail?: string;
+      password?: string;
+      role?: string;
+      fullName?: string;
+      phone?: string;
+      departmentCode?: string;
+      studentId?: string;
+      mentorId?: string;
+      batchName?: string;
+    }): Promise<{ data: any; error: NeonError | null }> => {
+      const send = async (token: string | null) => {
+        const res = await fetch(`${this.baseUrl}/api/auth/admin/user`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        return { status: res.status, json };
+      };
+      try {
+        const initialToken = this.getAccessToken();
+        let { status, json } = await send(initialToken);
+        if (status === 401 || json?.error?.message?.includes('UNAUTHORIZED')) {
+          const refreshed = await this.refreshAccessToken();
+          if (refreshed && refreshed !== initialToken) {
+            ({ json } = await send(refreshed));
+          }
+        }
+        return json;
+      } catch (err) {
+        return { data: null, error: { message: String(err) } };
+      }
+    },
+
+    adminDeleteUser: async (payload: {
+      email?: string;
+      studentId?: string;
+      mentorId?: string;
+    }): Promise<{ data: any; error: NeonError | null }> => {
+      const send = async (token: string | null) => {
+        const res = await fetch(`${this.baseUrl}/api/auth/admin/user`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        return { status: res.status, json };
+      };
+      try {
+        const initialToken = this.getAccessToken();
+        let { status, json } = await send(initialToken);
+        if (status === 401 || json?.error?.message?.includes('UNAUTHORIZED')) {
+          const refreshed = await this.refreshAccessToken();
+          if (refreshed && refreshed !== initialToken) {
+            ({ json } = await send(refreshed));
+          }
+        }
+        return json;
+      } catch (err) {
+        return { data: null, error: { message: String(err) } };
+      }
+    },
+
     resetPasswordForEmail: async (email: string): Promise<{ data: Record<string, never>; error: NeonError | null }> => {
       try {
         const res = await fetch(`${this.baseUrl}/api/auth/reset-password`, {
@@ -540,8 +634,49 @@ export class NeonClient {
     }),
   };
 
+  public async refreshAccessToken(): Promise<string | null> {
+    if (this.fixedAccessToken) return this.fixedAccessToken;
+    if (this.pendingRefresh) return this.pendingRefresh;
+
+    const current = this.inMemorySession ?? (this.persistSession ? this.readStoredSession() : null);
+    if (!current?.refresh_token) return null;
+
+    this.pendingRefresh = (async () => {
+      try {
+        const refreshRes = await fetch(`${this.baseUrl}/api/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: current.refresh_token }),
+        });
+        const refreshJson = await refreshRes.json();
+        if (refreshJson?.data?.session?.access_token) {
+          const updated: NeonSession = {
+            ...current,
+            ...refreshJson.data.session,
+            profile: refreshJson.data.profile ?? refreshJson.data.session.profile ?? current.profile,
+          };
+          this.writeStoredSession(updated);
+          await this.emitAuth('TOKEN_REFRESHED', updated);
+          return updated.access_token;
+        }
+        return null;
+      } catch {
+        return null;
+      } finally {
+        this.pendingRefresh = null;
+      }
+    })();
+
+    return this.pendingRefresh;
+  }
+
   public from<T = any>(table: string): NeonQueryBuilder<T> {
-    return new NeonQueryBuilder<T>(table, this.baseUrl, () => this.getAccessToken());
+    return new NeonQueryBuilder<T>(
+      table,
+      this.baseUrl,
+      () => this.getAccessToken(),
+      () => this.refreshAccessToken()
+    );
   }
 
   public channel(_name: string) {
@@ -559,17 +694,33 @@ export class NeonClient {
 
   public async rpc<T = any>(fn: string, params: Record<string, any> = {}): Promise<NeonQueryResponse<T>> {
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      const token = this.getTokenSafe();
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
+      const invoke = async (token: string | null) => {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+        const res = await fetch(`${this.baseUrl}/api/db/rpc/${encodeURIComponent(fn)}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(params),
+        });
+        const json = (await res.json()) as NeonQueryResponse<T>;
+        return { status: res.status, json };
+      };
+
+      const initialToken = this.getTokenSafe();
+      let { status, json } = await invoke(initialToken);
+      const isAuthErr =
+        status === 401 ||
+        Boolean(json?.error?.message && json.error.message.includes('UNAUTHORIZED'));
+
+      if (isAuthErr) {
+        const refreshed = await this.refreshAccessToken();
+        if (refreshed && refreshed !== initialToken) {
+          ({ json } = await invoke(refreshed));
+        }
       }
-      const res = await fetch(`${this.baseUrl}/api/db/rpc/${encodeURIComponent(fn)}`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(params),
-      });
-      return res.json();
+      return json;
     } catch (err) {
       return {
         data: null as T,
@@ -671,6 +822,7 @@ export interface DbMentor {
   designation?: string | null;
   academic_years?: string[] | null;
   capacity?: number;
+  max_capacity?: number;
   status: 'active' | 'on_leave' | 'inactive';
   created_at?: string;
   updated_at?: string;

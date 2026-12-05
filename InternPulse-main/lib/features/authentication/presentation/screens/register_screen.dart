@@ -36,13 +36,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _loadDepartments() async {
     final list = await NeonDepartmentRepository.fetchDepartments();
+    final resolved = list.isNotEmpty
+        ? list
+        : const [
+            DepartmentInfo(
+              code: 'ALLIED',
+              name: 'Department of Allied Sciences',
+              shortName: 'ALLIED',
+            ),
+          ];
     if (!mounted) return;
     setState(() {
-      _departments = list;
+      _departments = resolved;
       _loadingDepartments = false;
-      if (list.isNotEmpty && _selectedDept == null) {
-        _selectedDept = list.first.code;
-      }
+      _selectedDept ??= resolved.first.code;
     });
   }
 

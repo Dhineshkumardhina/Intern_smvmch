@@ -585,7 +585,7 @@ export const DEFAULT_INSTITUTIONS: InstitutionRecord[] = [
       defaultShiftStart: '08:00:00',
       defaultShiftEnd: '16:00:00',
       requiredDailyHours: 8.0,
-      verificationWindowsPerDay: 5,
+      verificationWindowsPerDay: 3,
       windowDurationMinutes: 15,
       complianceThresholdPercentage: 85.0,
       geofenceDefaultRadiusMeters: 200.0,

@@ -108,13 +108,13 @@ export class VerificationSchedulerEngine {
         (s) => s.assignmentId === assignment.assignmentId && s.targetDate === targetDate
       );
 
-      if (existing.length >= (options.windowsPerDay ?? 5)) {
+      if (existing.length >= (options.windowsPerDay ?? 3)) {
         existingCount += existing.length;
         allSchedules.push(...existing);
         continue;
       }
 
-      // 3. Generate 5 stratified randomized windows
+      // 3. Generate 3 stratified randomized windows
       const newWindows = generateRandomizedDailyWindows(assignment, targetDate, options);
       if (newWindows.length > 0) {
         // If partial existed, purge to ensure clean 5-window generation
@@ -460,6 +460,27 @@ export class VerificationSchedulerEngine {
         return true;
       })
       .sort((a, b) => new Date(a.windowStart).getTime() - new Date(b.windowStart).getTime());
+  }
+
+  /**
+   * Cancels all pending SCHEDULED or OPEN windows when a session ends.
+   */
+  public cancelRemainingWindowsForStudent(studentId: string, targetDate: string): number {
+    let cancelled = 0;
+    const nowIso = new Date().toISOString();
+    for (const w of this.inMemorySchedules) {
+      if (
+        w.studentId === studentId &&
+        w.targetDate === targetDate &&
+        (w.status === 'SCHEDULED' || w.status === 'OPEN')
+      ) {
+        w.status = 'CANCELLED';
+        w.missedReason = 'Cancelled upon session end.';
+        w.updatedAt = nowIso;
+        cancelled += 1;
+      }
+    }
+    return cancelled;
   }
 
   /**

@@ -5,6 +5,7 @@ import { createAuthRouter } from './auth.js';
 import { appRoot, checkDatabaseHealth } from './db.js';
 import { createQueryRouter } from './queryRouter.js';
 import { createStorageRouter } from './storageRouter.js';
+import { startSessionScheduler } from './sessionScheduler.js';
 
 /**
  * Creates the Express API app (/livez, /api/health, /api/auth, /api/db, /api/storage)
@@ -12,7 +13,7 @@ import { createStorageRouter } from './storageRouter.js';
  */
 export function createApiApp(): Express {
   const app = express();
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   app.use((req: Request, res: Response, next) => {
     res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
@@ -69,6 +70,7 @@ const isDirectLaunch = currentFile.endsWith('server.js') || currentFile.endsWith
 if (isDirectLaunch) {
   const port = Number(process.env.PORT || 3001);
   const app = createApp();
+  startSessionScheduler();
   app.listen(port, '0.0.0.0', () => {
     console.log(`[InternPulse Neon Server] Listening on http://0.0.0.0:${port}`);
   });

@@ -98,10 +98,10 @@ describe('Phase 8: Server-Side Randomized Verification Scheduler Test Suite', ()
   // 2. Schedule Generation & 5-Window Guarantee
   // =========================================================================
   describe('2. Schedule Generation & Five-Window Distribution', () => {
-    it('generates exactly 5 randomized verification windows per eligible student', () => {
+    it('generates exactly 3 randomized verification windows per eligible student', () => {
       const windows = generateRandomizedDailyWindows(activeAssignment, targetDate);
 
-      expect(windows).toHaveLength(5);
+      expect(windows).toHaveLength(3);
       expect(windows.every((w) => w.studentId === activeAssignment.studentId)).toBe(true);
       expect(windows.every((w) => w.targetDate === targetDate)).toBe(true);
       expect(windows.every((w) => w.status === 'SCHEDULED')).toBe(true);
@@ -151,8 +151,8 @@ describe('Phase 8: Server-Side Randomized Verification Scheduler Test Suite', ()
       const day1 = generateRandomizedDailyWindows(activeAssignment, '2026-03-05', { randomSeed: 1234 });
       const day2 = generateRandomizedDailyWindows(activeAssignment, '2026-03-06', { randomSeed: 9876 });
 
-      expect(day1).toHaveLength(5);
-      expect(day2).toHaveLength(5);
+      expect(day1).toHaveLength(3);
+      expect(day2).toHaveLength(3);
 
       // Compare start times: at least one window should have distinct minute offsets
       const day1MinuteOffsets = day1.map((w) => new Date(w.windowStart).getUTCMinutes());
@@ -170,23 +170,23 @@ describe('Phase 8: Server-Side Randomized Verification Scheduler Test Suite', ()
     it('ensures idempotent schedule generation without duplicate records', () => {
       // First generation run
       const run1 = verificationSchedulerEngine.generateDailySchedules([activeAssignment], targetDate);
-      expect(run1.generatedCount).toBe(5);
+      expect(run1.generatedCount).toBe(3);
       expect(run1.existingCount).toBe(0);
 
       // Second generation run for the exact same date & assignment
       const run2 = verificationSchedulerEngine.generateDailySchedules([activeAssignment], targetDate);
       expect(run2.generatedCount).toBe(0); // No new duplicates inserted
-      expect(run2.existingCount).toBe(5); // Retained existing 5 windows
+      expect(run2.existingCount).toBe(3); // Retained existing 3 windows
 
-      // Total schedules in repository remains exactly 5
+      // Total schedules in repository remains exactly 3
       const auditSchedules = verificationSchedulerEngine.getAuditSchedulesForMentorOrHod({
         assignmentId: activeAssignment.assignmentId,
         targetDate,
       });
-      expect(auditSchedules).toHaveLength(5);
+      expect(auditSchedules).toHaveLength(3);
     });
 
-    it('generates 5 windows per eligible student across batch student cohort', () => {
+    it('generates 3 windows per eligible student across batch student cohort', () => {
       const student2: EligibleAssignment = {
         ...activeAssignment,
         assignmentId: 'asg-tcs-002',
@@ -203,9 +203,9 @@ describe('Phase 8: Server-Side Randomized Verification Scheduler Test Suite', ()
         targetDate
       );
 
-      expect(result.generatedCount).toBe(15); // 3 students x 5 windows = 15
+      expect(result.generatedCount).toBe(9); // 3 students x 3 windows = 9
       const allSchedules = verificationSchedulerEngine.getAuditSchedulesForMentorOrHod({ targetDate });
-      expect(allSchedules).toHaveLength(15);
+      expect(allSchedules).toHaveLength(9);
     });
   });
 
@@ -570,7 +570,7 @@ describe('Phase 8: Server-Side Randomized Verification Scheduler Test Suite', ()
       expect(studentViewDuringWindow1[0].status).toBe('OPEN');
     });
 
-    it('MENTOR & HOD AUDIT API: Allows mentors to audit the full daily schedule of all 5 windows', () => {
+    it('MENTOR & HOD AUDIT API: Allows mentors to audit the full daily schedule of all 3 windows', () => {
       verificationSchedulerEngine.generateDailySchedules([activeAssignment], targetDate);
 
       const mentorAuditView = verificationSchedulerEngine.getAuditSchedulesForMentorOrHod({
@@ -578,8 +578,8 @@ describe('Phase 8: Server-Side Randomized Verification Scheduler Test Suite', ()
         targetDate,
       });
 
-      // Mentor sees all 5 windows for oversight and compliance auditing
-      expect(mentorAuditView).toHaveLength(5);
+      // Mentor sees all 3 windows for oversight and compliance auditing
+      expect(mentorAuditView).toHaveLength(3);
       expect(mentorAuditView.every((w) => w.assignmentId === activeAssignment.assignmentId)).toBe(true);
     });
   });
