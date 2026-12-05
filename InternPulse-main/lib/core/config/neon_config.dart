@@ -1,25 +1,23 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart';
-
 /// Centralized Neon Lakebase Postgres Backend API Configuration for InternPulse
 /// Sri Manakula Vinayagar Medical College & Hospital (SMVMCH)
 class NeonConfig {
   NeonConfig._();
+
+  static const String defaultProductionApiUrl =
+      'https://internpulse-main-production.up.railway.app';
 
   static const String _envApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: '',
   );
 
-  /// Resolves the backend API base URL for Android emulator, iOS simulator, or desktop/web.
+  /// Resolves the backend API base URL (defaults to live Railway cloud backend,
+  /// overridable at build time via `--dart-define=API_BASE_URL=...`).
   static String get apiBaseUrl {
     if (_envApiBaseUrl.isNotEmpty) {
       return _envApiBaseUrl.replaceAll(RegExp(r'/+$'), '');
     }
-    if (!kIsWeb && Platform.isAndroid) {
-      return 'http://10.0.2.2:3000';
-    }
-    return 'http://localhost:3000';
+    return defaultProductionApiUrl;
   }
 
   /// Network timeout duration
