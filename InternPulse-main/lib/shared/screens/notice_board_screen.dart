@@ -136,6 +136,7 @@ class _NoticeBoardScreenState extends State<NoticeBoardScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             initialValue: audience,
+                            isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Send To',
                               border: OutlineInputBorder(),
@@ -163,6 +164,7 @@ class _NoticeBoardScreenState extends State<NoticeBoardScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             initialValue: priority,
+                            isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Priority',
                               border: OutlineInputBorder(),

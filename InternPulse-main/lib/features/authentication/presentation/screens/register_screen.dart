@@ -218,6 +218,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       value: _selectedDept,
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: _loadingDepartments
                             ? 'Loading Departments...'
@@ -239,6 +240,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       value: _selectedYear,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Academic Year',
                         prefixIcon: Icon(Icons.calendar_today_outlined),

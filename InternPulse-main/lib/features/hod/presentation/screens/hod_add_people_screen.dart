@@ -478,469 +478,524 @@ class _HodAddPeopleScreenState extends State<HodAddPeopleScreen>
   }
 
   Widget _buildAddMentorTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Form(
-        key: _mentorFormKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: PulseColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: PulseColors.outlineVariant),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Faculty Mentor Details',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _mentorNameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Full Name *',
-                      hintText: 'e.g. Prof. Anitha Kumar',
-                      prefixIcon: Icon(Icons.person_outline),
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        child: Form(
+          key: _mentorFormKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: PulseColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: PulseColors.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Faculty Mentor Details',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                     ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Enter mentor name'
-                        : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _mentorEmailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Institutional Email *',
-                      hintText: 'e.g. faculty@smvmch.ac.in',
-                      prefixIcon: Icon(Icons.email_outlined),
-                    ),
-                    validator: (v) => (v == null || !v.contains('@'))
-                        ? 'Enter a valid email address'
-                        : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _mentorPasswordCtrl,
-                    obscureText: _obscureMentorPassword,
-                    decoration: InputDecoration(
-                      labelText: 'Login Password *',
-                      hintText: 'Minimum 8 characters',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscureMentorPassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                        ),
-                        onPressed: () => setState(() =>
-                            _obscureMentorPassword = !_obscureMentorPassword),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _mentorNameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Full Name *',
+                        hintText: 'e.g. Prof. Anitha Kumar',
+                        prefixIcon: Icon(Icons.person_outline),
                       ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter mentor name'
+                          : null,
                     ),
-                    validator: (v) {
-                      if (_editingMentorId != null &&
-                          (v == null || v.isEmpty)) {
-                        return null;
-                      }
-                      return (v == null || v.length < 8)
-                          ? 'Password must be at least 8 characters'
-                          : null;
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _mentorIdCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'Mentor ID (optional)',
-                      hintText: 'e.g. MENTOR_${_mentorDept}_01',
-                      prefixIcon: const Icon(Icons.badge_outlined),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _mentorEmailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'Institutional Email *',
+                        hintText: 'e.g. faculty@smvmch.ac.in',
+                        prefixIcon: Icon(Icons.email_outlined),
+                      ),
+                      validator: (v) => (v == null || !v.contains('@'))
+                          ? 'Enter a valid email address'
+                          : null,
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    value: _departments.any((d) => d.code == _mentorDept)
-                        ? _mentorDept
-                        : null,
-                    decoration: const InputDecoration(
-                      labelText: 'Department',
-                      prefixIcon: Icon(Icons.account_balance_outlined),
-                    ),
-                    items: _departments
-                        .map((d) => DropdownMenuItem(
-                            value: d.code,
-                            child: Text('${d.code} - ${d.name}')))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _mentorDept = v);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: TextFormField(
-                          controller: _mentorDesignationCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Designation',
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _mentorPasswordCtrl,
+                      obscureText: _obscureMentorPassword,
+                      decoration: InputDecoration(
+                        labelText: 'Login Password *',
+                        hintText: 'Minimum 8 characters',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureMentorPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
                           ),
+                          onPressed: () => setState(() =>
+                              _obscureMentorPassword = !_obscureMentorPassword),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _mentorCapacityCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Capacity',
+                      validator: (v) {
+                        if (_editingStudentId != null &&
+                            (v == null || v.isEmpty)) {
+                          return null;
+                        }
+                        return (v == null || v.length < 8)
+                            ? 'Password must be at least 8 characters'
+                            : null;
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _mentorIdCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Mentor ID (optional)',
+                        hintText: 'e.g. MENTOR_${_mentorDept}_01',
+                        prefixIcon: const Icon(Icons.badge_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      value: _departments.any((d) => d.code == _mentorDept)
+                          ? _mentorDept
+                          : null,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Department',
+                        prefixIcon: Icon(Icons.account_balance_outlined),
+                      ),
+                      items: _departments
+                          .map((d) => DropdownMenuItem(
+                                value: d.code,
+                                child: Text(
+                                  '${d.code} - ${d.name}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _mentorDept = v);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: TextFormField(
+                            controller: _mentorDesignationCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Designation',
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: _isSaving ? null : _submitMentor,
-                    icon: const Icon(Icons.person_add_alt_1_rounded),
-                    label: Text(_isSaving
-                        ? 'Saving...'
-                        : _editingMentorId != null
-                            ? 'Update Mentor'
-                            : 'Add Mentor'),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextFormField(
+                            controller: _mentorCapacityCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Capacity',
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-            ),
-            if (_mentors.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Text(
-                'Added Teachers / Mentors (${_mentors.length})',
-                style:
-                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              ..._mentors.map((m) => Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      title: Text('${m['name']}'),
-                      subtitle: Text('${m['email']} • ${m['id']}'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 20),
-                            onPressed: () => _startEditMentor(m),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 20),
-                            onPressed: () => _deleteMentor(m),
-                          ),
-                        ],
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: _isSaving ? null : _submitMentor,
+                      icon: const Icon(Icons.person_add_alt_1_rounded),
+                      label: Text(_isSaving
+                          ? 'Saving...'
+                          : _editingMentorId != null
+                              ? 'Update Mentor'
+                              : 'Add Mentor'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
-                  )),
+                  ],
+                ),
+              ),
+              if (_mentors.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Text(
+                  'Added Teachers / Mentors (${_mentors.length})',
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                ..._mentors.map((m) => Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        title: Text('${m['name']}'),
+                        subtitle: Text('${m['email']} • ${m['id']}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 20),
+                              onPressed: () => _startEditMentor(m),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, size: 20),
+                              onPressed: () => _deleteMentor(m),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildAddStudentTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Form(
-        key: _studentFormKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: PulseColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: PulseColors.outlineVariant),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Student Intern Details',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _studentRegCtrl,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: const InputDecoration(
-                      labelText: 'Register Number *',
-                      hintText: 'e.g. SMVMCH-INT-001',
-                      prefixIcon: Icon(Icons.badge_outlined),
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        child: Form(
+          key: _studentFormKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: PulseColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: PulseColors.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Student Intern Details',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                     ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Enter student register number'
-                        : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _studentNameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Student Full Name *',
-                      hintText: 'e.g. Dhinesh Kumar R',
-                      prefixIcon: Icon(Icons.person_outline),
-                    ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Enter student name'
-                        : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _studentEmailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email *',
-                      hintText: 'intern@smvmch.ac.in',
-                      prefixIcon: Icon(Icons.email_outlined),
-                    ),
-                    validator: (v) => (v == null || !v.contains('@'))
-                        ? 'Enter a valid email address'
-                        : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _studentPasswordCtrl,
-                    obscureText: _obscureStudentPassword,
-                    decoration: InputDecoration(
-                      labelText: 'Login Password *',
-                      hintText: 'Minimum 8 characters',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscureStudentPassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                        ),
-                        onPressed: () => setState(() =>
-                            _obscureStudentPassword = !_obscureStudentPassword),
-                      ),
-                    ),
-                    validator: (v) {
-                      if (_editingMentorId != null &&
-                          (v == null || v.isEmpty)) {
-                        return null;
-                      }
-                      return (v == null || v.length < 8)
-                          ? 'Password must be at least 8 characters'
-                          : null;
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _studentPhoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Phone (optional)',
-                      hintText: '+91 98400 00000',
-                      prefixIcon: Icon(Icons.phone_outlined),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          value: _studentYear,
-                          decoration: const InputDecoration(labelText: 'Year'),
-                          items: AcademicConstants.academicYears
-                              .map((y) =>
-                                  DropdownMenuItem(value: y, child: Text(y)))
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setState(() => _studentYear = v);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          value: _departments.any((d) => d.code == _studentDept)
-                              ? _studentDept
-                              : null,
-                          decoration:
-                              const InputDecoration(labelText: 'Department'),
-                          items: _departments
-                              .map((d) => DropdownMenuItem(
-                                  value: d.code, child: Text(d.code)))
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setState(() => _studentDept = v);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    value: _selectedBatch,
-                    decoration: const InputDecoration(
-                      labelText: 'Batch *',
-                      prefixIcon: Icon(Icons.layers_outlined),
-                    ),
-                    items: [
-                      ...AcademicConstants.studentBatches.map(
-                        (b) => DropdownMenuItem(value: b, child: Text(b)),
-                      ),
-                      const DropdownMenuItem(
-                        value: 'Custom',
-                        child: Text('Custom Batch...'),
-                      ),
-                    ],
-                    onChanged: (v) => setState(() => _selectedBatch = v),
-                    validator: (v) => (v == null || v.isEmpty)
-                        ? 'Please select a batch'
-                        : null,
-                  ),
-                  if (_selectedBatch == 'Custom') ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     TextFormField(
-                      controller: _customBatchCtrl,
+                      controller: _studentRegCtrl,
+                      textCapitalization: TextCapitalization.characters,
                       decoration: const InputDecoration(
-                        labelText: 'Custom Batch Name *',
-                        hintText: 'e.g. 2026-2027 CRRI Batch 1',
-                        prefixIcon: Icon(Icons.edit_note_outlined),
+                        labelText: 'Register Number *',
+                        hintText: 'e.g. SMVMCH-INT-001',
+                        prefixIcon: Icon(Icons.badge_outlined),
                       ),
-                      validator: (v) => (_selectedBatch == 'Custom' &&
-                              (v == null || v.trim().isEmpty))
-                          ? 'Enter batch name'
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter student register number'
                           : null,
                     ),
-                  ],
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String?>(
-                    value: _selectedMentorId,
-                    decoration: const InputDecoration(
-                      labelText: 'Assign Mentor',
-                      prefixIcon: Icon(Icons.supervisor_account_outlined),
-                    ),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('-- Unassigned --'),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _studentNameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Student Full Name *',
+                        hintText: 'e.g. Dhinesh Kumar R',
+                        prefixIcon: Icon(Icons.person_outline),
                       ),
-                      ..._mentors.map(
-                        (m) => DropdownMenuItem<String?>(
-                          value: m['id'] as String,
-                          child: Text('${m['name']} (${m['id']})'),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter student name'
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _studentEmailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'Email *',
+                        hintText: 'intern@smvmch.ac.in',
+                        prefixIcon: Icon(Icons.email_outlined),
+                      ),
+                      validator: (v) => (v == null || !v.contains('@'))
+                          ? 'Enter a valid email address'
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _studentPasswordCtrl,
+                      obscureText: _obscureStudentPassword,
+                      decoration: InputDecoration(
+                        labelText: 'Login Password *',
+                        hintText: 'Minimum 8 characters',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureStudentPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                          onPressed: () => setState(() =>
+                              _obscureStudentPassword =
+                                  !_obscureStudentPassword),
                         ),
                       ),
-                    ],
-                    onChanged: (v) => setState(() => _selectedMentorId = v),
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    initialValue:
-                        _locations.any((l) => l['id'] == _selectedLocationId)
-                            ? _selectedLocationId
-                            : _permanentSmvmchLocationId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Internship Location *',
-                      helperText:
-                          'SMVMCH Hospital is permanent default; update to any added location',
-                      prefixIcon: Icon(Icons.location_on_outlined),
+                      validator: (v) {
+                        if (_editingStudentId != null &&
+                            (v == null || v.isEmpty)) {
+                          return null;
+                        }
+                        return (v == null || v.length < 8)
+                            ? 'Password must be at least 8 characters'
+                            : null;
+                      },
                     ),
-                    items: _locations
-                        .map(
-                          (loc) => DropdownMenuItem<String>(
-                            value: loc['id'] as String,
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _studentPhoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Phone (optional)',
+                        hintText: '+91 98400 00000',
+                        prefixIcon: Icon(Icons.phone_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            value: _studentYear,
+                            isExpanded: true,
+                            decoration:
+                                const InputDecoration(labelText: 'Year'),
+                            items: AcademicConstants.academicYears
+                                .map((y) => DropdownMenuItem(
+                                      value: y,
+                                      child: Text(
+                                        y,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ))
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setState(() => _studentYear = v);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            value:
+                                _departments.any((d) => d.code == _studentDept)
+                                    ? _studentDept
+                                    : null,
+                            isExpanded: true,
+                            decoration:
+                                const InputDecoration(labelText: 'Department'),
+                            items: _departments
+                                .map((d) => DropdownMenuItem(
+                                      value: d.code,
+                                      child: Text(
+                                        d.code,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ))
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setState(() => _studentDept = v);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      value: _selectedBatch,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Batch *',
+                        prefixIcon: Icon(Icons.layers_outlined),
+                      ),
+                      items: [
+                        ...AcademicConstants.studentBatches.map(
+                          (b) => DropdownMenuItem(
+                            value: b,
                             child: Text(
-                              loc['name'] as String,
+                              b,
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setState(() {
-                        _selectedLocationId = v;
-                        final picked = _locations.firstWhere(
-                          (l) => l['id'] == v,
-                          orElse: () => const {},
-                        );
-                        if (picked.isNotEmpty) {
-                          _studentCompanyCtrl.text =
-                              picked['isPermanent'] == true
-                                  ? 'SMVMCH'
-                                  : (picked['company'] as String? ?? 'SMVMCH');
-                        }
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _studentCompanyCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Host Organization',
-                      hintText: 'SMVMCH',
-                      prefixIcon: Icon(Icons.business_outlined),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: _isSaving ? null : _submitStudent,
-                    icon: const Icon(Icons.school_rounded),
-                    label: Text(_isSaving
-                        ? 'Saving...'
-                        : _editingStudentId != null
-                            ? 'Update Student'
-                            : 'Add Student'),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (_students.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Text(
-                'Added Students (${_students.length})',
-                style:
-                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              ..._students.map((s) => Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      title: Text('${s['name']} (${s['studentId']})'),
-                      subtitle: Text(
-                          '${s['deptCode']} • ${s['year']}${((s['batchName'] as String?) ?? '').isNotEmpty ? ' • Batch: ${s['batchName']}' : ''} • Mentor: ${s['mentor']}'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 20),
-                            onPressed: () => _startEditStudent(s),
+                        ),
+                        const DropdownMenuItem(
+                          value: 'Custom',
+                          child: Text(
+                            'Custom Batch...',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 20),
-                            onPressed: () => _deleteStudent(s),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _selectedBatch = v),
+                      validator: (v) => (v == null || v.isEmpty)
+                          ? 'Please select a batch'
+                          : null,
+                    ),
+                    if (_selectedBatch == 'Custom') ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _customBatchCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Custom Batch Name *',
+                          hintText: 'e.g. 2026-2027 CRRI Batch 1',
+                          prefixIcon: Icon(Icons.edit_note_outlined),
+                        ),
+                        validator: (v) => (_selectedBatch == 'Custom' &&
+                                (v == null || v.trim().isEmpty))
+                            ? 'Enter batch name'
+                            : null,
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String?>(
+                      value: _selectedMentorId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Assign Mentor',
+                        prefixIcon: Icon(Icons.supervisor_account_outlined),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text(
+                            '-- Unassigned --',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
+                        ),
+                        ..._mentors.map(
+                          (m) => DropdownMenuItem<String?>(
+                            value: m['id'] as String,
+                            child: Text(
+                              '${m['name']} (${m['id']})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _selectedMentorId = v),
+                    ),
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      initialValue:
+                          _locations.any((l) => l['id'] == _selectedLocationId)
+                              ? _selectedLocationId
+                              : _permanentSmvmchLocationId,
+                      isExpanded: true,
+                      menuMaxHeight: 280,
+                      decoration: const InputDecoration(
+                        labelText: 'Internship Location *',
+                        helperText:
+                            'SMVMCH Hospital is permanent default; update to any added location',
+                        helperMaxLines: 2,
+                        prefixIcon: Icon(Icons.location_on_outlined),
+                      ),
+                      items: _locations
+                          .map(
+                            (loc) => DropdownMenuItem<String>(
+                              value: loc['id'] as String,
+                              child: Text(
+                                loc['name'] as String,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v == null) return;
+                        setState(() {
+                          _selectedLocationId = v;
+                          final picked = _locations.firstWhere(
+                            (l) => l['id'] == v,
+                            orElse: () => const {},
+                          );
+                          if (picked.isNotEmpty) {
+                            _studentCompanyCtrl.text = picked['isPermanent'] ==
+                                    true
+                                ? 'SMVMCH'
+                                : (picked['company'] as String? ?? 'SMVMCH');
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _studentCompanyCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Host Organization',
+                        hintText: 'SMVMCH',
+                        prefixIcon: Icon(Icons.business_outlined),
                       ),
                     ),
-                  )),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: _isSaving ? null : _submitStudent,
+                      icon: const Icon(Icons.school_rounded),
+                      label: Text(_isSaving
+                          ? 'Saving...'
+                          : _editingStudentId != null
+                              ? 'Update Student'
+                              : 'Add Student'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_students.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Text(
+                  'Added Students (${_students.length})',
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                ..._students.map((s) => Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        title: Text('${s['name']} (${s['studentId']})'),
+                        subtitle: Text(
+                            '${s['deptCode']} • ${s['year']}${((s['batchName'] as String?) ?? '').isNotEmpty ? ' • Batch: ${s['batchName']}' : ''} • Mentor: ${s['mentor']}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 20),
+                              onPressed: () => _startEditStudent(s),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, size: 20),
+                              onPressed: () => _deleteStudent(s),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
