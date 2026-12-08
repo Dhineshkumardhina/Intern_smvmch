@@ -11,12 +11,41 @@ import { startSessionScheduler } from './sessionScheduler.js';
  * Creates the Express API app (/livez, /api/health, /api/auth, /api/db, /api/storage)
  * without static SPA fallback so dev servers can attach Vite middleware directly.
  */
+function isAllowedCorsOrigin(origin: string | undefined): boolean {
+  if (!origin) return false;
+  const configured = (process.env.CORS_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const allowedDefaults = [
+    'https://internpulse-main-production.up.railway.app',
+    ...configured,
+  ];
+  if (allowedDefaults.includes(origin)) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
+  return false;
+}
+
 export function createApiApp(): Express {
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '10mb' }));
 
   app.use((req: Request, res: Response, next) => {
-    res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
+    // Baseline HTTP security headers (OWASP A05)
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(self), microphone=()');
+    if (process.env.NODE_ENV === 'production') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+
+    const origin = req.headers.origin;
+    if (origin && isAllowedCorsOrigin(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     if (req.method === 'OPTIONS') {

@@ -16,7 +16,47 @@ interface AccessTokenPayload {
 }
 
 function getTokenSecret(): string {
-  return process.env.AUTH_TOKEN_SECRET?.trim() || FALLBACK_RUNTIME_SECRET;
+  const configured =
+    process.env.AUTH_TOKEN_SECRET?.trim() ||
+    process.env.AUTH_JWT_SECRET?.trim();
+  if (configured) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    console.warn('[AuthSecurity] AUTH_TOKEN_SECRET / AUTH_JWT_SECRET not set; using ephemeral runtime secret.');
+  }
+  return FALLBACK_RUNTIME_SECRET;
+}
+
+// Sliding-window brute-force rate limiter for auth endpoints (OWASP A07)
+const authRateLimiterStore = new Map<string, { count: number; resetAt: number }>();
+const SIGNIN_WINDOW_MS = 15 * 60 * 1000;
+const SIGNIN_MAX_FAILURES = 10;
+
+function checkAuthRateLimit(key: string, maxAttempts: number, windowMs: number): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const entry = authRateLimiterStore.get(key);
+  if (!entry || entry.resetAt <= now) {
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= maxAttempts) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function recordAuthFailure(key: string, windowMs: number): void {
+  const now = Date.now();
+  const entry = authRateLimiterStore.get(key);
+  if (!entry || entry.resetAt <= now) {
+    authRateLimiterStore.set(key, { count: 1, resetAt: now + windowMs });
+  } else {
+    entry.count += 1;
+  }
+}
+
+function clearAuthFailures(key: string): void {
+  authRateLimiterStore.delete(key);
 }
 
 /**
@@ -266,6 +306,18 @@ export function createAuthRouter(): Router {
         return;
       }
 
+      const clientIp = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+      const rateKey = `signin:${clientIp}:${identifier}`;
+      const rateCheck = checkAuthRateLimit(rateKey, SIGNIN_MAX_FAILURES, SIGNIN_WINDOW_MS);
+      if (!rateCheck.allowed) {
+        res.setHeader('Retry-After', String(rateCheck.retryAfterSec));
+        res.status(429).json({
+          data: { user: null, session: null },
+          error: { message: 'Too many failed login attempts. Please wait 15 minutes and try again.' },
+        });
+        return;
+      }
+
       const pool = getDbPool();
       const { rows } = await pool.query(
         `SELECT u.*, row_to_json(p.*) AS profile
@@ -281,6 +333,7 @@ export function createAuthRouter(): Router {
 
       const userRow = rows[0];
       if (!userRow || !verifyPassword(password, userRow.password_hash)) {
+        recordAuthFailure(rateKey, SIGNIN_WINDOW_MS);
         res.status(401).json({
           data: { user: null, session: null },
           error: { message: 'Invalid login credentials' },
@@ -296,10 +349,12 @@ export function createAuthRouter(): Router {
         return;
       }
 
+      clearAuthFailures(rateKey);
       const session = await issueSession(userRow, userRow.profile, req);
       res.json({ data: { user: session.user, session, profile: userRow.profile }, error: null });
     } catch (err) {
-      res.status(500).json({ data: { user: null, session: null }, error: { message: String(err) } });
+      console.error('[Auth /signin] Unexpected error:', err);
+      res.status(500).json({ data: { user: null, session: null }, error: { message: 'Authentication service error. Please try again.' } });
     }
   });
 

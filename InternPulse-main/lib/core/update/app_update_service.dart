@@ -160,7 +160,9 @@ class AppUpdateService {
   static Future<AppUpdateInfo?> checkForUpdate({
     bool forceRefresh = false,
   }) async {
-    if (kIsWeb) return null;
+    // Apple App Store guidelines prohibit external APK/binary self-updates on iOS;
+    // iOS updates are delivered exclusively via TestFlight and the App Store.
+    if (kIsWeb || Platform.isIOS) return null;
     if (!forceRefresh && _hasFetched) {
       return _cachedUpdate;
     }
@@ -237,6 +239,7 @@ class AppUpdateService {
     bool forceRefresh = false,
     bool showUpToDateMessage = false,
   }) async {
+    if (!kIsWeb && Platform.isIOS) return;
     if (!forceRefresh && _hasShownDialogThisSession) return;
     if (!forceRefresh) {
       _hasShownDialogThisSession = true;

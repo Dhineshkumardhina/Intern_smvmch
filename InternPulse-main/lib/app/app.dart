@@ -21,6 +21,8 @@ class _InternPulseAppState extends ConsumerState<InternPulseApp> {
       title: 'InternPulse - SMVMCH',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.system,
       routerConfig: appRouter,
       builder: (context, child) {
         return OfflineGate(

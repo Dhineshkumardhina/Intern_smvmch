@@ -340,6 +340,10 @@ export function createQueryRouter(): Router {
               effectiveFilters.push({ op: 'eq', column: 'student_id', value: caller.id });
             } else if (table === 'notifications') {
               effectiveFilters.push({ op: 'eq', column: 'recipient_id', value: caller.id });
+            } else if (table === 'user_notification_preferences' || table === 'fcm_device_tokens') {
+              effectiveFilters.push({ op: 'eq', column: 'user_id', value: caller.id });
+            } else if (table === 'audit_logs') {
+              effectiveFilters.push({ op: 'eq', column: 'actor_id', value: caller.id });
             }
           }
 
@@ -384,7 +388,18 @@ export function createQueryRouter(): Router {
             return { data: [], count: 0 };
           }
 
-          const normalizedRows = inputRows.map((r) => normalizeCanonicalPayload(table, r));
+          const normalizedRows = inputRows.map((r) => {
+            const copy = normalizeCanonicalPayload(table, r);
+            // Enforce student ownership on inserts/upserts (OWASP A01 IDOR defense)
+            if (caller?.role === 'student') {
+              if (table === 'student_daily_logs') copy.student_id = caller.id;
+              else if (table === 'user_notification_preferences' || table === 'fcm_device_tokens') copy.user_id = caller.id;
+              else if (table === 'notifications') copy.recipient_id = caller.id;
+              else if (table === 'audit_logs') copy.actor_id = caller.id;
+              else if (table === 'profiles') copy.id = caller.id;
+            }
+            return copy;
+          });
           const keys = Array.from(new Set(normalizedRows.flatMap((r) => Object.keys(r)))).map(assertSafeIdentifier);
           const valueTuples: string[] = [];
 
@@ -429,7 +444,20 @@ export function createQueryRouter(): Router {
             params.push(val);
             return `${assertSafeIdentifier(col)} = $${params.length}`;
           });
-          const whereClause = buildWhereClause(body.filters, params);
+          const effectiveUpdateFilters: QueryFilter[] = [...(body.filters ?? [])];
+          // Enforce student ownership on updates (OWASP A01 IDOR defense)
+          if (caller?.role === 'student') {
+            if (table === 'profiles') effectiveUpdateFilters.push({ op: 'eq', column: 'id', value: caller.id });
+            else if (table === 'notifications') effectiveUpdateFilters.push({ op: 'eq', column: 'recipient_id', value: caller.id });
+            else if (table === 'user_notification_preferences' || table === 'fcm_device_tokens') effectiveUpdateFilters.push({ op: 'eq', column: 'user_id', value: caller.id });
+            else if (table === 'student_daily_logs') effectiveUpdateFilters.push({ op: 'eq', column: 'student_id', value: caller.id });
+            else if (table === 'audit_logs') effectiveUpdateFilters.push({ op: 'eq', column: 'actor_id', value: caller.id });
+          }
+
+          const whereClause = buildWhereClause(effectiveUpdateFilters, params);
+          if (!whereClause) {
+            throw new Error('UPDATE_REQUIRES_FILTER: Unscoped update operations are not permitted.');
+          }
           const returningClause = body.returning === false ? '' : `RETURNING ${buildSelectClause(body.select)}`;
           const sql = `UPDATE public.${table} SET ${sets.join(', ')} ${whereClause} ${returningClause}`;
           const updateRes = await client.query(sql, params);

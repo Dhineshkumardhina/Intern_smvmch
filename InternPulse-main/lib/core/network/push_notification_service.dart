@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import '../auth/neon_auth_service.dart';
 
 /// Top-level background message handler required by Firebase Messaging
 @pragma('vm:entry-point')
@@ -28,10 +29,13 @@ class PushNotificationService {
 
   final _tokenController = StreamController<String?>.broadcast();
   final _messageController = StreamController<RemoteMessage>.broadcast();
+  final _openedMessageController = StreamController<RemoteMessage>.broadcast();
 
   String? get currentToken => _fcmToken;
   Stream<String?> get tokenStream => _tokenController.stream;
   Stream<RemoteMessage> get messageStream => _messageController.stream;
+  Stream<RemoteMessage> get openedMessageStream =>
+      _openedMessageController.stream;
 
   /// Initialize Firebase Messaging and register handlers
   Future<void> initialize() async {
@@ -118,12 +122,23 @@ class PushNotificationService {
         }
       });
 
-      // 5. Setup Foreground Message Stream
+      // 5. Setup Foreground & Notification-Tap Streams
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         debugPrint(
             '[PushNotificationService] Foreground notification received: ${message.notification?.title}');
         _messageController.add(message);
       });
+
+      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+        debugPrint(
+            '[PushNotificationService] Notification opened app: ${message.messageId}');
+        _openedMessageController.add(message);
+      });
+
+      final initialMsg = await _messaging?.getInitialMessage();
+      if (initialMsg != null) {
+        _openedMessageController.add(initialMsg);
+      }
 
       // 6. Register Background Handler
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
@@ -131,6 +146,29 @@ class PushNotificationService {
       _isInitialized = true;
     } catch (e) {
       debugPrint('[PushNotificationService] Initialization fallback: $e');
+    }
+  }
+
+  /// Registers the current APNs/FCM device token in Neon (`public.fcm_device_tokens`)
+  /// so backend alerts and HOD notices can target this iOS or Android device.
+  Future<void> registerDeviceTokenWithBackend(String userId) async {
+    final token = _fcmToken;
+    if (token == null || token.isEmpty || userId.trim().isEmpty) return;
+    try {
+      final client = NeonAuthService().client;
+      if (client == null) return;
+      final platform = (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+          ? 'ios'
+          : 'android';
+      await client.from('fcm_device_tokens').upsert({
+        'user_id': userId,
+        'token': token,
+        'platform': platform,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }, onConflict: 'token');
+    } catch (e) {
+      debugPrint(
+          '[PushNotificationService] Backend token registration note: $e');
     }
   }
 

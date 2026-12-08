@@ -243,20 +243,13 @@ class MobileLocationService implements BaseLocationPlatformService {
       isMock = await SafeDevice.isMockLocation;
     } catch (_) {}
 
-    // 3b. iOS 14+ Precise Location Check (requests temporary full accuracy if reduced)
-    try {
-      final accuracyStatus = await geo.Geolocator.getLocationAccuracy();
-      if (accuracyStatus == geo.LocationAccuracyStatus.reduced) {
-        await geo.Geolocator.requestTemporaryFullAccuracy(
-          purposeKey: 'InternPulsePreciseAccuracy',
-        );
-      }
-    } catch (_) {}
-
     // 4. Capture Genuine Hardware Location Telemetry (One-shot fix for battery efficiency)
     try {
       final position = await geo.Geolocator.getCurrentPosition(
-        desiredAccuracy: geo.LocationAccuracy.high,
+        desiredAccuracy:
+            (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+                ? geo.LocationAccuracy.best
+                : geo.LocationAccuracy.high,
         timeLimit: timeout,
       );
 

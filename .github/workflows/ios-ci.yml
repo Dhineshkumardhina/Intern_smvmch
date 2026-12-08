@@ -1,0 +1,59 @@
+name: InternPulse iOS Build & Validation
+
+on:
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'InternPulse-main/ios/**'
+      - 'InternPulse-main/lib/**'
+      - 'InternPulse-main/pubspec.yaml'
+      - '.github/workflows/ios-ci.yml'
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: 'Build target (simulator_and_unsigned_release)'
+        required: false
+        default: 'simulator_and_unsigned_release'
+        type: string
+
+jobs:
+  ios-build-validation:
+    name: macOS Xcode iOS Simulator & Release Validation
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: InternPulse-main
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter SDK (Stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Verify Formatting, Analysis & Unit Tests
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib/ test/
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+
+      - name: Install CocoaPods Dependencies
+        run: |
+          cd ios
+          pod install --repo-update
+
+      - name: Build iOS Simulator Debug Bundle
+        run: |
+          API_URL="${{ secrets.API_BASE_URL || 'https://internpulse-main-production.up.railway.app' }}"
+          flutter build ios --simulator --debug \
+            --dart-define="API_BASE_URL=$API_URL"
+
+      - name: Build iOS Release (Unsigned Verification)
+        run: |
+          API_URL="${{ secrets.API_BASE_URL || 'https://internpulse-main-production.up.railway.app' }}"
+          flutter build ios --release --no-codesign \
+            --dart-define="API_BASE_URL=$API_URL"
