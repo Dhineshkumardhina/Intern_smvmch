@@ -2,7 +2,14 @@ import { Router, Request, Response } from 'express';
 import { authenticateRequest } from './auth.js';
 import { getDbPool } from './db.js';
 
-const ALLOWED_BUCKETS = new Set(['avatars', 'profiles', 'logos', 'documents']);
+const ALLOWED_BUCKETS = new Set([
+  'profile-avatars',
+  'attendance-proofs',
+  'avatars',
+  'profiles',
+  'logos',
+  'documents',
+]);
 const ALLOWED_MIME_TYPES = new Set([
   'image/png',
   'image/jpeg',
