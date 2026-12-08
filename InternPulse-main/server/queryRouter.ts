@@ -54,6 +54,12 @@ const ALLOWED_RPCS = new Set([
 const PUBLIC_READ_TABLES = new Set(['departments', 'institutions']);
 const PUBLIC_RPCS = new Set(['get_public_registration_departments', 'get_canonical_geofence']);
 const PRIVILEGED_ROLES = new Set(['hod', 'admin', 'super_admin', 'platform_super_admin']);
+const HOD_ONLY_RPCS = new Set(['hod_trigger_student_check', 'update_smvmch_geofence_radius']);
+const SUPERVISOR_RPCS = new Set([
+  'review_attendance_exception',
+  'get_supervisor_session_oversight',
+  'process_due_verification_checks',
+]);
 
 export interface QueryFilter {
   op: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'is' | 'ilike' | 'like' | 'or';
@@ -163,10 +169,46 @@ function authorizeAccess(caller: DbUserContext | null, body: StructuredQueryBody
     throw new Error(`FORBIDDEN: Students cannot perform ${body.action} on ${body.table}.`);
   }
 
-  // Mentor permissions (department-level administrator)
-  const mentorBlockedTables = new Set(['departments', 'institutions', 'institution_registration_requests', 'notices']);
+  // Mentor permissions (department-level supervisor — strictly prevent privilege escalation & unauthorized deletes)
+  const mentorBlockedTables = new Set([
+    'departments',
+    'institutions',
+    'institution_registration_requests',
+    'notices',
+    'internship_locations',
+    'platform_audit_logs',
+  ]);
   if (body.action !== 'select' && mentorBlockedTables.has(body.table)) {
     throw new Error(`FORBIDDEN: Mentors cannot mutate ${body.table}.`);
+  }
+  if (
+    (body.action === 'insert' || body.action === 'update' || body.action === 'upsert') &&
+    (body.table === 'attendance_sessions' || body.table === 'location_verifications')
+  ) {
+    throw new Error(`FORBIDDEN: ${body.table} must be mutated through authorized server RPCs.`);
+  }
+  if (body.action === 'delete') {
+    const mentorNoDeleteTables = new Set([
+      'profiles',
+      'mentors',
+      'students',
+      'attendance_sessions',
+      'location_verifications',
+      'verification_schedules',
+      'internship_locations',
+      'audit_logs',
+    ]);
+    if (mentorNoDeleteTables.has(body.table)) {
+      throw new Error(`FORBIDDEN: Mentors cannot delete from ${body.table}.`);
+    }
+  }
+  if (body.table === 'profiles' && (body.action === 'update' || body.action === 'upsert') && body.data && !Array.isArray(body.data)) {
+    const forbiddenKeys = ['role', 'is_active', 'account_status', 'institution_id'];
+    for (const k of forbiddenKeys) {
+      if (k in body.data) {
+        throw new Error(`FORBIDDEN: Mentors cannot modify protected field "${k}".`);
+      }
+    }
   }
 }
 
@@ -445,13 +487,17 @@ export function createQueryRouter(): Router {
             return `${assertSafeIdentifier(col)} = $${params.length}`;
           });
           const effectiveUpdateFilters: QueryFilter[] = [...(body.filters ?? [])];
-          // Enforce student ownership on updates (OWASP A01 IDOR defense)
+          // Enforce student and mentor ownership on updates (OWASP A01 IDOR defense)
           if (caller?.role === 'student') {
             if (table === 'profiles') effectiveUpdateFilters.push({ op: 'eq', column: 'id', value: caller.id });
             else if (table === 'notifications') effectiveUpdateFilters.push({ op: 'eq', column: 'recipient_id', value: caller.id });
             else if (table === 'user_notification_preferences' || table === 'fcm_device_tokens') effectiveUpdateFilters.push({ op: 'eq', column: 'user_id', value: caller.id });
             else if (table === 'student_daily_logs') effectiveUpdateFilters.push({ op: 'eq', column: 'student_id', value: caller.id });
             else if (table === 'audit_logs') effectiveUpdateFilters.push({ op: 'eq', column: 'actor_id', value: caller.id });
+          } else if (caller?.role === 'mentor') {
+            if (table === 'profiles') effectiveUpdateFilters.push({ op: 'eq', column: 'id', value: caller.id });
+            else if (table === 'user_notification_preferences' || table === 'fcm_device_tokens') effectiveUpdateFilters.push({ op: 'eq', column: 'user_id', value: caller.id });
+            else if (table === 'notifications') effectiveUpdateFilters.push({ op: 'eq', column: 'recipient_id', value: caller.id });
           }
 
           const whereClause = buildWhereClause(effectiveUpdateFilters, params);
@@ -516,6 +562,17 @@ export function createQueryRouter(): Router {
       if (!caller && !PUBLIC_RPCS.has(fn)) {
         res.status(401).json({ data: null, error: { message: 'Authentication required for RPC execution.' } });
         return;
+      }
+
+      if (caller) {
+        if (HOD_ONLY_RPCS.has(fn) && !PRIVILEGED_ROLES.has(caller.role)) {
+          res.status(403).json({ data: null, error: { message: `FORBIDDEN: RPC "${fn}" requires HOD or Admin privileges.` } });
+          return;
+        }
+        if (SUPERVISOR_RPCS.has(fn) && !PRIVILEGED_ROLES.has(caller.role) && caller.role !== 'mentor') {
+          res.status(403).json({ data: null, error: { message: `FORBIDDEN: RPC "${fn}" requires Supervisor privileges.` } });
+          return;
+        }
       }
 
       const rpcParams = (req.body ?? {}) as Record<string, unknown>;

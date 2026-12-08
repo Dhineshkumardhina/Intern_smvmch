@@ -1,7 +1,7 @@
 name: internpulse
 description: "InternPulse - Real-time internship monitoring system for Sri Manakula Vinayagar Medical College & Hospital (SMVMCH)"
 publish_to: 'none'
-version: 1.2.4+8
+version: 1.2.3+7
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

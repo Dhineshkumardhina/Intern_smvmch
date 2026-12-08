@@ -375,18 +375,47 @@ export function createAuthRouter(): Router {
         return;
       }
 
-      const isCallerPrivileged = caller && ['hod', 'admin', 'super_admin', 'platform_super_admin'].includes(caller.role);
-
-      // SMVMCH Policy: Only HOD registration (unauthenticated) or HOD-authorized provisioning is allowed.
-      // Public self-registration for students/mentors is strictly blocked.
-      if (!isCallerPrivileged && requestedRole !== 'hod') {
-        res.status(403).json({
+      const clientIp = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+      const signupRateKey = `signup:${clientIp}`;
+      const signupRate = checkAuthRateLimit(signupRateKey, SIGNIN_MAX_FAILURES, SIGNIN_WINDOW_MS);
+      if (!signupRate.allowed) {
+        res.setHeader('Retry-After', String(signupRate.retryAfterSec));
+        res.status(429).json({
           data: { user: null, session: null },
-          error: {
-            message: 'Public student or mentor self-registration is disabled. Accounts must be registered by your SMVMCH HOD.',
-          },
+          error: { message: 'Too many registration requests. Please try again later.' },
         });
         return;
+      }
+
+      const isCallerPrivileged = caller && ['hod', 'admin', 'super_admin', 'platform_super_admin'].includes(caller.role);
+
+      // SMVMCH Policy: Public self-registration for students/mentors is strictly blocked.
+      // Unauthenticated HOD registration is ONLY permitted for initial bootstrap when 0 active HODs exist.
+      if (!isCallerPrivileged) {
+        if (requestedRole !== 'hod') {
+          recordAuthFailure(signupRateKey, SIGNIN_WINDOW_MS);
+          res.status(403).json({
+            data: { user: null, session: null },
+            error: {
+              message: 'Public student or mentor self-registration is disabled. Accounts must be registered by your SMVMCH HOD.',
+            },
+          });
+          return;
+        }
+        const pool = getDbPool();
+        const { rows: hodRows } = await pool.query(
+          `SELECT COUNT(*)::int AS cnt FROM public.profiles WHERE role = 'hod' AND is_active = true`
+        );
+        if ((hodRows[0]?.cnt ?? 0) > 0) {
+          recordAuthFailure(signupRateKey, SIGNIN_WINDOW_MS);
+          res.status(403).json({
+            data: { user: null, session: null },
+            error: {
+              message: 'Public HOD registration is disabled once an institutional HOD exists. Sign in as HOD to provision accounts.',
+            },
+          });
+          return;
+        }
       }
 
       if (!['hod', 'mentor', 'student'].includes(requestedRole)) {
@@ -478,7 +507,8 @@ export function createAuthRouter(): Router {
         });
         return;
       }
-      res.status(500).json({ data: { user: null, session: null }, error: { message: msg } });
+      console.error('[Auth /signup] Unexpected error:', err);
+      res.status(500).json({ data: { user: null, session: null }, error: { message: 'Account provisioning error. Please try again.' } });
     }
   });
 
@@ -620,6 +650,16 @@ export function createAuthRouter(): Router {
         res.status(400).json({ error: { message: 'Email is required.' } });
         return;
       }
+      const clientIp = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+      const resetRateKey = `reset:${clientIp}:${email}`;
+      const resetRate = checkAuthRateLimit(resetRateKey, 5, SIGNIN_WINDOW_MS);
+      if (!resetRate.allowed) {
+        res.setHeader('Retry-After', String(resetRate.retryAfterSec));
+        res.status(429).json({ error: { message: 'Too many password reset requests. Please try again later.' } });
+        return;
+      }
+      recordAuthFailure(resetRateKey, SIGNIN_WINDOW_MS);
+
       const pool = getDbPool();
       const { rows } = await pool.query(`SELECT id FROM auth.users WHERE LOWER(email) = $1 LIMIT 1`, [email]);
       if (rows[0]) {
@@ -637,7 +677,8 @@ export function createAuthRouter(): Router {
       }
       res.json({ data: {}, error: null });
     } catch (err) {
-      res.status(500).json({ error: { message: String(err) } });
+      console.error('[Auth /reset-password] Unexpected error:', err);
+      res.status(500).json({ error: { message: 'Password reset service error. Please try again.' } });
     }
   });
 
@@ -657,6 +698,10 @@ export function createAuthRouter(): Router {
       const previousEmail = req.body?.previousEmail ? String(req.body.previousEmail).trim().toLowerCase() : '';
       const password = req.body?.password ? String(req.body.password) : '';
       const role = String(req.body?.role ?? 'student').trim().toLowerCase();
+      if (!['student', 'mentor', 'hod'].includes(role)) {
+        res.status(400).json({ data: null, error: { message: 'Invalid role specified.' } });
+        return;
+      }
       const fullName = req.body?.fullName ? String(req.body.fullName).trim() : null;
       const phone = req.body?.phone !== undefined ? (req.body.phone ? String(req.body.phone).trim() : null) : undefined;
       const departmentCode = req.body?.departmentCode ? String(req.body.departmentCode).trim().toUpperCase() : null;
@@ -786,7 +831,8 @@ export function createAuthRouter(): Router {
         res.status(409).json({ data: null, error: { message: 'Another account is already using this email address.' } });
         return;
       }
-      res.status(500).json({ data: null, error: { message: String(err?.message || err) } });
+      console.error('[Auth PATCH /admin/user] Unexpected error:', err);
+      res.status(500).json({ data: null, error: { message: 'Failed to update user account.' } });
     }
   });
 
@@ -860,7 +906,8 @@ export function createAuthRouter(): Router {
         res.status(403).json({ data: null, error: { message: 'Cannot delete an HOD or Administrator account.' } });
         return;
       }
-      res.status(500).json({ data: null, error: { message: String(err?.message || err) } });
+      console.error('[Auth DELETE /admin/user] Unexpected error:', err);
+      res.status(500).json({ data: null, error: { message: 'Failed to delete user account.' } });
     }
   });
 
